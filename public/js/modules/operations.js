@@ -9,10 +9,36 @@ const AGRI_OPS = (() => {
 
   let activeTab = 'spray'; // 'spray' | 'inventory' | 'irrigation'
   let sprayRows = [
-    { itemId: '', name: 'อะบาเมกติน', category: 'สารป้องกันกำจัดแมลง', formulation: 'EC/OD', ratePer200L: 150, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 380, phiDays: 14 },
+    { itemId: '', name: 'อะบาเมกติน', category: 'สารป้องกันกำจัดแมลง', formulation: 'EC', ratePer200L: 150, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 380, phiDays: 14 },
     { itemId: '', name: 'แคลเซียมโบรอน', category: 'ปุ๋ยทางใบ/ธาตุอาหาร', formulation: 'ธาตุอาหารน้ำ', ratePer200L: 200, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 220, phiDays: 0 },
     { itemId: '', name: 'สารจับใบ', category: 'สารจับใบ/ปรับสภาพน้ำ', formulation: 'สารจับใบ', ratePer200L: 40, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 180, phiDays: 0 }
   ];
+
+  const FORMULATION_OPTIONS = [
+    { value: 'SC', label: 'ครีมข้น (SC)' },
+    { value: 'SL', label: 'น้ำใส (SL)' },
+    { value: 'WG', label: 'เม็ดละลายน้ำ (WG)' },
+    { value: 'SG', label: 'เกร็ดละลายน้ำ (SG)' },
+    { value: 'WP', label: 'ผงละลายน้ำ (WP)' },
+    { value: 'EC', label: 'น้ำมันเข้มข้น (EC)' },
+    { value: 'OD', label: 'น้ำมันกระจายตัว (OD)' },
+    { value: 'ปุ๋ยเกร็ด/ผง', label: 'ปุ๋ยเกร็ด / ผง' },
+    { value: 'ธาตุอาหารน้ำ', label: 'ธาตุอาหารน้ำ' },
+    { value: 'สารจับใบ', label: 'สารจับใบ' },
+    { value: 'ปรับสภาพน้ำ', label: 'ปรับสภาพน้ำ' }
+  ];
+
+  function normalizeFormulation(f) {
+    if (f === 'SC/SL') return 'SC';
+    if (f === 'WP/WG') return 'WG';
+    if (f === 'EC/OD') return 'EC';
+    return f || 'SC';
+  }
+
+  function formulationLabel(f) {
+    const found = FORMULATION_OPTIONS.find((x) => x.value === f);
+    return found ? found.label : (f || '');
+  }
 
   function formatMoney(v) {
     return '฿' + C.num(v).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -85,16 +111,16 @@ const AGRI_OPS = (() => {
         itemId: firstInv.id,
         name: firstInv.name,
         category: firstInv.category,
-        formulation: firstInv.formulation || 'SC/SL',
+        formulation: normalizeFormulation(firstInv.formulation),
         ratePer200L: C.num(firstInv.ratePer200LDefault) || 100,
         doseUnit: firstInv.doseUnit || 'ซีซี',
-        stockUnit: firstInv.unit || 'ลิตร',
+        stockUnit: firstInv.unit || '',
         packSize: firstInv.packSize,
         unitCost: C.num(firstInv.avgCost),
         phiDays: C.num(firstInv.phiDays)
       });
     } else {
-      sprayRows.push({ itemId: '', name: '', category: 'สารป้องกันกำจัดแมลง', formulation: 'SC/SL', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 7 });
+      sprayRows.push({ itemId: '', name: '', category: 'สารป้องกันกำจัดแมลง', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 7 });
     }
     renderSprayRows();
   }
@@ -118,10 +144,10 @@ const AGRI_OPS = (() => {
       row.itemId = inv.id;
       row.name = inv.name;
       row.category = inv.category || 'สารป้องกันกำจัดแมลง';
-      row.formulation = inv.formulation || 'SC/SL';
+      row.formulation = normalizeFormulation(inv.formulation);
       if (C.num(inv.ratePer200LDefault) > 0) row.ratePer200L = C.num(inv.ratePer200LDefault);
       row.doseUnit = inv.doseUnit || (inv.unit === 'กิโลกรัม' || inv.unit === 'กรัม' || inv.unit === 'กระสอบ' || inv.unit === 'ถุง' ? 'กรัม' : 'ซีซี');
-      row.stockUnit = inv.unit || 'ลิตร';
+      row.stockUnit = inv.unit || '';
       row.packSize = inv.packSize;
       row.unitCost = C.num(inv.avgCost);
       row.phiDays = C.num(inv.phiDays);
@@ -144,8 +170,8 @@ const AGRI_OPS = (() => {
 
     host.innerHTML = sprayRows.map((r, i) => {
       const invOpts = `<option value="">— พิมพ์ระบุเอง (ไม่ตัดคลัง) —</option>` +
-        invList.map((inv) => `<option value="${O.esc(inv.id)}" ${inv.id === r.itemId ? 'selected' : ''}>📦 ${O.esc(inv.name)} (คงเหลือ ${C.num(inv.stockQty)} ${O.esc(inv.unit)} · @฿${C.num(inv.avgCost).toLocaleString('th-TH')})</option>`).join('');
-      const forms = ['ปรับสภาพน้ำ', 'WP/WG', 'ปุ๋ยเกร็ด/ผง', 'SC/SL', 'EC/OD', 'ธาตุอาหารน้ำ', 'สารจับใบ'];
+        invList.map((inv) => `<option value="${O.esc(inv.id)}" ${inv.id === r.itemId ? 'selected' : ''}>📦 ${O.esc(inv.name)} (คงเหลือ ${C.num(inv.stockQty)}${inv.unit ? ' ' + O.esc(inv.unit) : ''} · @฿${C.num(inv.avgCost).toLocaleString('th-TH')})</option>`).join('');
+      const rowForm = normalizeFormulation(r.formulation);
       return `
         <div class="purchase-item-card" style="margin-bottom:10px;">
           <div style="display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:end;" class="ops-ing-top">
@@ -171,9 +197,9 @@ const AGRI_OPS = (() => {
               </select>
             </div>
             <div>
-              <span class="purchase-field-label">ชนิดเนื้อสาร (จัดลำดับผสม)</span>
+              <span class="purchase-field-label">ชนิดของสาร (จัดลำดับผสม)</span>
               <select class="form-control" onchange="updateSprayRowField(${i}, 'formulation', this.value)">
-                ${forms.map((f) => `<option value="${f}" ${r.formulation === f ? 'selected' : ''}>${f}</option>`).join('')}
+                ${FORMULATION_OPTIONS.map((f) => `<option value="${O.esc(f.value)}" ${rowForm === f.value ? 'selected' : ''}>${O.esc(f.label)}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -229,7 +255,7 @@ const AGRI_OPS = (() => {
               <div style="font-size:0.84rem;color:var(--slate-600);">
                 ตวงถังละ <strong>${it.dosePerTank.toLocaleString('th-TH')} ${O.esc(it.doseUnit)}</strong>
                 · รวมทั้งหมด <strong>${it.totalDose.toLocaleString('th-TH')} ${O.esc(it.doseUnit)}</strong>
-                ${it.itemId ? ` (ตัดสต็อก ${it.stockDeducted} ${O.esc(it.stockUnit)})` : ''}
+                ${it.itemId ? ` (ตัดสต็อก ${it.stockDeducted} ${O.esc(it.stockUnit || 'หน่วย')})` : ''}
                 ${it.insufficientStock ? ` <strong style="color:var(--rose-600);">⚠️ สต็อกในคลังไม่พอ!</strong>` : ''}
               </div>
             </div>
@@ -343,26 +369,26 @@ const AGRI_OPS = (() => {
     const tbody = $('inv-items-tbody');
     if (tbody) {
       if (!items.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--slate-500);">คลังยังว่างอยู่ — กดปุ่ม "ซื้อสินค้าเข้าคลัง" เพื่อเพิ่มปุ๋ยหรือสารเคมีรายการแรก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--slate-500);">คลังยังว่างอยู่ — กดปุ่ม "ซื้อสินค้าเข้าคลัง" เพื่อเพิ่มปุ๋ยหรือสารเคมีรายการแรก</td></tr>`;
       } else {
         tbody.innerHTML = items.map((it) => {
           const isLow = C.num(it.stockQty) <= C.num(it.reorderLevel ?? 1);
           const val = C.round2(C.num(it.stockQty) * C.num(it.avgCost));
+          const unitTxt = it.unit ? ' ' + O.esc(it.unit) : '';
+          const perUnitTxt = O.esc(it.unit || 'หน่วย');
           return `
             <tr>
               <td data-label="ชื่อปุ๋ย / สารเคมี">
                 <strong>${O.esc(it.name)}</strong>
                 ${it.activeIngredient ? `<div style="font-size:0.76rem;color:var(--slate-500);">สารสามัญ: ${O.esc(it.activeIngredient)}</div>` : ''}
               </td>
-              <td data-label="หมวดหมู่">${O.esc(it.category || '-')} · <span style="font-size:0.78rem;color:var(--slate-500);">${O.esc(it.formulation || '')}</span></td>
+              <td data-label="หมวดหมู่ / ชนิดสาร">${O.esc(it.category || '-')} · <span style="font-size:0.78rem;color:var(--emerald-700);font-weight:700;">${O.esc(formulationLabel(it.formulation))}</span></td>
               <td data-label="คงเหลือ">
-                <strong style="color:${isLow ? 'var(--rose-600)' : 'var(--emerald-800)'};">${C.num(it.stockQty).toLocaleString('th-TH', { maximumFractionDigits: 3 })} ${O.esc(it.unit)}</strong>
+                <strong style="color:${isLow ? 'var(--rose-600)' : 'var(--emerald-800)'};">${C.num(it.stockQty).toLocaleString('th-TH', { maximumFractionDigits: 3 })}${unitTxt}</strong>
                 ${isLow ? ' <span class="badge-expense" style="font-size:0.72rem;">ใกล้หมด</span>' : ''}
               </td>
-              <td data-label="ต้นทุนเฉลี่ย/หน่วย">${formatMoney(it.avgCost)}/${O.esc(it.unit)}</td>
+              <td data-label="ต้นทุนเฉลี่ย/หน่วย">${formatMoney(it.avgCost)}/${perUnitTxt}</td>
               <td data-label="มูลค่าคงเหลือ" style="font-weight:700;">${formatMoney(val)}</td>
-              <td data-label="หยุดพ่นก่อนตัด">${C.num(it.phiDays) > 0 ? `${C.num(it.phiDays)} วัน` : '0 วัน'}</td>
-              <td data-label="อัตราต่อน้ำ 200 ล.">${C.num(it.ratePer200LDefault) > 0 ? `${C.num(it.ratePer200LDefault)} ${O.esc(it.doseUnit || '')}` : '-'}</td>
               <td data-label="จัดการ" style="white-space:nowrap;">
                 <button type="button" class="btn-icon" title="ซื้อเพิ่มเข้าคลัง" onclick="openPurchaseModal('${O.esc(it.id)}')">➕</button>
                 <button type="button" class="btn-icon" title="แก้ไขรายการ" onclick="openInventoryItemModal('${O.esc(it.id)}')">✏️</button>
@@ -395,7 +421,7 @@ const AGRI_OPS = (() => {
     const sel = $('pur-item-select');
     if (sel) {
       sel.innerHTML = `<option value="__new">➕ สร้างสินค้าใหม่เข้าคลัง</option>` +
-        items.map((i) => `<option value="${O.esc(i.id)}">${O.esc(i.name)} (คงเหลือ ${C.num(i.stockQty)} ${O.esc(i.unit)})</option>`).join('');
+        items.map((i) => `<option value="${O.esc(i.id)}">${O.esc(i.name)} (คงเหลือ ${C.num(i.stockQty)}${i.unit ? ' ' + O.esc(i.unit) : ''})</option>`).join('');
       sel.value = preselectItemId && items.some((x) => x.id === preselectItemId) ? preselectItemId : (items[0]?.id || '__new');
     }
     const targetSel = $('pur-target-plot');
@@ -404,9 +430,17 @@ const AGRI_OPS = (() => {
     }
     $('pur-date').value = typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10);
     $('pur-qty').value = 1;
+    $('pur-unit-price').value = '';
     $('pur-vendor').value = '';
     $('pur-note').value = '';
     $('pur-post-ledger').checked = true;
+    if ($('pur-new-name')) $('pur-new-name').value = '';
+    if ($('pur-new-active-ing')) $('pur-new-active-ing').value = '';
+    if ($('pur-new-unit')) $('pur-new-unit').value = '';
+    if ($('pur-new-dose-unit')) $('pur-new-dose-unit').value = '';
+    if ($('pur-new-packsize')) $('pur-new-packsize').value = '';
+    if ($('pur-new-reorder')) $('pur-new-reorder').value = 1;
+    if ($('pur-optional-box')) $('pur-optional-box').open = false;
     onPurchaseItemSelectChange();
     $('inv-purchase-modal')?.classList.remove('hidden');
   }
@@ -423,6 +457,8 @@ const AGRI_OPS = (() => {
     if (!isNew) {
       const inv = (AGRI_DATA.state.inventory || []).find((x) => x.id === v);
       if (inv) $('pur-unit-price').value = C.num(inv.avgCost) || '';
+    } else if ($('pur-unit-price')) {
+      $('pur-unit-price').value = '';
     }
     updatePurchaseTotalPreview();
   }
@@ -449,12 +485,12 @@ const AGRI_OPS = (() => {
         id: O.newId('inv'),
         name,
         category: $('pur-new-category')?.value || 'สารป้องกันกำจัดแมลง',
-        formulation: $('pur-new-formulation')?.value || 'SC/SL',
-        unit: $('pur-new-unit')?.value || 'ลิตร',
-        doseUnit: $('pur-new-dose-unit')?.value || 'ซีซี',
+        formulation: $('pur-new-formulation')?.value || 'SC',
+        unit: $('pur-new-unit')?.value || '',
+        doseUnit: $('pur-new-dose-unit')?.value || '',
         packSize: C.num($('pur-new-packsize')?.value),
-        ratePer200LDefault: C.num($('pur-new-rate200')?.value),
-        phiDays: C.num($('pur-new-phi')?.value),
+        ratePer200LDefault: 0,
+        phiDays: 0,
         reorderLevel: C.num($('pur-new-reorder')?.value ?? 1),
         activeIngredient: ($('pur-new-active-ing')?.value || '').trim()
       };
@@ -482,7 +518,7 @@ const AGRI_OPS = (() => {
       closePurchaseModal();
       renderInventoryPanel();
       renderSprayRows();
-      toast(`รับสินค้าเข้าคลังเรียบร้อย ต้นทุนเฉลี่ยใหม่ ${formatMoney(res.item?.avgCost)}/${res.item?.unit || ''}`);
+      toast(`รับสินค้าเข้าคลังเรียบร้อย ต้นทุนเฉลี่ยใหม่ ${formatMoney(res.item?.avgCost)}/${res.item?.unit || 'หน่วย'}`);
     } catch (err) {
       toast('บันทึกการซื้อไม่สำเร็จ: ' + err.message, 'error');
     } finally {
@@ -496,16 +532,17 @@ const AGRI_OPS = (() => {
     $('inv-edit-id').value = it ? it.id : '';
     $('inv-edit-name').value = it ? it.name : '';
     $('inv-edit-category').value = it ? (it.category || 'สารป้องกันกำจัดแมลง') : 'สารป้องกันกำจัดแมลง';
-    $('inv-edit-formulation').value = it ? (it.formulation || 'SC/SL') : 'SC/SL';
-    $('inv-edit-unit').value = it ? (it.unit || 'ลิตร') : 'ลิตร';
-    $('inv-edit-dose-unit').value = it ? (it.doseUnit || 'ซีซี') : 'ซีซี';
+    $('inv-edit-formulation').value = normalizeFormulation(it ? it.formulation : 'SC');
+    $('inv-edit-unit').value = it ? (it.unit || '') : '';
+    $('inv-edit-dose-unit').value = it ? (it.doseUnit || '') : '';
     $('inv-edit-packsize').value = it && C.num(it.packSize) > 0 ? it.packSize : '';
     $('inv-edit-stock').value = it ? C.num(it.stockQty) : 0;
     $('inv-edit-cost').value = it ? C.num(it.avgCost) : 0;
-    $('inv-edit-rate200').value = it ? C.num(it.ratePer200LDefault) : '';
-    $('inv-edit-phi').value = it ? C.num(it.phiDays) : 0;
     $('inv-edit-reorder').value = it ? C.num(it.reorderLevel ?? 1) : 1;
     $('inv-edit-active-ing').value = it ? (it.activeIngredient || '') : '';
+    if ($('inv-edit-optional-box')) {
+      $('inv-edit-optional-box').open = Boolean(it && (it.unit || it.doseUnit || C.num(it.packSize) > 0));
+    }
     $('inv-item-modal')?.classList.remove('hidden');
   }
 
@@ -519,18 +556,19 @@ const AGRI_OPS = (() => {
     const name = ($('inv-edit-name')?.value || '').trim();
     if (!name) { toast('กรุณากรอกชื่อสินค้า', 'error'); return; }
     const id = $('inv-edit-id')?.value || O.newId('inv');
+    const existing = (AGRI_DATA.state.inventory || []).find((x) => x.id === id);
     const doc = {
       id,
       name,
       category: $('inv-edit-category')?.value || 'สารป้องกันกำจัดแมลง',
-      formulation: $('inv-edit-formulation')?.value || 'SC/SL',
-      unit: $('inv-edit-unit')?.value || 'ลิตร',
-      doseUnit: $('inv-edit-dose-unit')?.value || 'ซีซี',
+      formulation: $('inv-edit-formulation')?.value || 'SC',
+      unit: $('inv-edit-unit')?.value || '',
+      doseUnit: $('inv-edit-dose-unit')?.value || '',
       packSize: C.num($('inv-edit-packsize')?.value),
       stockQty: Math.max(0, C.num($('inv-edit-stock')?.value)),
       avgCost: Math.max(0, C.num($('inv-edit-cost')?.value)),
-      ratePer200LDefault: Math.max(0, C.num($('inv-edit-rate200')?.value)),
-      phiDays: Math.max(0, Math.round(C.num($('inv-edit-phi')?.value))),
+      ratePer200LDefault: existing ? C.num(existing.ratePer200LDefault) : 0,
+      phiDays: existing ? Math.max(0, Math.round(C.num(existing.phiDays))) : 0,
       reorderLevel: Math.max(0, C.num($('inv-edit-reorder')?.value)),
       activeIngredient: ($('inv-edit-active-ing')?.value || '').trim(),
       active: true

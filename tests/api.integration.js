@@ -162,6 +162,34 @@ async function call(method, path, { token, body, headers } = {}) {
     assert.equal(p1.json.item.stockQty, 5);
     assert.equal(p1.json.item.avgCost, 400);
     assert.equal(p1.json.ledgerEntry.amount, 2000);
+
+    // ทดสอบซื้อสินค้าใหม่แบบเว้นหน่วยนับสต็อก/หน่วยตวง/ขนาดบรรจุเป็นค่าว่าง พร้อมรหัสชนิดสาร (WG)
+    const invOptId = 'invopt-' + rid();
+    const purOptId = 'puropt-' + rid();
+    const pOpt = await call('POST', '/api/inventory/purchase', {
+      token: tA,
+      body: {
+        id: purOptId,
+        date: '2026-11-30',
+        qty: 3,
+        unitPrice: 250,
+        postToLedger: false,
+        newItem: {
+          id: invOptId,
+          name: 'สารเชื้อรา WG ทดสอบ',
+          category: 'สารป้องกันกำจัดโรคพืช',
+          formulation: 'WG',
+          unit: '',
+          doseUnit: '',
+          packSize: 0
+        }
+      }
+    });
+    assert.equal(pOpt.status, 200);
+    assert.equal(pOpt.json.item.formulation, 'WG');
+    assert.equal(pOpt.json.item.unit, '');
+    assert.equal(pOpt.json.item.doseUnit, '');
+    assert.equal(pOpt.json.item.stockQty, 3);
   });
 
   await step('8) โมดูล 4: พ่นยา 2 แปลง → ตัดสต็อก + กระจายรายจ่ายตามพื้นที่ไร่ + ลบแล้วย้อนสต็อกคืน', async () => {

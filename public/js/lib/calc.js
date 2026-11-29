@@ -278,9 +278,16 @@
   // ====== 4. คลังปุ๋ย/สารเคมี และการคำนวณถังพ่นยา ======
   const MIX_ORDER_MAP = {
     'ปรับสภาพน้ำ': { order: 1, stepName: 'ขั้นที่ 1 ปรับสภาพน้ำ' },
+    'WP': { order: 2, stepName: 'ขั้นที่ 2 สารผงกระจายตัวในน้ำ (WP)' },
+    'WG': { order: 2, stepName: 'ขั้นที่ 2 สารเม็ดกระจายตัวในน้ำ (WG)' },
+    'SG': { order: 2, stepName: 'ขั้นที่ 2 สารเกร็ดละลายน้ำ (SG)' },
     'WP/WG': { order: 2, stepName: 'ขั้นที่ 2 สารชนิดผงหรือเม็ดละลายน้ำ' },
     'ปุ๋ยเกร็ด/ผง': { order: 2, stepName: 'ขั้นที่ 2 ปุ๋ยเกร็ดและธาตุอาหารผง' },
+    'SC': { order: 3, stepName: 'ขั้นที่ 3 สารครีมข้นลอยตัว (SC)' },
+    'SL': { order: 3, stepName: 'ขั้นที่ 3 สารน้ำใสละลายน้ำ (SL)' },
     'SC/SL': { order: 3, stepName: 'ขั้นที่ 3 สารชนิดครีมข้นและน้ำใส' },
+    'EC': { order: 4, stepName: 'ขั้นที่ 4 สารน้ำมันเข้มข้น (EC)' },
+    'OD': { order: 4, stepName: 'ขั้นที่ 4 สารน้ำมันกระจายตัว (OD)' },
     'EC/OD': { order: 4, stepName: 'ขั้นที่ 4 สารชนิดน้ำมันเข้มข้น' },
     'ธาตุอาหารน้ำ': { order: 5, stepName: 'ขั้นที่ 5 ธาตุอาหารน้ำ อะมิโน และฮอร์โมน' },
     'ทั่วไป': { order: 5, stepName: 'ขั้นที่ 5 สารบำรุงทั่วไป' },
@@ -294,7 +301,7 @@
       return cat.includes('ปรับ') ? MIX_ORDER_MAP['ปรับสภาพน้ำ'] : MIX_ORDER_MAP['สารจับใบ'];
     }
     if (cat.includes('ปุ๋ยทางใบ') || cat.includes('ควบคุม')) return MIX_ORDER_MAP['ธาตุอาหารน้ำ'];
-    return MIX_ORDER_MAP['SC/SL'];
+    return MIX_ORDER_MAP['SC'];
   }
 
   function defaultPackSizeBase(stockUnit) {
@@ -302,7 +309,8 @@
     if (u === 'ลิตร' || u === 'กิโลกรัม') return 1000;
     if (u === 'แกลลอน') return 4000;
     if (u === 'กระสอบ') return 50000;
-    return 1; // ซีซี, มิลลิลิตร, กรัม, ขวด, ถุง ฯลฯ (ถ้าไม่ระบุขนาดบรรจุย่อย)
+    if (u === '') return 1000; // กรณีไม่ระบุหน่วยนับสต็อก ใช้ฐานมาตรฐาน 1,000 ต่อหน่วยเมื่อเทียบกับซีซี/กรัม
+    return 1; // ซีซี, มิลลิลิตร, กรัม, ขวด, ถุง ฯลฯ
   }
 
   function convertDoseToStockQty(totalDose, doseUnit, stockUnit, packSize) {
@@ -324,6 +332,9 @@
       const doseInSmall = d * 1000;
       if (su === 'ซีซี' || su === 'มิลลิลิตร' || su === 'กรัม') return round4(doseInSmall);
       return round4(doseInSmall / basePerStock);
+    }
+    if (!du) {
+      return round4(num(packSize) > 0 ? d / num(packSize) : d);
     }
     return round4(d / (num(packSize) > 0 ? num(packSize) : 1));
   }

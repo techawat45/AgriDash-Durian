@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.1">
-  <link rel="stylesheet" href="css/modules.css?v=4.1">
+  <link rel="stylesheet" href="css/style.css?v=4.2">
+  <link rel="stylesheet" href="css/modules.css?v=4.2">
 </head>
 <body>
 
@@ -788,12 +788,10 @@
               <thead>
                 <tr>
                   <th>ชื่อปุ๋ย / สารเคมี</th>
-                  <th>หมวดหมู่</th>
+                  <th>หมวดหมู่ / ชนิดสาร</th>
                   <th>คงเหลือ</th>
                   <th>ต้นทุนเฉลี่ย/หน่วย</th>
                   <th>มูลค่าคงเหลือ</th>
-                  <th>หยุดพ่นก่อนตัด</th>
-                  <th>อัตราต่อน้ำ 200 ล.</th>
                   <th>จัดการ</th>
                 </tr>
               </thead>
@@ -2409,18 +2407,14 @@
       </div>
 
       <div id="pur-new-item-fields" style="background:var(--slate-50); border:1.5px solid var(--slate-200); border-radius:14px; padding:14px; margin-bottom:16px;">
-        <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:10px; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:10px;">
           <div>
             <label style="font-size:0.82rem; font-weight:700;">ชื่อการค้า / ชื่อปุ๋ยหรือยา</label>
             <input type="text" list="agri-product-suggestions" id="pur-new-name" class="form-control" placeholder="เช่น อะบาเมกติน, ปุ๋ย 8-24-24" />
           </div>
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">ชื่อสามัญสารออกฤทธิ์ (ถ้ามี)</label>
-            <input type="text" id="pur-new-active-ing" class="form-control" placeholder="เช่น ฟอสอีทิล-อะลูมิเนียม" />
-          </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+        <div class="modal-grid-2" style="margin-bottom:12px;">
           <div>
             <label style="font-size:0.82rem; font-weight:700;">หมวดหมู่ปัจจัยการผลิต</label>
             <select id="pur-new-category" class="form-control">
@@ -2433,11 +2427,15 @@
             </select>
           </div>
           <div>
-            <label style="font-size:0.82rem; font-weight:700;">ชนิดเนื้อสาร (ใช้จัดลำดับผสม)</label>
+            <label style="font-size:0.82rem; font-weight:700;">ชนิดของสาร (จัดลำดับผสม)</label>
             <select id="pur-new-formulation" class="form-control">
-              <option value="SC/SL">ครีมข้น / น้ำใสละลายน้ำ</option>
-              <option value="EC/OD">น้ำมันเข้มข้น</option>
-              <option value="WP/WG">ผง / เม็ดละลายน้ำ</option>
+              <option value="SC">สารครีมข้นลอยตัว (SC)</option>
+              <option value="SL">สารน้ำใสละลายน้ำ (SL)</option>
+              <option value="WG">สารเม็ดกระจายตัวในน้ำ (WG)</option>
+              <option value="SG">สารเกร็ดละลายน้ำ (SG)</option>
+              <option value="WP">สารผงกระจายตัวในน้ำ (WP)</option>
+              <option value="EC">สารน้ำมันเข้มข้น (EC)</option>
+              <option value="OD">สารน้ำมันกระจายตัว (OD)</option>
               <option value="ปุ๋ยเกร็ด/ผง">ปุ๋ยเกร็ด / ธาตุอาหารผง</option>
               <option value="ธาตุอาหารน้ำ">ธาตุอาหารน้ำ / อะมิโน</option>
               <option value="สารจับใบ">สารจับใบ</option>
@@ -2446,50 +2444,54 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">หน่วยนับสต็อกคลัง</label>
-            <select id="pur-new-unit" class="form-control">
-              <option value="ลิตร">ลิตร</option>
-              <option value="กิโลกรัม">กิโลกรัม</option>
-              <option value="กระสอบ">กระสอบ</option>
-              <option value="ขวด">ขวด</option>
-              <option value="แกลลอน">แกลลอน</option>
-              <option value="ถุง">ถุง</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">หน่วยตวงเวลาพ่น</label>
-            <select id="pur-new-dose-unit" class="form-control">
-              <option value="ซีซี">ซีซี</option>
-              <option value="กรัม">กรัม</option>
-              <option value="ลิตร">ลิตร</option>
-              <option value="กิโลกรัม">กิโลกรัม</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">ขนาดบรรจุต่อหน่วย (ซีซี/กรัม)</label>
-            <input type="number" id="pur-new-packsize" class="form-control" placeholder="เช่น 1000" value="1000" />
-          </div>
-        </div>
+        <details id="pur-optional-box" class="optional-details-box">
+          <summary>⚙️ ตัวเลือกเพิ่มเติม: หน่วยนับ / ขนาดบรรจุ / สารสามัญ (ไม่บังคับ — เว้นว่างได้)</summary>
+          <div style="margin-top:12px;">
+            <div class="modal-grid-3" style="margin-bottom:10px;">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">หน่วยนับสต็อกคลัง</label>
+                <select id="pur-new-unit" class="form-control">
+                  <option value="">— ไม่ระบุ —</option>
+                  <option value="ลิตร">ลิตร</option>
+                  <option value="กิโลกรัม">กิโลกรัม</option>
+                  <option value="กระสอบ">กระสอบ</option>
+                  <option value="ขวด">ขวด</option>
+                  <option value="แกลลอน">แกลลอน</option>
+                  <option value="ถุง">ถุง</option>
+                  <option value="ซอง">ซอง</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">หน่วยตวงเวลาพ่น</label>
+                <select id="pur-new-dose-unit" class="form-control">
+                  <option value="">— ไม่ระบุ —</option>
+                  <option value="ซีซี">ซีซี</option>
+                  <option value="กรัม">กรัม</option>
+                  <option value="ลิตร">ลิตร</option>
+                  <option value="กิโลกรัม">กิโลกรัม</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">ขนาดบรรจุต่อหน่วย</label>
+                <input type="number" step="any" min="0" id="pur-new-packsize" class="form-control" placeholder="เช่น 1000 (เว้นว่างได้)" value="" />
+              </div>
+            </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">อัตราแนะนำต่อน้ำ 200 ล.</label>
-            <input type="number" id="pur-new-rate200" class="form-control" placeholder="เช่น 150" value="150" />
+            <div class="modal-grid-2">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">ชื่อสามัญสารออกฤทธิ์</label>
+                <input type="text" id="pur-new-active-ing" class="form-control" placeholder="เช่น ฟอสอีทิล-อะลูมิเนียม (ไม่บังคับ)" />
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">แจ้งเตือนเมื่อเหลือน้อยกว่า</label>
+                <input type="number" id="pur-new-reorder" class="form-control" min="0" step="any" value="1" />
+              </div>
+            </div>
           </div>
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">หยุดพ่นก่อนตัด (วัน)</label>
-            <input type="number" id="pur-new-phi" class="form-control" min="0" value="7" />
-          </div>
-          <div>
-            <label style="font-size:0.82rem; font-weight:700;">แจ้งเตือนเมื่อเหลือน้อยกว่า</label>
-            <input type="number" id="pur-new-reorder" class="form-control" min="0" step="any" value="1" />
-          </div>
-        </div>
+        </details>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-3 form-group">
         <div>
           <label>📅 วันที่ซื้อ</label>
           <input type="date" id="pur-date" class="form-control" required />
@@ -2504,7 +2506,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>ร้านค้าที่ซื้อ</label>
           <input type="text" id="pur-vendor" class="form-control" placeholder="เช่น ร้านเคมีเกษตรใกล้สวน" />
@@ -2519,7 +2521,7 @@
         <input type="text" id="pur-note" class="form-control" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)..." />
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
         <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.88rem; cursor:pointer;">
           <input type="checkbox" id="pur-post-ledger" checked style="width:18px; height:18px; accent-color:var(--emerald-600);" />
           บันทึกรายจ่ายบิลซื้อนี้ลงสมุดบัญชีทันที
@@ -2527,9 +2529,9 @@
         <strong id="pur-total-preview" style="font-size:1.2rem; color:var(--rose-700);">฿0.00</strong>
       </div>
 
-      <div style="display:flex; gap:10px;">
-        <button type="submit" id="pur-submit-btn" class="btn btn-primary" style="flex:1; height:50px;">💾 รับเข้าคลังและคำนวณต้นทุนเฉลี่ย</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closePurchaseModal()">ยกเลิก</button>
+      <div class="modal-actions-row">
+        <button type="submit" id="pur-submit-btn" class="btn btn-primary" style="flex:1; min-height:50px;">💾 รับเข้าคลังและคำนวณต้นทุนเฉลี่ย</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px;" onclick="closePurchaseModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -2541,7 +2543,7 @@
       <div class="auth-title" id="inv-edit-title" style="text-align:left; margin-bottom:14px;">✏️ แก้ไขรายการในคลัง</div>
       <input type="hidden" id="inv-edit-id" />
 
-      <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>ชื่อสินค้า / ปุ๋ย / สารเคมี</label>
           <input type="text" id="inv-edit-name" class="form-control" required />
@@ -2552,7 +2554,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>หมวดหมู่</label>
           <select id="inv-edit-category" class="form-control">
@@ -2565,11 +2567,15 @@
           </select>
         </div>
         <div>
-          <label>ชนิดเนื้อสาร</label>
+          <label>ชนิดของสาร</label>
           <select id="inv-edit-formulation" class="form-control">
-            <option value="SC/SL">ครีมข้น / น้ำใสละลายน้ำ</option>
-            <option value="EC/OD">น้ำมันเข้มข้น</option>
-            <option value="WP/WG">ผง / เม็ดละลายน้ำ</option>
+            <option value="SC">สารครีมข้นลอยตัว (SC)</option>
+            <option value="SL">สารน้ำใสละลายน้ำ (SL)</option>
+            <option value="WG">สารเม็ดกระจายตัวในน้ำ (WG)</option>
+            <option value="SG">สารเกร็ดละลายน้ำ (SG)</option>
+            <option value="WP">สารผงกระจายตัวในน้ำ (WP)</option>
+            <option value="EC">สารน้ำมันเข้มข้น (EC)</option>
+            <option value="OD">สารน้ำมันกระจายตัว (OD)</option>
             <option value="ปุ๋ยเกร็ด/ผง">ปุ๋ยเกร็ด / ธาตุอาหารผง</option>
             <option value="ธาตุอาหารน้ำ">ธาตุอาหารน้ำ / อะมิโน</option>
             <option value="สารจับใบ">สารจับใบ</option>
@@ -2578,34 +2584,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
-        <div>
-          <label>หน่วยสต็อก</label>
-          <select id="inv-edit-unit" class="form-control">
-            <option value="ลิตร">ลิตร</option>
-            <option value="กิโลกรัม">กิโลกรัม</option>
-            <option value="กระสอบ">กระสอบ</option>
-            <option value="ขวด">ขวด</option>
-            <option value="แกลลอน">แกลลอน</option>
-            <option value="ถุง">ถุง</option>
-          </select>
-        </div>
-        <div>
-          <label>หน่วยตวงพ่น</label>
-          <select id="inv-edit-dose-unit" class="form-control">
-            <option value="ซีซี">ซีซี</option>
-            <option value="กรัม">กรัม</option>
-            <option value="ลิตร">ลิตร</option>
-            <option value="กิโลกรัม">กิโลกรัม</option>
-          </select>
-        </div>
-        <div>
-          <label>ขนาดบรรจุ (ซีซี/กรัม)</label>
-          <input type="number" id="inv-edit-packsize" class="form-control" placeholder="1000" />
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>ยอดคงเหลือจริงในคลัง</label>
           <input type="number" step="any" min="0" id="inv-edit-stock" class="form-control" />
@@ -2616,24 +2595,49 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
-        <div>
-          <label>อัตราต่อน้ำ 200 ลิตร</label>
-          <input type="number" step="any" min="0" id="inv-edit-rate200" class="form-control" />
-        </div>
-        <div>
-          <label>หยุดพ่นก่อนตัด (วัน)</label>
-          <input type="number" min="0" id="inv-edit-phi" class="form-control" />
-        </div>
-        <div>
-          <label>จุดเตือนสั่งซื้อใหม่</label>
-          <input type="number" step="any" min="0" id="inv-edit-reorder" class="form-control" />
-        </div>
-      </div>
+      <details id="inv-edit-optional-box" class="optional-details-box" style="margin-bottom:14px;">
+        <summary>⚙️ ตัวเลือกเพิ่มเติม: หน่วยนับ / ขนาดบรรจุ / จุดเตือน (ไม่บังคับ)</summary>
+        <div style="margin-top:12px;">
+          <div class="modal-grid-3 form-group">
+            <div>
+              <label>หน่วยสต็อก</label>
+              <select id="inv-edit-unit" class="form-control">
+                <option value="">— ไม่ระบุ —</option>
+                <option value="ลิตร">ลิตร</option>
+                <option value="กิโลกรัม">กิโลกรัม</option>
+                <option value="กระสอบ">กระสอบ</option>
+                <option value="ขวด">ขวด</option>
+                <option value="แกลลอน">แกลลอน</option>
+                <option value="ถุง">ถุง</option>
+                <option value="ซอง">ซอง</option>
+              </select>
+            </div>
+            <div>
+              <label>หน่วยตวงพ่น</label>
+              <select id="inv-edit-dose-unit" class="form-control">
+                <option value="">— ไม่ระบุ —</option>
+                <option value="ซีซี">ซีซี</option>
+                <option value="กรัม">กรัม</option>
+                <option value="ลิตร">ลิตร</option>
+                <option value="กิโลกรัม">กิโลกรัม</option>
+              </select>
+            </div>
+            <div>
+              <label>ขนาดบรรจุต่อหน่วย</label>
+              <input type="number" step="any" min="0" id="inv-edit-packsize" class="form-control" placeholder="เว้นว่างได้" />
+            </div>
+          </div>
 
-      <div style="display:flex; gap:10px;">
-        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกรายการคลัง</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeInventoryItemModal()">ยกเลิก</button>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>จุดเตือนสั่งซื้อใหม่</label>
+            <input type="number" step="any" min="0" id="inv-edit-reorder" class="form-control" />
+          </div>
+        </div>
+      </details>
+
+      <div class="modal-actions-row">
+        <button type="submit" class="btn btn-primary" style="flex:1; min-height:50px;">💾 บันทึกรายการคลัง</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px;" onclick="closeInventoryItemModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -2869,16 +2873,16 @@
   <!-- สคริปต์ระบบ AgriDash Durian Pro v4.0 -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
-  <script src="js/lib/calc.js?v=4.1"></script>
-  <script src="js/storage.js?v=4.1"></script>
-  <script src="js/data.js?v=4.1"></script>
-  <script src="js/modules/orchards.js?v=4.1"></script>
-  <script src="js/modules/dashboard.js?v=4.1"></script>
-  <script src="js/modules/gis.js?v=4.1"></script>
-  <script src="js/modules/operations.js?v=4.1"></script>
-  <script src="js/modules/workforce.js?v=4.1"></script>
-  <script src="js/modules/harvest.js?v=4.1"></script>
-  <script src="js/modules/ledger.js?v=4.1"></script>
-  <script src="js/app.js?v=4.1"></script>
+  <script src="js/lib/calc.js?v=4.2"></script>
+  <script src="js/storage.js?v=4.2"></script>
+  <script src="js/data.js?v=4.2"></script>
+  <script src="js/modules/orchards.js?v=4.2"></script>
+  <script src="js/modules/dashboard.js?v=4.2"></script>
+  <script src="js/modules/gis.js?v=4.2"></script>
+  <script src="js/modules/operations.js?v=4.2"></script>
+  <script src="js/modules/workforce.js?v=4.2"></script>
+  <script src="js/modules/harvest.js?v=4.2"></script>
+  <script src="js/modules/ledger.js?v=4.2"></script>
+  <script src="js/app.js?v=4.2"></script>
 </body>
 </html>

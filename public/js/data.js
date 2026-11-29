@@ -383,10 +383,10 @@ const AGRI_DATA = (() => {
         item = {
           id: np.id || ('inv-' + Date.now().toString(36)),
           name: np.name || payload.itemName,
-          category: np.category || 'ปุ๋ยทางดิน',
+          category: np.category || 'สารป้องกันกำจัดแมลง',
           formulation: np.formulation || 'ทั่วไป',
-          unit: np.unit || 'กระสอบ',
-          doseUnit: np.doseUnit || 'กรัม',
+          unit: np.unit !== undefined ? String(np.unit).trim() : '',
+          doseUnit: np.doseUnit !== undefined ? String(np.doseUnit).trim() : '',
           packSize: C.num(np.packSize),
           ratePer200LDefault: C.num(np.ratePer200LDefault),
           stockQty: 0,
@@ -422,7 +422,7 @@ const AGRI_DATA = (() => {
           orchardId: payload.orchardId || '',
           plotId: payload.plotId || '',
           category: isFert ? 'ปุ๋ยและธาตุอาหาร' : 'ยาและฮอร์โมน',
-          detail: `ซื้อเข้าคลัง: ${item.name} (${qty} ${item.unit} @฿${unitPrice.toLocaleString('th-TH')})`,
+          detail: `ซื้อเข้าคลัง: ${item.name} (${qty}${item.unit ? ' ' + item.unit : ' หน่วย'} @฿${unitPrice.toLocaleString('th-TH')})`,
           amount: totalCost,
           refType: 'purchase',
           refId: movId

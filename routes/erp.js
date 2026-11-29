@@ -138,10 +138,10 @@ function makeErpRouter(deps) {
           id: np.id || b.itemId || genId("inv"),
           userEmail,
           name,
-          category: np.category || "ปุ๋ยทางดิน",
+          category: np.category || "สารป้องกันกำจัดแมลง",
           formulation: np.formulation || "ทั่วไป",
-          unit: np.unit || "กระสอบ",
-          doseUnit: np.doseUnit || "กรัม",
+          unit: np.unit !== undefined ? String(np.unit).trim() : "",
+          doseUnit: np.doseUnit !== undefined ? String(np.doseUnit).trim() : "",
           packSize: C.num(np.packSize),
           ratePer200LDefault: C.num(np.ratePer200LDefault),
           stockQty: 0,
@@ -193,8 +193,9 @@ function makeErpRouter(deps) {
         const isFert = String(item.category || "").includes("ปุ๋ย") || String(item.category || "").includes("ธาตุ");
         const category = isFert ? "ปุ๋ยและธาตุอาหาร" : (String(item.category || "").includes("วัสดุ") ? "อุปกรณ์และซ่อมบำรุง" : "ยาและฮอร์โมน");
         const plotLabel = b.plotLabel || "กองกลาง / ใช้ร่วมกัน";
+        const unitLabel = item.unit ? ` ${item.unit}` : " หน่วย";
         const detail = [
-          `ซื้อเข้าคลัง: ${item.name} (${qty} ${item.unit} @฿${unitPrice.toLocaleString("th-TH")})`,
+          `ซื้อเข้าคลัง: ${item.name} (${qty}${unitLabel} @฿${unitPrice.toLocaleString("th-TH")})`,
           b.vendor ? `ร้าน ${b.vendor}` : null,
           b.note || null
         ].filter(Boolean).join(" | ");

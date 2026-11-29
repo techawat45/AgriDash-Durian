@@ -106,6 +106,29 @@ header {
 .erp-modal-card {
   max-width: 680px;
   padding: 26px 24px;
+  overflow-x: hidden;
+}
+.erp-modal-card .form-control {
+  min-width: 0;
+  max-width: 100%;
+}
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.modal-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.modal-actions-row {
+  display: flex;
+  gap: 10px;
+}
+.modal-actions-row .btn {
+  white-space: normal;
+  line-height: 1.2;
 }
 
 /* ป้ายสถานะสีเทา */
@@ -661,6 +684,26 @@ header {
   font-weight: 700;
 }
 
+/* กล่องตัวเลือกเสริมแบบพับได้ (ไม่บังคับกรอก) */
+.optional-details-box {
+  background: white;
+  border: 1.5px dashed var(--slate-300);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.optional-details-box summary {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--emerald-800);
+  cursor: pointer;
+  user-select: none;
+  list-style-position: inside;
+}
+.optional-details-box[open] {
+  border-style: solid;
+  border-color: var(--emerald-300);
+}
+
 /* ถาดเมนูลัดและรายการบัญชีบนมือถือให้ตัดข้อความพอดีกรอบ ไม่ล้นขอบ */
 .mobile-sheet-card {
   max-height: 86vh;
@@ -769,6 +812,19 @@ header {
 }
 
 @media (max-width: 640px) {
+  .erp-modal-card {
+    padding: 20px 14px;
+  }
+  .modal-grid-2,
+  .modal-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+  .modal-actions-row {
+    flex-direction: column;
+  }
+  .modal-actions-row .btn {
+    width: 100%;
+  }
   .table-responsive-card tfoot tr.ledger-foot-row {
     display: block;
     border: 2px solid var(--emerald-500);

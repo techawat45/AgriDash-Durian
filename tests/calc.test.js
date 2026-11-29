@@ -63,6 +63,8 @@ test('4) คลังปัจจัยการผลิต ลำดับก�
   // แปลงหน่วยตวงเป็นหน่วยตัดสต็อก
   assert.equal(C.convertDoseToStockQty(1000, 'ซีซี', 'ลิตร'), 1);
   assert.equal(C.convertDoseToStockQty(500, 'กรัม', 'กิโลกรัม'), 0.5);
+  assert.equal(C.convertDoseToStockQty(1000, 'ซีซี', ''), 1);
+  assert.equal(C.convertDoseToStockQty(5, '', ''), 5);
 
   const plan = C.calculateSprayPlan({
     date: '2026-11-24',
@@ -70,15 +72,17 @@ test('4) คลังปัจจัยการผลิต ลำดับก�
     tanks: 2,
     ingredients: [
       { itemId: 's3', name: 'สารจับใบ', formulation: 'สารจับใบ', ratePer200L: 50, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 200, phiDays: 0 },
-      { itemId: 's1', name: 'แมนโคเซบ', formulation: 'WP/WG', ratePer200L: 200, doseUnit: 'กรัม', stockUnit: 'กิโลกรัม', unitCost: 250, phiDays: 14 },
-      { itemId: 's2', name: 'อะบาเมกติน', formulation: 'EC/OD', ratePer200L: 150, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 400, phiDays: 7 }
+      { itemId: 's1', name: 'แมนโคเซบ', formulation: 'WG', ratePer200L: 200, doseUnit: 'กรัม', stockUnit: 'กิโลกรัม', unitCost: 250, phiDays: 14 },
+      { itemId: 's4', name: 'ฟอสอีทิล', formulation: 'SG', ratePer200L: 100, doseUnit: 'กรัม', stockUnit: 'กิโลกรัม', unitCost: 0, phiDays: 0 },
+      { itemId: 's5', name: 'ออร์ทอกซ์', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
+      { itemId: 's2', name: 'อะบาเมกติน', formulation: 'EC', ratePer200L: 150, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 400, phiDays: 7 }
     ]
   });
 
   // น้ำรวม 2,000 ลิตร (ตัวคูณ 10 เท่าของอัตราต่อ 200 ลิตร)
   assert.equal(plan.totalWaterLiters, 2000);
-  // ลำดับการผสมต้องเรียง WP/WG -> EC/OD -> สารจับใบ
-  assert.deepEqual(plan.items.map((i) => i.name), ['แมนโคเซบ', 'อะบาเมกติน', 'สารจับใบ']);
+  // ลำดับการผสมต้องเรียง WG/SG -> SC -> EC -> สารจับใบ
+  assert.deepEqual(plan.items.map((i) => i.name), ['แมนโคเซบ', 'ฟอสอีทิล', 'ออร์ทอกซ์', 'อะบาเมกติน', 'สารจับใบ']);
   // ปริมาณตัดสต็อก: แมนโคเซบ 200*10=2000 กรัม = 2 กก. (@250 = 500), อะบา 1500 ซีซี = 1.5 ล. (@400 = 600), จับใบ 500 ซีซี = 0.5 ล. (@200 = 100)
   assert.equal(plan.totalCost, 1200);
   assert.equal(plan.costPerTank, 600);
