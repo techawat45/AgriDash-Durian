@@ -296,18 +296,19 @@ header {
 }
 
 .orchard-card {
-  margin-bottom: 20px;
-  border-left: 5px solid var(--emerald-500);
+  margin-bottom: 18px;
+  border: 1.5px solid var(--border-subtle);
 }
 .orchard-card.has-critical {
-  border-left-color: var(--rose-500);
+  border-color: var(--badge-rose-bd);
 }
 .orchard-card.has-attention {
-  border-left-color: var(--amber-500);
+  border-color: var(--badge-amber-bd);
 }
 .orchard-card.is-inactive {
-  border-left-color: var(--slate-400);
+  border-color: var(--border-subtle);
   background: var(--bg-subtle);
+  opacity: 0.82;
 }
 .orchard-head {
   display: flex;
@@ -453,12 +454,26 @@ header {
   box-shadow: var(--shadow-md);
 }
 .kpi-grid-6 .kpi-value {
-  font-size: 1.58rem;
+  font-size: 1.72rem;
+  letter-spacing: -0.03em;
+}
+.dash-card-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wx-metric-tile span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
-.kpi-card-emerald { background: var(--bg-gradient-mint); border-left: 4px solid var(--emerald-500); }
-.kpi-card-rose { background: var(--bg-gradient-rose); border-left: 4px solid var(--rose-500); }
-.kpi-card-blue { background: var(--bg-gradient-blue); border-left: 4px solid var(--blue-500); }
+.kpi-card-emerald { background: var(--bg-gradient-mint); border-color: var(--badge-emerald-bd); }
+.kpi-card-rose { background: var(--bg-gradient-rose); border-color: var(--badge-rose-bd); }
+.kpi-card-blue { background: var(--bg-gradient-blue); border-color: var(--badge-blue-bd); }
 
 .dash-overview-grid {
   display: grid;

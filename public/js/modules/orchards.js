@@ -202,13 +202,13 @@ const AGRI_ORCHARDS = (() => {
   /** ประเมินสถานะการดูแลแปลง (อัตโนมัติจากข้อมูลจริง หรือตามที่ผู้ใช้ระบุเอง) */
   function computePlotStatus(plot, orchard) {
     if (!plot || plot.active === false || (orchard && orchard.active === false)) {
-      return { key: 'inactive', label: '⏸️ ปิดใช้งาน', reason: 'ปิดใช้งานชั่วคราว' };
+      return { key: 'inactive', label: 'ปิดใช้งาน', reason: 'ปิดใช้งานชั่วคราว' };
     }
 
     const manual = plot.healthStatus;
-    if (manual === 'critical') return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: 'ปักธงดูแลเร่งด่วน' };
-    if (manual === 'attention') return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: 'ปักธงดูแลพิเศษ' };
-    if (manual === 'normal') return { key: 'normal', label: '🟢 ปกติ', reason: 'กำหนดสถานะปกติ' };
+    if (manual === 'critical') return { key: 'critical', label: 'เฝ้าระวังด่วน', reason: 'ปักธงดูแลเร่งด่วน' };
+    if (manual === 'attention') return { key: 'attention', label: 'ต้องดูแลพิเศษ', reason: 'ปักธงดูแลพิเศษ' };
+    if (manual === 'normal') return { key: 'normal', label: 'ปกติ', reason: 'กำหนดสถานะปกติ' };
 
     const st = (typeof AGRI_DATA !== 'undefined' && AGRI_DATA.state) ? AGRI_DATA.state : {};
     const today = localTodayISO();
@@ -223,7 +223,7 @@ const AGRI_ORCHARDS = (() => {
     if (sprays.length) {
       const latestPhi = [...sprays].sort((a, b) => String(b.phiUntil).localeCompare(String(a.phiUntil)))[0];
       const left = Math.max(0, daysBetweenISO(today, latestPhi.phiUntil));
-      return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: `ติดระยะหยุดพ่นอีก ${left} วัน` };
+      return { key: 'critical', label: 'เฝ้าระวังด่วน', reason: `ติดระยะหยุดพ่นอีก ${left} วัน` };
     }
 
     // 2. ตรวจสอบสุขภาพต้นในทะเบียนรายต้น (GIS)
@@ -231,9 +231,9 @@ const AGRI_ORCHARDS = (() => {
     if (problemTrees.length) {
       const severe = problemTrees.some((t) => /เร่งด่วน|รุนแรง|ตาย|โรค/.test(String(t.health)));
       if (severe) {
-        return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: `พบต้นโทรม/โรค ${problemTrees.length} ต้น` };
+        return { key: 'critical', label: 'เฝ้าระวังด่วน', reason: `พบต้นโทรม/โรค ${problemTrees.length} ต้น` };
       }
-      return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: `เฝ้าระวังสุขภาพ ${problemTrees.length} ต้น` };
+      return { key: 'attention', label: 'ต้องดูแลพิเศษ', reason: `เฝ้าระวังสุขภาพ ${problemTrees.length} ต้น` };
     }
 
     // 3. ตรวจสอบผลสำรวจอาการต้นล่าสุด
@@ -242,8 +242,8 @@ const AGRI_ORCHARDS = (() => {
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     if (surveys.length) {
       const v = Number(surveys[0].vigour || 0);
-      if (v > 0 && v <= 2) return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: `ผลสำรวจล่าสุดระดับ ${v}/5` };
-      if (v === 3) return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: 'ผลสำรวจล่าสุดปานกลาง (3/5)' };
+      if (v > 0 && v <= 2) return { key: 'critical', label: 'เฝ้าระวังด่วน', reason: `ผลสำรวจล่าสุดระดับ ${v}/5` };
+      if (v === 3) return { key: 'attention', label: 'ต้องดูแลพิเศษ', reason: 'ผลสำรวจล่าสุดปานกลาง (3/5)' };
     }
 
     // 4. ตรวจสอบรอบให้น้ำล่าสุดของแปลงนี้
@@ -252,27 +252,27 @@ const AGRI_ORCHARDS = (() => {
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     if (irrigations.length) {
       const gap = daysBetweenISO(irrigations[0].date, today);
-      if (gap >= 5) return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: `เว้นให้น้ำมาแล้ว ${gap} วัน` };
+      if (gap >= 5) return { key: 'attention', label: 'ต้องดูแลพิเศษ', reason: `เว้นให้น้ำมาแล้ว ${gap} วัน` };
     }
 
     // 5. ตรวจสอบความครบถ้วนของข้อมูลแปลง
     if (!(+plot.areaRai > 0) || !plot.irrigationType || plot.irrigationType === 'ไม่มีระบบน้ำ') {
       return {
         key: 'attention',
-        label: '🟡 ต้องดูแลพิเศษ',
+        label: 'ต้องดูแลพิเศษ',
         reason: !(+plot.areaRai > 0) ? 'ยังไม่ได้ระบุพื้นที่ (ไร่)' : 'ยังไม่มีระบบน้ำในแปลง'
       };
     }
 
-    return { key: 'normal', label: '🟢 ปกติ', reason: 'พร้อมผลิต · ดูแลตามรอบ' };
+    return { key: 'normal', label: 'ปกติ', reason: 'พร้อมผลิต · ดูแลตามรอบ' };
   }
 
   function refreshToolbarControls(orchards) {
     const orcSel = $('orc-filter-orchard');
     if (orcSel) {
       const prev = orchardFilter || 'all';
-      orcSel.innerHTML = [`<option value="all">🌳 ทุกสวนทั้งหมด (${orchards.length})</option>`]
-        .concat(orchards.map((o) => `<option value="${O.esc(o.id)}">🏡 ${O.esc(o.name)}</option>`)).join('');
+      orcSel.innerHTML = [`<option value="all">ทุกสวนทั้งหมด (${orchards.length})</option>`]
+        .concat(orchards.map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`)).join('');
       orcSel.value = Array.from(orcSel.options).some((op) => op.value === prev) ? prev : 'all';
       orchardFilter = orcSel.value;
     }
@@ -282,7 +282,7 @@ const AGRI_ORCHARDS = (() => {
       const prevV = varietyFilter || 'all';
       const setV = new Set();
       O.allPlots(false).forEach((p) => { if (p.mainVariety) setV.add(p.mainVariety); });
-      varSel.innerHTML = [`<option value="all">👑 ทุกสายพันธุ์</option>`]
+      varSel.innerHTML = [`<option value="all">ทุกสายพันธุ์</option>`]
         .concat([...setV].sort().map((v) => `<option value="${O.esc(v)}">${O.esc(v)}</option>`)).join('');
       varSel.value = Array.from(varSel.options).some((op) => op.value === prevV) ? prevV : 'all';
       varietyFilter = varSel.value;
@@ -351,12 +351,13 @@ const AGRI_ORCHARDS = (() => {
     if (!orchards.length) {
       host.innerHTML = `
         <div class="card orchard-empty">
-          <div class="orchard-empty-icon">🌳</div>
+          <div class="orchard-empty-icon"><i data-lucide="trees" style="width:44px;height:44px;color:var(--emerald-500);"></i></div>
           <h3>เริ่มต้นด้วยการสร้างสวนแรกของคุณ</h3>
           <p>ตั้งชื่อสวนเองได้อิสระ แล้วเพิ่มแปลงย่อยกี่แปลงก็ได้ ระบบจะนำรายชื่อไปใช้ในบัญชี คลังปุ๋ย แรงงาน และแผนที่ให้อัตโนมัติ</p>
-          <button type="button" class="btn btn-primary" onclick="openOrchardModal()">➕ เพิ่มสวนใหม่</button>
+          <button type="button" class="btn btn-primary" onclick="openOrchardModal()"><i data-lucide="plus"></i> เพิ่มสวนใหม่</button>
         </div>`;
       renderLegacyMapping();
+      if (typeof renderLucideIcons === 'function') renderLucideIcons();
       return;
     }
 
@@ -392,7 +393,7 @@ const AGRI_ORCHARDS = (() => {
       }
 
       const area = AGRI_CALC.formatArea({ rai: o.areaRai, ngan: o.areaNgan, wah: o.areaWah });
-      const gps = (o.lat != null && o.lng != null) ? `📍 ${(+o.lat).toFixed(5)}, ${(+o.lng).toFixed(5)}` : '📍 ยังไม่ปักหมุด';
+      const gps = (o.lat != null && o.lng != null) ? `${(+o.lat).toFixed(5)}, ${(+o.lng).toFixed(5)}` : 'ยังไม่ปักหมุด';
       const inactive = o.active === false;
       const cardToneCls = inactive ? 'is-inactive' : (critCount > 0 ? 'has-critical' : (attCount > 0 ? 'has-attention' : ''));
 
@@ -402,7 +403,7 @@ const AGRI_ORCHARDS = (() => {
         return `<tr class="${off ? 'row-inactive' : ''}">
           <td data-label="แปลง"><strong>${O.esc(p.name)}</strong></td>
           <td data-label="สถานะ">
-            <span class="orc-status-pill status-${st.key}">${O.esc(st.label)}</span>
+            <span class="orc-status-pill status-${st.key}"><i class="status-pill-dot dot-${st.key}"></i> ${O.esc(st.label)}</span>
             <div class="orc-status-reason">${O.esc(st.reason)}</div>
           </td>
           <td data-label="พื้นที่">${(+p.areaRai || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 })} ไร่</td>
@@ -412,35 +413,35 @@ const AGRI_ORCHARDS = (() => {
           <td data-label="ระบบน้ำ">${O.esc(p.irrigationType || '-')}${+p.valveCount ? ' · ' + O.esc(p.valveCount) + ' วาล์ว' : ''}</td>
           <td data-label="ประมาณต้น">${trees ? '≈ ' + trees.toLocaleString('th-TH') + ' ต้น' : '-'}</td>
           <td data-label="จัดการ" class="orc-actions">
-            <button type="button" class="btn-icon" title="แก้ไข" onclick="openPlotModal('${O.esc(o.id)}','${O.esc(p.id)}')">✏️</button>
-            <button type="button" class="btn-icon" title="${off ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}" onclick="togglePlotActive('${O.esc(p.id)}')">${off ? '▶️' : '⏸️'}</button>
-            <button type="button" class="btn-icon danger" title="ลบแปลง" onclick="deletePlot('${O.esc(p.id)}')">🗑️</button>
+            <button type="button" class="btn-icon" title="แก้ไข" onclick="openPlotModal('${O.esc(o.id)}','${O.esc(p.id)}')"><i data-lucide="pencil"></i></button>
+            <button type="button" class="btn-icon" title="${off ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}" onclick="togglePlotActive('${O.esc(p.id)}')"><i data-lucide="${off ? 'play' : 'pause'}"></i></button>
+            <button type="button" class="btn-icon danger" title="ลบแปลง" onclick="deletePlot('${O.esc(p.id)}')"><i data-lucide="trash-2"></i></button>
           </td></tr>`;
       }).join('') : `<tr><td colspan="9" class="orc-no-plot">ยังไม่มีแปลงในสวนนี้ — กด "เพิ่มแปลง" เพื่อเริ่มต้น</td></tr>`;
 
       const summaryChips = allPlotList.length ? `
-        ${normCount ? `<span class="orc-status-pill status-normal">🟢 ปกติ ${normCount}</span>` : ''}
-        ${attCount ? `<span class="orc-status-pill status-attention">🟡 ดูแลพิเศษ ${attCount}</span>` : ''}
-        ${critCount ? `<span class="orc-status-pill status-critical">🔴 ด่วน ${critCount}</span>` : ''}
+        ${normCount ? `<span class="orc-status-pill status-normal"><i class="status-pill-dot dot-normal"></i> ปกติ ${normCount}</span>` : ''}
+        ${attCount ? `<span class="orc-status-pill status-attention"><i class="status-pill-dot dot-attention"></i> ดูแลพิเศษ ${attCount}</span>` : ''}
+        ${critCount ? `<span class="orc-status-pill status-critical"><i class="status-pill-dot dot-critical"></i> ด่วน ${critCount}</span>` : ''}
       ` : '';
 
       return `
       <div class="card orchard-card ${cardToneCls}">
         <div class="orchard-head">
           <div>
-            <h3>🌳 ${O.esc(o.name)} ${inactive ? '<span class="badge-muted">ปิดใช้งาน</span>' : ''} ${summaryChips}</h3>
+            <h3><i data-lucide="trees" style="color:var(--emerald-500);"></i> ${O.esc(o.name)} ${inactive ? '<span class="badge-muted">ปิดใช้งาน</span>' : ''} ${summaryChips}</h3>
             <div class="orchard-meta">
-              <span>${O.esc(gps)}</span>
-              <span>📐 ${O.esc(area)}</span>
-              ${o.address ? `<span>🏠 ${O.esc(o.address)}</span>` : ''}
-              <span>🧩 ${allPlotList.length} แปลง</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="map-pin"></i> ${O.esc(gps)}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="scan"></i> ${O.esc(area)}</span>
+              ${o.address ? `<span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="home"></i> ${O.esc(o.address)}</span>` : ''}
+              <span style="display:inline-flex;align-items:center;gap:4px;"><i data-lucide="layout-grid"></i> ${allPlotList.length} แปลง</span>
             </div>
           </div>
           <div class="orchard-actions">
-            <button type="button" class="btn btn-primary" onclick="openPlotModal('${O.esc(o.id)}')">➕ เพิ่มแปลง</button>
-            <button type="button" class="btn btn-outline" onclick="openOrchardModal('${O.esc(o.id)}')">✏️ แก้ไขสวน</button>
-            <button type="button" class="btn btn-outline" onclick="toggleOrchardActive('${O.esc(o.id)}')">${inactive ? '▶️ เปิดใช้งาน' : '⏸️ ปิดใช้งาน'}</button>
-            <button type="button" class="btn btn-outline danger" onclick="deleteOrchard('${O.esc(o.id)}')">🗑️ ลบ</button>
+            <button type="button" class="btn btn-primary" onclick="openPlotModal('${O.esc(o.id)}')"><i data-lucide="plus"></i> เพิ่มแปลง</button>
+            <button type="button" class="btn btn-outline" onclick="openOrchardModal('${O.esc(o.id)}')"><i data-lucide="pencil"></i> แก้ไขสวน</button>
+            <button type="button" class="btn btn-outline" onclick="toggleOrchardActive('${O.esc(o.id)}')"><i data-lucide="${inactive ? 'play' : 'pause'}"></i> ${inactive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</button>
+            <button type="button" class="btn btn-outline danger" onclick="deleteOrchard('${O.esc(o.id)}')"><i data-lucide="trash-2"></i> ลบ</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -454,12 +455,13 @@ const AGRI_ORCHARDS = (() => {
 
     host.innerHTML = cardsHtml || `
       <div class="card orchard-empty">
-        <div class="orchard-empty-icon">🔍</div>
+        <div class="orchard-empty-icon"><i data-lucide="search" style="width:42px;height:42px;color:var(--emerald-500);"></i></div>
         <h3>ไม่พบสวนหรือแปลงที่ตรงกับตัวกรอง</h3>
         <p>ลองเปลี่ยนคำค้นหา สายพันธุ์ หรือสถานะที่เลือกดูอีกครั้ง</p>
-        <button type="button" class="btn btn-outline" onclick="resetOrchardFilters()">🔄 แสดงทั้งหมด</button>
+        <button type="button" class="btn btn-outline" onclick="resetOrchardFilters()"><i data-lucide="rotate-ccw"></i> แสดงทั้งหมด</button>
       </div>`;
     renderLegacyMapping();
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   // ====== หน้าต่างสวน ======

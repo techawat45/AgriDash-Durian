@@ -117,48 +117,48 @@
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ============ SOOTHING FOREST DARK MODE ============ */
+/* ============ OLED DARK MODE (SWITCHABLE) ============ */
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --slate-50: #14201a;
-  --slate-100: #192820;
-  --slate-200: #23362c;
-  --slate-300: #314b3d;
+  --slate-50: #0a0f0c;
+  --slate-100: #111814;
+  --slate-200: #1e2d24;
+  --slate-300: #2b3f33;
   --slate-400: #668072;
   --slate-500: #8fa699;
   --slate-600: #aec2b6;
   --slate-700: #cde0d5;
   --slate-800: #e3eee7;
-  --slate-900: #f3f9f5;
+  --slate-900: #f8fafc;
 
-  --bg-app: #0b120e;
-  --bg-surface: #121c17;
-  --bg-surface-elevated: #17241d;
-  --bg-subtle: #18261f;
-  --bg-muted: #203128;
-  --bg-hover: #1c2c23;
-  --bg-header: rgba(14, 23, 18, 0.92);
-  --bg-mobile-nav: rgba(14, 23, 18, 0.96);
-  --bg-loading: rgba(11, 18, 14, 0.96);
-  --bg-overlay: rgba(2, 6, 4, 0.76);
-  --bg-gradient-mint: linear-gradient(135deg, #121c17 0%, #13281e 100%);
-  --bg-gradient-rose: linear-gradient(135deg, #121c17 0%, #241519 100%);
-  --bg-gradient-blue: linear-gradient(135deg, #121c17 0%, #131f2e 100%);
-  --bg-gradient-amber: linear-gradient(135deg, #271e10 0%, #1b1710 100%);
+  --bg-app: #000000;
+  --bg-surface: #0a0f0c;
+  --bg-surface-elevated: #111814;
+  --bg-subtle: #141d18;
+  --bg-muted: #1b2720;
+  --bg-hover: #16211b;
+  --bg-header: rgba(0, 0, 0, 0.88);
+  --bg-mobile-nav: rgba(6, 10, 8, 0.94);
+  --bg-loading: rgba(0, 0, 0, 0.96);
+  --bg-overlay: rgba(0, 0, 0, 0.82);
+  --bg-gradient-mint: linear-gradient(135deg, #0a0f0c 0%, #0d1f16 100%);
+  --bg-gradient-rose: linear-gradient(135deg, #0a0f0c 0%, #1d0e12 100%);
+  --bg-gradient-blue: linear-gradient(135deg, #0a0f0c 0%, #0d1724 100%);
+  --bg-gradient-amber: linear-gradient(135deg, #1f170a 0%, #141009 100%);
 
-  --text-primary: #ecf4ef;
-  --text-secondary: #c1d3c8;
-  --text-muted: #8ea598;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
   --text-income: #34d399;
   --text-expense: #fb7185;
   --text-info: #60a5fa;
   --text-warn: #fbbf24;
 
-  --border-subtle: #23362c;
-  --border-strong: #324c3e;
-  --border-accent: rgba(52, 211, 153, 0.35);
-  --chart-grid: #24382d;
+  --border-subtle: #1e2d24;
+  --border-strong: #2b3f33;
+  --border-accent: rgba(34, 197, 94, 0.35);
+  --chart-grid: #1a2820;
 
   --badge-emerald-bg: rgba(16, 185, 129, 0.16);
   --badge-emerald-fg: #6ee7b7;
@@ -196,6 +196,40 @@ h1, h2, h3, h4, .brand, .kpi-value, .auth-title, .btn, .nav-btn {
 
 .kpi-value, td, th, .wx-hour-temp, .wx-day-temp, .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.lucide {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.status-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.status-pill-dot.dot-normal { background: var(--emerald-500); box-shadow: 0 0 0 2px var(--badge-emerald-bg); }
+.status-pill-dot.dot-attention { background: var(--amber-500); box-shadow: 0 0 0 2px var(--badge-amber-bg); }
+.status-pill-dot.dot-critical { background: var(--rose-500); box-shadow: 0 0 0 2px var(--badge-rose-bg); }
+.status-pill-dot.dot-inactive { background: var(--slate-400); }
+
+:focus-visible {
+  outline: 2px solid var(--emerald-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html { scroll-behavior: smooth; }
@@ -280,13 +314,16 @@ header {
 .nav-links::-webkit-scrollbar { display: none; }
 
 .nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: transparent;
   border: none;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 6px 8px;
+  padding: 6px 9px;
   border-radius: 9px;
   transition: var(--transition);
   white-space: nowrap;
@@ -555,11 +592,25 @@ main {
   flex-wrap: wrap;
 }
 .page-title h1 {
-  font-size: 1.7rem;
+  font-size: 1.65rem;
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.4px;
   line-height: 1.25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-title h1 svg {
+  color: var(--emerald-500);
+}
+.chart-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart-card-header svg {
+  color: var(--emerald-500);
 }
 .page-title p {
   color: var(--text-muted);

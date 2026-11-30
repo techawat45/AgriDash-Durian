@@ -169,7 +169,9 @@ function setSyncIndicator(state, text) {
   if (!el) return;
   el.style.display = 'inline-flex';
   el.className = 'sync-indicator btn-desktop ' + state;
-  el.innerText = (state === 'syncing' ? '🔄 ' : state === 'synced' ? '✅ ' : '⚠️ ') + text;
+  const ico = state === 'syncing' ? 'refresh-cw' : (state === 'synced' ? 'check-circle-2' : 'alert-triangle');
+  el.innerHTML = `<i data-lucide="${ico}"></i> ${escapeHtml(text)}`;
+  if (typeof renderLucideIcons === 'function') renderLucideIcons(el);
 }
 
 let toastTimer = null;
@@ -257,7 +259,8 @@ function updateAvatarUI(email, firstName, farmName) {
     if (loginHeaderBtn) loginHeaderBtn.style.display = 'inline-flex';
     if (statusBadge) {
       statusBadge.className = 'badge-guest';
-      statusBadge.innerText = '👤 ผู้เยี่ยมชม';
+      statusBadge.innerHTML = '<i data-lucide="user"></i> ผู้เยี่ยมชม';
+      if (typeof renderLucideIcons === 'function') renderLucideIcons(statusBadge);
     }
     if (av) {
       av.classList.add('avatar-guest');
@@ -937,6 +940,7 @@ function switchView(viewName) {
   else if (['calc', 'field', 'plant'].includes(viewName)) refreshPlotSelects();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderLucideIcons(document.getElementById('view-' + viewName));
 }
 
 function handleNav(event, viewName) {
@@ -946,7 +950,9 @@ function handleNav(event, viewName) {
 
 // เมนูลัดจากปุ่ม "+" ตรงกลางบนมือถือ
 function openMobileSheet() {
-  document.getElementById('mobile-action-sheet')?.classList.remove('hidden');
+  const sheet = document.getElementById('mobile-action-sheet');
+  sheet?.classList.remove('hidden');
+  renderLucideIcons(sheet);
 }
 function closeMobileSheet(e) {
   if (e && e.target !== e.currentTarget && !e.target.closest('.mobile-sheet-item') && !e.target.closest('button')) return;
@@ -961,22 +967,35 @@ function quickOpenIncome() {
   setAccType('income');
 }
 
-// ====== THEME SWITCHER (LIGHT / DARK) ======
+// ====== LUCIDE SVG ICONS + THEME SWITCHER (LIGHT DEFAULT / OLED DARK) ======
+let _lucideRaf = 0;
+function renderLucideIcons() {
+  if (typeof window.lucide === 'undefined' || typeof window.lucide.createIcons !== 'function') return;
+  if (_lucideRaf) cancelAnimationFrame(_lucideRaf);
+  _lucideRaf = requestAnimationFrame(() => {
+    _lucideRaf = 0;
+    try { window.lucide.createIcons(); } catch (e) {}
+  });
+}
+window.renderLucideIcons = renderLucideIcons;
+
 function applyThemeMode(theme) {
   const next = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', next);
   try { localStorage.setItem('agri_theme', next); } catch (e) {}
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#0b120e' : '#059669');
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#000000' : '#059669');
+  const iconName = next === 'dark' ? 'sun' : 'moon';
   const btn = document.getElementById('theme-toggle-btn');
   if (btn) {
-    btn.innerText = next === 'dark' ? '☀️' : '🌙';
+    btn.innerHTML = `<i data-lucide="${iconName}"></i>`;
     btn.title = next === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืดถนอมสายตา';
   }
   const mobIcon = document.getElementById('mob-sheet-theme-icon');
   const mobLbl = document.getElementById('mob-sheet-theme-label');
-  if (mobIcon) mobIcon.innerText = next === 'dark' ? '☀️' : '🌙';
-  if (mobLbl) mobLbl.innerText = next === 'dark' ? 'โหมดแสดงผล: มืด' : 'โหมดแสดงผล: สว่าง';
+  if (mobIcon) mobIcon.innerHTML = `<i data-lucide="${iconName}"></i>`;
+  if (mobLbl) mobLbl.innerText = next === 'dark' ? 'โหมดแสดงผล: มืด (OLED)' : 'โหมดแสดงผล: สว่าง';
+  renderLucideIcons();
 }
 
 function toggleThemeMode() {

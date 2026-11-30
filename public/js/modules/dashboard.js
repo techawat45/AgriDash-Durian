@@ -193,20 +193,21 @@ const AGRI_DASHBOARD = (() => {
       host.innerHTML = `
         <div class="urgent-alert-bar tone-ok">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.25rem;">✅</span>
+            <i data-lucide="check-circle-2" style="width:20px;height:20px;"></i>
             <div>
               <div style="font-weight:800;">สถานะการจัดการสวนปกติ ไม่มีรายการค้างเร่งด่วน</div>
               <div style="font-size:0.82rem;opacity:0.9;">สต็อกเพียงพอ และไม่มีแปลงที่ติดระยะห้ามเก็บเกี่ยวในขณะนี้</div>
             </div>
           </div>
         </div>`;
+      if (typeof renderLucideIcons === 'function') renderLucideIcons();
       return;
     }
 
     host.innerHTML = alerts.map((a) => `
       <div class="urgent-alert-bar tone-${a.tone}">
         <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:220px;">
-          <span style="font-size:1.3rem;line-height:1.2;">${a.icon}</span>
+          <i data-lucide="${a.tone === 'danger' ? 'shield-alert' : (a.tone === 'warning' ? 'package-x' : 'bell-ring')}" style="width:20px;height:20px;margin-top:2px;"></i>
           <div>
             <div class="urgent-alert-title">${a.title}</div>
             <div class="urgent-alert-desc">${a.desc}</div>
@@ -215,6 +216,7 @@ const AGRI_DASHBOARD = (() => {
         <button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;" onclick="${a.action}">${a.btn}</button>
       </div>
     `).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   // ====== 2.5 กราฟสรุปการเงินและสัดส่วนต้นทุนบนหน้า Dashboard ======
@@ -410,23 +412,23 @@ const AGRI_DASHBOARD = (() => {
 
   function weatherCodeDesc(code) {
     const c = Number(code);
-    if (c === 0) return { icon: '☀️', text: 'ท้องฟ้าแจ่มใส' };
-    if (c <= 3) return { icon: '⛅', text: 'มีเมฆบางส่วน' };
-    if (c <= 48) return { icon: '🌫️', text: 'มีหมอกหรือฟ้าหลัว' };
-    if (c <= 57) return { icon: '🌦️', text: 'ฝนปรอย' };
-    if (c <= 67) return { icon: '🌧️', text: 'ฝนตกปานกลางถึงหนัก' };
-    if (c <= 82) return { icon: '⛈️', text: 'ฝนฟ้าคะนองเป็นแห่งๆ' };
-    if (c >= 95) return { icon: '🌩️', text: 'พายุฝนฟ้าคะนอง' };
-    return { icon: '🌤️', text: 'เมฆเป็นส่วนมาก' };
+    if (c === 0) return { icon: 'sun', text: 'ท้องฟ้าแจ่มใส' };
+    if (c <= 3) return { icon: 'cloud-sun', text: 'มีเมฆบางส่วน' };
+    if (c <= 48) return { icon: 'cloud-fog', text: 'มีหมอกหรือฟ้าหลัว' };
+    if (c <= 57) return { icon: 'cloud-drizzle', text: 'ฝนปรอย' };
+    if (c <= 67) return { icon: 'cloud-rain', text: 'ฝนตกปานกลางถึงหนัก' };
+    if (c <= 82) return { icon: 'cloud-lightning', text: 'ฝนฟ้าคะนองเป็นแห่งๆ' };
+    if (c >= 95) return { icon: 'cloud-lightning', text: 'พายุฝนฟ้าคะนอง' };
+    return { icon: 'cloud', text: 'เมฆเป็นส่วนมาก' };
   }
 
   async function loadWeatherForScope(forceRefresh) {
     const loc = resolveScopeOrchardCoords();
     const locLabel = $('wx-location-label');
     if (locLabel) {
-      locLabel.innerText = loc.isDefault
-        ? `📍 ${loc.name} (${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}) — ปักหมุดพิกัดสวนจริงได้ที่เมนูสวนและแปลง`
-        : `📍 สวน${loc.name} (${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)})`;
+      locLabel.innerHTML = loc.isDefault
+        ? `<i data-lucide="map-pin"></i> ${O.esc(loc.name)} (${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}) — ปักหมุดพิกัดสวนจริงได้ที่เมนูสวนและแปลง`
+        : `<i data-lucide="map-pin"></i> สวน${O.esc(loc.name)} (${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)})`;
     }
 
     // โหลดข้อมูลสถานีวัดอากาศส่วนตัวของสวนควบคู่กัน
@@ -509,21 +511,24 @@ const AGRI_DASHBOARD = (() => {
     set('wx-cur-rain', `${C.round2(rainMm)} มม.`);
     set('wx-cur-uv', `${C.round2(uvIndex)}`);
     set('wx-cur-vpd', `${advice.vpd} กิโลปาสคาล`);
-    set('wx-cur-cond', `${wDesc.icon} ${wDesc.text}${fromCache ? ' · ข้อมูลแคช' : ''}${stationFresh ? ' · จากสถานีในสวน' : ''}`);
+    const condEl = $('wx-cur-cond');
+    if (condEl) {
+      condEl.innerHTML = `<i data-lucide="${wDesc.icon}"></i> ${O.esc(wDesc.text)}${fromCache ? ' · ข้อมูลแคช' : ''}${stationFresh ? ' · จากสถานีในสวน' : ''}`;
+    }
 
     const banner = $('wx-advisor-banner');
     if (banner) {
-      const icon = advice.status === 'optimal' ? '🟢' : (advice.status === 'caution' ? '🟡' : '🔴');
+      const iconName = advice.status === 'optimal' ? 'check-circle-2' : (advice.status === 'caution' ? 'alert-triangle' : 'octagon-alert');
       banner.className = `spray-advisor-banner level-${advice.level}`;
       banner.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;flex:1;">
-          <span style="font-size:1.7rem;">${icon}</span>
+          <i data-lucide="${iconName}" style="width:26px;height:26px;"></i>
           <div>
             <div style="font-weight:800;font-size:1.02rem;">คำแนะนำการพ่นสารตอนนี้: ${O.esc(advice.label)}</div>
             <div style="font-size:0.86rem;opacity:0.92;margin-top:2px;">${advice.reasons.map(O.esc).join(' · ')} (โอกาสฝน 3 ชม. ข้างหน้า ${Math.round(next3hRainProb)}%)</div>
           </div>
         </div>
-        <button type="button" class="btn btn-outline" style="height:40px;" onclick="openOpsTab('spray')">💦 ไปหน้าคำนวณถังพ่น</button>
+        <button type="button" class="btn btn-outline" style="height:40px;" onclick="openOpsTab('spray')"><i data-lucide="spray-can"></i> ไปหน้าคำนวณถังพ่น</button>
       `;
     }
 
@@ -545,8 +550,8 @@ const AGRI_DASHBOARD = (() => {
           <div class="wx-hour-card">
             <div class="wx-hour-time">${O.esc(tStr)} น.</div>
             <div class="wx-hour-temp">${ht.toFixed(1)}°C</div>
-            <div class="wx-hour-meta">💧 ${Math.round(hrh)}% · 💨 ${hw.toFixed(0)}</div>
-            <div class="wx-hour-meta">☔ โอกาสฝน ${Math.round(hp)}%</div>
+            <div class="wx-hour-meta">ชื้น ${Math.round(hrh)}% · ลม ${hw.toFixed(0)}</div>
+            <div class="wx-hour-meta">โอกาสฝน ${Math.round(hp)}%</div>
             <span class="wx-pill ${badgeCls}">${O.esc(ev.shortLabel)}</span>
           </div>
         `);
@@ -571,14 +576,15 @@ const AGRI_DASHBOARD = (() => {
         return `
           <div class="wx-day-card">
             <div class="wx-day-name">${O.esc(dLabel)}</div>
-            <div class="wx-day-icon" title="${O.esc(wc.text)}">${wc.icon}</div>
+            <div class="wx-day-icon" title="${O.esc(wc.text)}"><i data-lucide="${wc.icon}" style="width:22px;height:22px;color:var(--emerald-500);"></i></div>
             <div class="wx-day-temp"><strong>${tmax}°</strong> / ${tmin}°C</div>
-            <div class="wx-day-sub">🌧️ ${rsum} มม. (${rprob}%)</div>
-            <div class="wx-day-sub">💨 ลม ${wmax} · ☀️ ยูวี ${umax}</div>
+            <div class="wx-day-sub">ฝน ${rsum} มม. (${rprob}%)</div>
+            <div class="wx-day-sub">ลม ${wmax} · ยูวี ${umax}</div>
           </div>
         `;
       }).join('');
     }
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   // ====== สถานีวัดอากาศส่วนตัวในสวน (Webhook) ======
@@ -609,7 +615,7 @@ const AGRI_DASHBOARD = (() => {
       : '';
     const latestHtml = lastStation
       ? `<div style="font-size:0.84rem;color:var(--text-income);font-weight:700;margin-top:4px;">
-           📡 ค่าล่าสุดจากสถานี (${new Date(lastStation.recordedAt).toLocaleString('th-TH')}):
+           ค่าล่าสุดจากสถานี (${new Date(lastStation.recordedAt).toLocaleString('th-TH')}):
            อุณหภูมิ ${lastStation.tempC ?? '-'}°C · ความชื้น ${lastStation.humidity ?? '-'}% · ลม ${lastStation.windKmh ?? '-'} กม./ชม. · ฝน ${lastStation.rainMm ?? 0} มม.
          </div>`
       : `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">ยังไม่มีข้อมูลส่งเข้ามาจากสถานีวัดอากาศในสวน "${O.esc(orchard.name)}"</div>`;
@@ -617,18 +623,19 @@ const AGRI_DASHBOARD = (() => {
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:800;font-size:0.92rem;color:var(--text-primary);">📡 เชื่อมต่อสถานีวัดอากาศส่วนตัวในสวน (${O.esc(orchard.name)})</div>
+          <div style="font-weight:800;font-size:0.92rem;color:var(--text-primary);display:flex;align-items:center;gap:6px;"><i data-lucide="radio"></i> เชื่อมต่อสถานีวัดอากาศส่วนตัวในสวน (${O.esc(orchard.name)})</div>
           ${latestHtml}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;" onclick="generateOrchardWeatherWebhook('${O.esc(orchard.id)}')">
-            🔗 ${tokenPart ? 'คัดลอกลิงก์รับข้อมูลสถานี' : 'เปิดใช้งานลิงก์สถานีอากาศ'}
+            <i data-lucide="link"></i> ${tokenPart ? 'คัดลอกลิงก์รับข้อมูลสถานี' : 'เปิดใช้งานลิงก์สถานีอากาศ'}
           </button>
-          ${tokenPart ? `<button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;" onclick="sendTestWeatherWebhook('${O.esc(orchard.id)}','${O.esc(orchard.weatherToken)}')">🧪 ทดสอบส่งค่า</button>` : ''}
+          ${tokenPart ? `<button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;" onclick="sendTestWeatherWebhook('${O.esc(orchard.id)}','${O.esc(orchard.weatherToken)}')"><i data-lucide="flask-conical"></i> ทดสอบส่งค่า</button>` : ''}
         </div>
       </div>
       ${tokenPart ? `<div style="margin-top:8px;padding:8px 10px;background:var(--bg-subtle);border:1px dashed var(--border-strong);border-radius:10px;font-size:0.78rem;word-break:break-all;color:var(--text-secondary);">ลิงก์รับข้อมูลอัตโนมัติ: <strong>${O.esc(tokenPart)}</strong></div>` : ''}
     `;
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   async function generateOrchardWeatherWebhook(orchardId) {
