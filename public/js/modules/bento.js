@@ -267,12 +267,12 @@ const AGRI_BENTO = (() => {
     const barsHost = $('bento-health-bars');
     if (barsHost) {
       barsHost.innerHTML = weeks.map((wk) => {
-        const targetH = wk.target > 0 ? Math.max(24, Math.round((wk.target / maxScale) * 104)) : 18;
+        const targetH = wk.target > 0 ? Math.max(32, Math.round((wk.target / maxScale) * 92)) : 36;
         const actualFillPct = wk.target > 0 ? Math.min(100, Math.round((wk.actual / wk.target) * 100)) : 0;
         return `
           <div class="bento-bar-col">
-            <span class="bento-bar-ratio tabular-nums">${wk.actual}/${wk.target}</span>
             <div class="bento-bar-track">
+              <span class="bento-bar-ratio tabular-nums">${wk.actual}/${wk.target}</span>
               <div class="bento-bar-target" style="height:${targetH}px;">
                 <div class="bento-bar-actual" style="height:${actualFillPct}%;"></div>
               </div>

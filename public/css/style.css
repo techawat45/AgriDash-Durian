@@ -1558,10 +1558,23 @@ html[data-theme="dark"] select.form-control optgroup {
     padding: 4px 5px;
     gap: 3px;
   }
+  .nav-btn svg,
   .nav-btn .lucide {
     width: 13px;
     height: 13px;
   }
+}
+
+@media (max-width: 1120px) and (min-width: 1025px) {
+  .nav-btn svg,
+  .nav-btn .lucide {
+    display: none;
+  }
+  .nav-btn {
+    font-size: 0.72rem;
+    padding: 5px 6px;
+  }
+}
   .btn-header-login {
     padding: 6px 10px;
     font-size: 0.78rem;
@@ -2805,10 +2818,12 @@ html[data-theme="light"] .bento-caution-title { color: #2563eb; }
   position: relative;
   width: 100%;
   max-width: 56px;
-  height: 112px;
+  height: 116px;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
 }
 .bento-bar-target {
   position: relative;
@@ -2819,7 +2834,7 @@ html[data-theme="light"] .bento-caution-title { color: #2563eb; }
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  min-height: 18px;
+  min-height: 28px;
 }
 .bento-bar-actual {
   width: 100%;
@@ -2838,18 +2853,19 @@ html[data-theme="light"] .bento-caution-title { color: #2563eb; }
 /* Card 3: Cost Donut + Variety Progress Bars */
 .bento-cost-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: 16px;
-  align-items: center;
+  align-items: start;
 }
 .bento-donut-area {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .bento-donut-legend {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
