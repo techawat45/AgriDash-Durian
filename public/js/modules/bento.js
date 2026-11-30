@@ -1,0 +1,648 @@
+/* ============================================================
+   AgriDash Durian Pro - โมดูลภาพรวม & รายงานสวน (Executive Bento Dashboard)
+   เชื่อมต่อข้อมูลจริงจาก MongoDB Atlas (/api/workspace), Ledger, และ AGRI_ORCHARDS
+   รองรับตัวกรอง: ทั้งหมด | สวนบ้าน | สวนกงษี และค่าเริ่มต้น 0 เมื่อไม่มีข้อมูล
+   ============================================================ */
+const AGRI_BENTO = (() => {
+  const O = AGRI_ORCHARDS;
+  const C = AGRI_CALC;
+  const $ = (id) => document.getElementById(id);
+
+  let currentScope = 'all'; // 'all' | 'ban' | 'kongsi'
+
+  function todayISO() {
+    if (typeof getTodayISO === 'function') return getTodayISO();
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function daysBetweenISO(a, b) {
+    if (!a || !b) return 0;
+    const da = new Date(String(a).slice(0, 10) + 'T00:00:00');
+    const db = new Date(String(b).slice(0, 10) + 'T00:00:00');
+    if (isNaN(da.getTime()) || isNaN(db.getTime())) return 0;
+    return Math.round((db - da) / 86400000);
+  }
+
+  function addDaysISO(iso, days) {
+    if (typeof C.addDaysISO === 'function') return C.addDaysISO(iso, days);
+    const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
+    if (isNaN(d.getTime())) return iso;
+    d.setDate(d.getDate() + Number(days || 0));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatCompactMoney(v) {
+    const n = C.num(v);
+    if (n === 0) return '฿0';
+    if (Math.abs(n) >= 1000000) return '฿' + (n / 1000000).toFixed(1) + 'ล.';
+    if (Math.abs(n) >= 10000) return '฿' + Math.round(n / 1000).toLocaleString('th-TH') + 'พ.';
+    return '฿' + Math.round(n).toLocaleString('th-TH');
+  }
+
+  function formatThaiDateParts(iso) {
+    const d = new Date(String(iso || todayISO()).slice(0, 10) + 'T00:00:00');
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const days = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+    if (isNaN(d.getTime())) return { day: '--', month: 'วันนี้', shortDay: 'วันนี้', label: '-' };
+    return {
+      day: String(d.getDate()),
+      month: months[d.getMonth()],
+      shortDay: `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`,
+      label: `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`
+    };
+  }
+
+  function textMatchesScope(text, scopeKey) {
+    const s = String(text || '');
+    if (!s) return false;
+    if (scopeKey === 'ban') return s.includes('บ้าน');
+    if (scopeKey === 'kongsi') return /กง[ษส]ี/.test(s);
+    return true;
+  }
+
+  function resolveScopedContext(scopeKey) {
+    const orchards = (typeof O !== 'undefined' ? O.allOrchards() : []) || [];
+    const plots = (typeof O !== 'undefined' ? O.allPlots(false) : []) || [];
+    const st = (typeof AGRI_DATA !== 'undefined' && AGRI_DATA.state) ? AGRI_DATA.state : {};
+
+    let scopedOrchards = orchards;
+    if (scopeKey !== 'all') {
+      scopedOrchards = orchards.filter((o) => textMatchesScope(o.name, scopeKey));
+    }
+    const orchardIds = new Set(scopedOrchards.map((o) => o.id));
+    const scopedPlots = scopeKey === 'all'
+      ? plots
+      : plots.filter((p) => orchardIds.has(p.orchardId) || textMatchesScope(p.name, scopeKey));
+    const plotIds = new Set(scopedPlots.map((p) => p.id));
+
+    const matchRec = (rec, fallbackTextField) => {
+      if (!rec || rec.deletedAt) return false;
+      if (scopeKey === 'all') return true;
+      if (rec.orchardId && orchardIds.has(rec.orchardId)) return true;
+      if (rec.plotId && plotIds.has(rec.plotId)) return true;
+      if (Array.isArray(rec.plotIds) && rec.plotIds.some((pid) => plotIds.has(pid))) return true;
+      const lbl = fallbackTextField ? rec[fallbackTextField] : (rec.plot || rec.plotName || rec.plotNames || '');
+      return textMatchesScope(lbl, scopeKey);
+    };
+
+    const rawAcc = (typeof accEntries !== 'undefined' && Array.isArray(accEntries)) ? accEntries : [];
+    const rawFields = (typeof fieldLogs !== 'undefined' && Array.isArray(fieldLogs)) ? fieldLogs : [];
+    const rawSurveys = (typeof plantSurveys !== 'undefined' && Array.isArray(plantSurveys)) ? plantSurveys : [];
+
+    return {
+      orchards: scopedOrchards,
+      plots: scopedPlots,
+      allOrchards: orchards,
+      allPlots: plots,
+      trees: (st.trees || []).filter((t) => matchRec(t)),
+      sprays: (st.sprays || []).filter((s) => matchRec(s, 'plotNames')),
+      irrigations: (st.irrigations || []).filter((ir) => matchRec(ir, 'plotName')),
+      inventory: (st.inventory || []).filter((i) => i && i.active !== false && !i.deletedAt),
+      workers: (st.workers || []).filter((w) => w && w.active !== false && !w.deletedAt),
+      workLogs: (st.workLogs || []).filter((w) => matchRec(w, 'plotName')),
+      harvests: (st.harvests || []).filter((h) => matchRec(h, 'plotName')),
+      accEntries: rawAcc.filter((e) => matchRec(e, 'plot')),
+      fieldLogs: rawFields.filter((f) => matchRec(f, 'plot')),
+      plantSurveys: rawSurveys.filter((sv) => matchRec(sv, 'plot'))
+    };
+  }
+
+  function getLowStockItems(ctx) {
+    return ctx.inventory.filter((i) => C.num(i.stockQty) <= C.num(i.reorderLevel ?? 1));
+  }
+
+  function getSpecialPlots(ctx) {
+    const out = [];
+    const fn = typeof O.computePlotStatus === 'function' ? O.computePlotStatus : null;
+    ctx.plots.forEach((p) => {
+      if (p.active === false) return;
+      const orc = ctx.allOrchards.find((o) => o.id === p.orchardId);
+      const st = fn ? fn(p, orc) : { key: 'normal', label: 'ปกติ', reason: '' };
+      if (st.key === 'critical' || st.key === 'attention') {
+        out.push({ plot: p, orchard: orc, status: st });
+      }
+    });
+    return out;
+  }
+
+  // ====== การ์ดที่ 1: งานถัดไปที่ต้องทำ (Next Up) ======
+  function renderNextUp(ctx, scopeLabel) {
+    const today = todayISO();
+    const spraysSorted = [...ctx.sprays].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const irrsSorted = [...ctx.irrigations].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const lowStock = getLowStockItems(ctx);
+    const activePhi = ctx.sprays.filter((s) => s.phiUntil && s.phiUntil >= today)
+      .sort((a, b) => String(b.phiUntil).localeCompare(String(a.phiUntil)));
+
+    let targetDate = today;
+    let title = 'เตรียมรอบพ่นยา / บำรุงทางใบ';
+    let zone = scopeLabel;
+    let tag1 = 'พ่นทางใบ';
+    let tag2 = 'ระยะพัฒนาการ';
+    let statusChip = 'พร้อมดำเนินการ';
+    let stepDoneCount = 1;
+
+    if (lowStock.length > 0) {
+      stepDoneCount = 0; // ต้องเติม/เตรียมสารก่อน
+    }
+
+    if (spraysSorted.length) {
+      const last = spraysSorted[0];
+      const nextDue = addDaysISO(last.date, 14);
+      targetDate = nextDue >= today ? nextDue : today;
+      const gap = daysBetweenISO(last.date, today);
+      zone = last.plotNames || scopeLabel;
+      tag2 = last.stage || 'ระยะพัฒนาการ';
+      if (last.date === today) {
+        statusChip = 'ดำเนินการวันนี้แล้ว';
+        stepDoneCount = 3;
+      } else if (gap >= 12) {
+        statusChip = 'ถึงรอบพ่นถัดไป';
+        stepDoneCount = lowStock.length ? 0 : 1;
+      } else {
+        statusChip = `อีก ${Math.max(1, 14 - gap)} วัน`;
+        stepDoneCount = lowStock.length ? 0 : 1;
+      }
+    } else if (irrsSorted.length) {
+      const lastIrr = irrsSorted[0];
+      const gapIrr = daysBetweenISO(lastIrr.date, today);
+      if (gapIrr >= 3) {
+        title = 'ตรวจรอบการให้น้ำและโซนวาล์ว';
+        zone = lastIrr.plotName || scopeLabel;
+        tag1 = 'ระบบน้ำ';
+        tag2 = lastIrr.valveZone || 'ทุกโซนวาล์ว';
+        statusChip = `เว้นมา ${gapIrr} วัน`;
+      }
+    }
+
+    const parts = formatThaiDateParts(targetDate);
+    if ($('bento-nextup-day')) $('bento-nextup-day').innerText = parts.day;
+    if ($('bento-nextup-month')) $('bento-nextup-month').innerText = parts.month;
+    if ($('bento-nextup-title')) $('bento-nextup-title').innerText = title;
+    if ($('bento-nextup-zone')) $('bento-nextup-zone').innerText = zone;
+    if ($('bento-nextup-tag1')) $('bento-nextup-tag1').innerText = tag1;
+    if ($('bento-nextup-tag2')) $('bento-nextup-tag2').innerText = tag2;
+    if ($('bento-nextup-status')) $('bento-nextup-status').innerText = statusChip;
+
+    // ผู้รับผิดชอบจาก Workers จริง
+    const assignEl = $('bento-nextup-assignees');
+    if (assignEl) {
+      if (ctx.workers.length) {
+        assignEl.innerHTML = ctx.workers.slice(0, 3).map((w) => {
+          const display = (w.nickname || w.name || 'ทีม').trim();
+          const initial = display.slice(0, 2);
+          return `<span class="bento-avatar-pill"><span class="bento-avatar-dot">${O.esc(initial)}</span><span>${O.esc(display)}</span></span>`;
+        }).join('');
+      } else {
+        assignEl.innerHTML = `<span class="bento-avatar-pill"><span class="bento-avatar-dot">สวน</span><span>ผู้ดูแลแปลง</span></span>`;
+      }
+    }
+
+    // ข้อควรระวัง / คำสั่งงาน
+    let caution = 'ตรวจสอบหัวฉีด แรงดันปั๊ม และผสมสารตามลำดับหลักวิชาการเพื่อป้องกันการตกตะกอน';
+    if (activePhi.length) {
+      const topPhi = activePhi[0];
+      const left = Math.max(0, daysBetweenISO(today, topPhi.phiUntil));
+      caution = `เฝ้าระวัง PHI คงเหลือ ${left} วัน (${topPhi.plotNames || scopeLabel}) — งดตัดผลผลิตถึง ${formatThaiDateParts(topPhi.phiUntil).label}`;
+    } else if (lowStock.length) {
+      caution = `สารคงคลังใกล้หมด ${lowStock.length} รายการ (${lowStock.slice(0, 2).map((x) => x.name).join(', ')}) — ตรวจคลังก่อนผสมถัง`;
+    } else if (ctx.plantSurveys.length && ctx.plantSurveys[0].recommendation) {
+      caution = String(ctx.plantSurveys[0].recommendation);
+    }
+    if ($('bento-nextup-caution')) $('bento-nextup-caution').innerText = caution;
+
+    // Stepper 3 ขั้นตอน
+    const stepper = $('bento-nextup-stepper');
+    if (stepper) {
+      stepper.querySelectorAll('.bento-step').forEach((el) => {
+        const s = Number(el.dataset.step || 0);
+        el.classList.toggle('is-done', stepDoneCount >= 3 ? true : s <= stepDoneCount);
+        el.classList.toggle('is-active', stepDoneCount < 3 && s === stepDoneCount + 1);
+      });
+    }
+  }
+
+  // ====== การ์ดที่ 2: กราฟแท่งเปรียบเทียบแผนงาน 4 สัปดาห์ ======
+  function renderTargetVsActual(ctx) {
+    const today = todayISO();
+    const allOps = [
+      ...ctx.sprays.map((s) => s.date),
+      ...ctx.irrigations.map((ir) => ir.date),
+      ...ctx.fieldLogs.map((f) => f.date),
+      ...ctx.plantSurveys.map((p) => p.date),
+      ...ctx.workLogs.map((w) => w.date)
+    ].filter(Boolean);
+
+    const activePlotCount = ctx.plots.filter((p) => p.active !== false).length;
+    const weeklyTargetBase = activePlotCount > 0 ? Math.max(2, activePlotCount * 2) : 0;
+
+    const weeks = [];
+    for (let w = 3; w >= 0; w--) {
+      const startIso = addDaysISO(today, -(w * 7 + 6));
+      const endIso = addDaysISO(today, -(w * 7));
+      const actual = allOps.filter((d) => {
+        const iso = String(d).slice(0, 10);
+        return iso >= startIso && iso <= endIso;
+      }).length;
+      const target = weeklyTargetBase > 0 ? weeklyTargetBase : (actual > 0 ? actual : 0);
+      weeks.push({
+        label: w === 0 ? 'สัปดาห์นี้' : `-${w} สัปดาห์`,
+        actual,
+        target
+      });
+    }
+
+    const totalActual = weeks.reduce((s, x) => s + x.actual, 0);
+    const totalTarget = weeks.reduce((s, x) => s + x.target, 0);
+    const pct = totalTarget > 0 ? Math.min(100, Math.round((totalActual / totalTarget) * 100)) : 0;
+    const maxScale = Math.max(1, ...weeks.map((x) => Math.max(x.target, x.actual)));
+
+    if ($('bento-health-pct')) $('bento-health-pct').innerText = `${pct}%`;
+    if ($('bento-health-avg-badge')) $('bento-health-avg-badge').innerText = `เฉลี่ย 4 สัปดาห์ ${pct}%`;
+    if ($('bento-health-meta-sub')) {
+      $('bento-health-meta-sub').innerText = `สะสม ${totalActual.toLocaleString('th-TH')} / ${totalTarget.toLocaleString('th-TH')} งานใน 4 สัปดาห์ล่าสุด`;
+    }
+
+    const barsHost = $('bento-health-bars');
+    if (barsHost) {
+      barsHost.innerHTML = weeks.map((wk) => {
+        const targetH = wk.target > 0 ? Math.max(24, Math.round((wk.target / maxScale) * 104)) : 18;
+        const actualFillPct = wk.target > 0 ? Math.min(100, Math.round((wk.actual / wk.target) * 100)) : 0;
+        return `
+          <div class="bento-bar-col">
+            <span class="bento-bar-ratio tabular-nums">${wk.actual}/${wk.target}</span>
+            <div class="bento-bar-track">
+              <div class="bento-bar-target" style="height:${targetH}px;">
+                <div class="bento-bar-actual" style="height:${actualFillPct}%;"></div>
+              </div>
+            </div>
+            <span class="bento-bar-lbl">${O.esc(wk.label)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // ====== การ์ดที่ 3: สัดส่วนต้นทุน (Donut) & ความคืบหน้ารายแปลง ======
+  function classifyCostBucket(cat) {
+    const s = String(cat || '');
+    if (s.includes('ยา') || s.includes('ฮอร์โมน') || s.includes('สารเคมี') || s.includes('แพคโคล')) return 'ยาและฮอร์โมน';
+    if (s.includes('ปุ๋ย') || s.includes('ธาตุอาหาร')) return 'ปุ๋ยและธาตุอาหาร';
+    if (s.includes('แรงงาน') || s.includes('ค่าแรง')) return 'ค่าแรงคนงาน';
+    return 'อื่นๆ';
+  }
+
+  function renderCostAndProgress(ctx) {
+    const buckets = [
+      { key: 'ยาและฮอร์โมน', color: '#4F7DF3', amount: 0 },
+      { key: 'ปุ๋ยและธาตุอาหาร', color: '#10B981', amount: 0 },
+      { key: 'ค่าแรงคนงาน', color: '#F59E0B', amount: 0 },
+      { key: 'อื่นๆ', color: '#8B5CF6', amount: 0 }
+    ];
+
+    ctx.accEntries.filter((e) => e.type === 'expense').forEach((e) => {
+      const k = classifyCostBucket(e.category);
+      const item = buckets.find((b) => b.key === k);
+      if (item) item.amount += Math.max(0, C.num(e.amount));
+    });
+
+    const totalExp = buckets.reduce((s, b) => s + b.amount, 0);
+    if ($('bento-cost-total-chip')) $('bento-cost-total-chip').innerText = formatCompactMoney(totalExp);
+
+    const donutHost = $('bento-cost-donut');
+    if (donutHost) {
+      let offset = 25;
+      const rings = totalExp > 0
+        ? buckets.filter((b) => b.amount > 0).map((b) => {
+            const pct = C.round2((b.amount / totalExp) * 100);
+            const dash = `${pct} ${Math.max(0, 100 - pct)}`;
+            const seg = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${b.color}" stroke-width="5.2" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" />`;
+            offset = (offset - pct + 100) % 100;
+            return seg;
+          }).join('')
+        : '';
+
+      donutHost.innerHTML = `
+        <div style="position:relative;width:116px;height:116px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+          <svg width="116" height="116" viewBox="0 0 42 42" aria-label="สัดส่วนต้นทุนสวน">
+            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="rgba(148,163,184,0.18)" stroke-width="5.2" />
+            ${rings}
+          </svg>
+          <div style="position:absolute;text-align:center;pointer-events:none;">
+            <div style="font-size:0.65rem;color:var(--bento-muted);font-weight:700;">ต้นทุนรวม</div>
+            <div style="font-size:0.84rem;color:var(--bento-text);font-weight:700;" class="tabular-nums">${formatCompactMoney(totalExp)}</div>
+          </div>
+        </div>
+        <div class="bento-donut-legend">
+          ${buckets.map((b) => {
+            const pct = totalExp > 0 ? Math.round((b.amount / totalExp) * 100) : 0;
+            return `
+              <div class="bento-leg-row">
+                <span class="bento-leg-name"><span class="bento-leg-dot" style="background:${b.color};"></span>${O.esc(b.key)}</span>
+                <span class="bento-leg-val">${pct}%</span>
+              </div>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // แถบ Progress Bar แยกกลุ่มไม้ผลจากแปลงจริง
+    const statusFn = typeof O.computePlotStatus === 'function' ? O.computePlotStatus : null;
+    const scorePlot = (plot) => {
+      const orc = ctx.allOrchards.find((o) => o.id === plot.orchardId);
+      const st = statusFn ? statusFn(plot, orc) : { key: 'normal' };
+      if (st.key === 'normal') return 100;
+      if (st.key === 'attention') return 65;
+      if (st.key === 'critical') return 35;
+      return 0;
+    };
+
+    const groups = [
+      { label: 'หมอนทอง สวนบ้าน', plots: [] },
+      { label: 'หมอนทอง สวนกงษี', plots: [] },
+      { label: 'กระดุม / พวงมณี', plots: [] },
+      { label: 'มังคุด / อื่นๆ', plots: [] }
+    ];
+
+    ctx.plots.filter((p) => p.active !== false).forEach((p) => {
+      const orc = ctx.allOrchards.find((o) => o.id === p.orchardId);
+      const oName = String(orc?.name || '');
+      const varName = String(p.mainVariety || p.name || '');
+      if (varName.includes('กระดุม') || varName.includes('พวงมณี')) groups[2].plots.push(p);
+      else if (varName.includes('มังคุด') || (!varName.includes('หมอนทอง') && varName)) groups[3].plots.push(p);
+      else if (/กง[ษส]ี/.test(oName)) groups[1].plots.push(p);
+      else if (oName.includes('บ้าน')) groups[0].plots.push(p);
+      else groups[3].plots.push(p);
+    });
+
+    const barsEl = $('bento-variety-bars');
+    if (barsEl) {
+      barsEl.innerHTML = groups.map((g) => {
+        const pct = g.plots.length
+          ? Math.round(g.plots.reduce((s, p) => s + scorePlot(p), 0) / g.plots.length)
+          : 0;
+        return `
+          <div class="bento-prog-item">
+            <div class="bento-prog-head">
+              <span>${O.esc(g.label)}</span>
+              <span class="tabular-nums">${pct}%</span>
+            </div>
+            <div class="bento-prog-track"><div class="bento-prog-fill" style="width:${pct}%;"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    const specialPlots = getSpecialPlots(ctx);
+    const spEl = $('bento-special-plot-alert');
+    if (spEl) {
+      spEl.classList.toggle('is-warn', specialPlots.length > 0);
+      if (specialPlots.length) {
+        const preview = specialPlots.slice(0, 2).map((x) => `${O.esc(x.plot.name)} (${O.esc(x.status.reason)})`).join(', ');
+        spEl.innerHTML = `<i data-lucide="alert-triangle"></i><span>เฝ้าระวังดูแลพิเศษ ${specialPlots.length} แปลง: ${preview}</span>`;
+      } else {
+        spEl.innerHTML = `<i data-lucide="shield-check"></i><span>ทุกแปลงอยู่ในสถานะปกติ (0 แปลงต้องดูแลพิเศษ)</span>`;
+      }
+    }
+  }
+
+  // ====== การ์ดที่ 4: ตารางงานประจำสัปดาห์ ======
+  function renderWeeklySchedule(ctx) {
+    const today = todayISO();
+    const weekAgo = addDaysISO(today, -6);
+
+    const activePhi = ctx.sprays.filter((s) => s.phiUntil && s.phiUntil >= today)
+      .sort((a, b) => String(a.phiUntil).localeCompare(String(b.phiUntil)));
+    const spraysSorted = [...ctx.sprays].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const irrsSorted = [...ctx.irrigations].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+    let hiTitle = 'ไม่มีนัดหมายเร่งด่วนในสัปดาห์นี้ (0 รายการ)';
+    let hiSub = 'เมื่อมีการบันทึกพ่นสารที่มี PHI หรือรอบให้น้ำ ระบบจะคำนวณวันถัดไปให้โดยอัตโนมัติ';
+    if (activePhi.length) {
+      const first = activePhi[0];
+      hiTitle = `ครบกำหนดพ้นระยะเว้นเก็บเกี่ยว (PHI) — ${first.plotNames || 'แปลงที่พ่น'}`;
+      hiSub = `ปลอดภัยเก็บเกี่ยววันที่ ${formatThaiDateParts(first.phiUntil).label} (เหลือ ${Math.max(0, daysBetweenISO(today, first.phiUntil))} วัน)`;
+    } else if (spraysSorted.length) {
+      const nextSp = addDaysISO(spraysSorted[0].date, 14);
+      hiTitle = `นัดหมายพ่นสารบำรุงรอบถัดไป`;
+      hiSub = `กำหนดแนะนำ ${formatThaiDateParts(nextSp).label} · โซน ${spraysSorted[0].plotNames || 'สวนทุเรียน'}`;
+    } else if (irrsSorted.length) {
+      const nextIr = addDaysISO(irrsSorted[0].date, 3);
+      hiTitle = `นัดหมายตรวจรอบให้น้ำแปลง`;
+      hiSub = `กำหนดแนะนำ ${formatThaiDateParts(nextIr).label} · ${irrsSorted[0].plotName || 'แปลงสวน'}`;
+    }
+    if ($('bento-schedule-highlight-title')) $('bento-schedule-highlight-title').innerText = hiTitle;
+    if ($('bento-schedule-highlight-sub')) $('bento-schedule-highlight-sub').innerText = hiSub;
+
+    const items = [];
+    activePhi.slice(0, 2).forEach((s) => {
+      items.push({ date: s.phiUntil, title: 'พ้นระยะปลอดภัย PHI', sub: s.plotNames || 'ทุกแปลง', tag: 'PHI' });
+    });
+    ctx.sprays.filter((s) => s.date >= weekAgo).forEach((s) => {
+      items.push({ date: s.date, title: `พ่นสาร ${s.tankSize || 1000} ลิตร (${C.num(s.tanks)} ถัง)`, sub: s.plotNames || '-', tag: 'พ่นยา' });
+    });
+    ctx.irrigations.filter((ir) => ir.date >= weekAgo).forEach((ir) => {
+      items.push({ date: ir.date, title: `ให้น้ำ ${ir.valveZone || 'โซนวาล์ว'} (${C.num(ir.durationHours)} ชม.)`, sub: ir.plotName || '-', tag: 'ให้น้ำ' });
+    });
+    ctx.workLogs.filter((w) => w.date >= weekAgo).slice(0, 3).forEach((w) => {
+      items.push({ date: w.date, title: `${w.taskType || 'งานสวน'} · ${w.workerName || 'คนงาน'}`, sub: w.plotName || '-', tag: 'แรงงาน' });
+    });
+    ctx.fieldLogs.filter((f) => f.date >= weekAgo).slice(0, 2).forEach((f) => {
+      items.push({ date: f.date, title: f.activity || 'กิจกรรมแปลง', sub: f.plot || '-', tag: 'งานแปลง' });
+    });
+
+    items.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const visible = items.slice(0, 5);
+    if ($('bento-schedule-count')) $('bento-schedule-count').innerText = `${items.length} งาน`;
+
+    const listEl = $('bento-schedule-list');
+    if (listEl) {
+      if (!visible.length) {
+        listEl.innerHTML = `<div class="bento-sched-row"><div class="bento-sched-left"><span class="bento-sched-day">วันนี้</span><div class="bento-sched-text"><strong>ยังไม่มีกิจกรรมในสัปดาห์นี้ (0 รายการ)</strong><span>เริ่มบันทึกการพ่นยา ให้น้ำ หรือลงงานคนงาน</span></div></div></div>`;
+      } else {
+        listEl.innerHTML = visible.map((it) => `
+          <div class="bento-sched-row">
+            <div class="bento-sched-left">
+              <span class="bento-sched-day">${O.esc(formatThaiDateParts(it.date).shortDay)}</span>
+              <div class="bento-sched-text">
+                <strong>${O.esc(it.title)}</strong>
+                <span>${O.esc(it.sub)}</span>
+              </div>
+            </div>
+            <span class="bento-muted-chip">${O.esc(it.tag)}</span>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  // ====== การ์ดที่ 5: ตัวเลขสรุป 6 ช่องหลัก (30-Day Metrics Grid) ======
+  function renderMetrics6(ctx, scopeKey) {
+    const today = todayISO();
+    const d30Ago = addDaysISO(today, -30);
+    const monthPrefix = today.slice(0, 7);
+
+    // จำนวนต้นทั้งหมด (จากทะเบียนต้นจริงหรือประมาณการจากแปลง)
+    let treeCount = ctx.trees.length;
+    if (treeCount === 0 && ctx.plots.length) {
+      treeCount = ctx.plots.filter((p) => p.active !== false)
+        .reduce((s, p) => s + C.estimateTrees(p.areaRai, p.spacingX, p.spacingY), 0);
+    }
+
+    const sprays30 = ctx.sprays.filter((s) => String(s.date || '').slice(0, 10) >= d30Ago).length;
+    const monthExp = ctx.accEntries
+      .filter((e) => e.type === 'expense' && String(e.date || '').startsWith(monthPrefix))
+      .reduce((s, e) => s + Math.max(0, C.num(e.amount)), 0);
+
+    const unpaidWork = ctx.workLogs.filter((w) => !w.paid).length;
+    const specialPlots = getSpecialPlots(ctx).length;
+    const pendingTasks = unpaidWork + specialPlots;
+    const lowStockCount = getLowStockItems(ctx).length;
+
+    const activePhi = ctx.sprays.filter((s) => s.phiUntil && s.phiUntil >= today);
+    let maxPhiLeft = 0;
+    if (activePhi.length) {
+      const maxDate = [...activePhi].sort((a, b) => String(b.phiUntil).localeCompare(String(a.phiUntil)))[0].phiUntil;
+      maxPhiLeft = Math.max(0, daysBetweenISO(today, maxDate));
+    }
+
+    if ($('bento-m-trees')) $('bento-m-trees').innerText = `${treeCount.toLocaleString('th-TH')} ต้น`;
+    if ($('bento-m-sprays')) $('bento-m-sprays').innerText = `${sprays30.toLocaleString('th-TH')} รอบ`;
+    if ($('bento-m-expense')) $('bento-m-expense').innerText = formatCompactMoney(monthExp);
+    if ($('bento-m-pending')) $('bento-m-pending').innerText = `${pendingTasks.toLocaleString('th-TH')} งาน`;
+    if ($('bento-m-lowstock')) $('bento-m-lowstock').innerText = `${lowStockCount.toLocaleString('th-TH')} รายการ`;
+    if ($('bento-m-phi')) $('bento-m-phi').innerText = `${maxPhiLeft.toLocaleString('th-TH')} วัน`;
+  }
+
+  // ====== การ์ดที่ 6: คอลัมน์ขวา (Next Task, Then Queue & Pending Alerts) ======
+  function renderRightColumn(ctx, scopeLabel) {
+    const today = todayISO();
+    const lowStock = getLowStockItems(ctx);
+    const unpaidLogs = ctx.workLogs.filter((w) => !w.paid);
+    const specialPlots = getSpecialPlots(ctx);
+    const activePhi = ctx.sprays.filter((s) => s.phiUntil && s.phiUntil >= today);
+
+    let nextTime = 'วันนี้';
+    let nextTitle = 'คำนวณสูตรพ่นสารบำรุงรอบถัดไป';
+    let nextSub = `พร้อมวางแผนสูตรและตัดสต็อกคลังสำหรับ ${scopeLabel}`;
+    let nextAction = "openOpsTab('spray')";
+    let nextBtnLabel = 'เปิดหน้าคำนวณสูตรพ่นยา';
+
+    if (lowStock.length) {
+      nextTime = 'ด่วน';
+      nextTitle = `เติมสต็อก ${lowStock[0].name}`;
+      nextSub = `คงเหลือ ${C.num(lowStock[0].stockQty)} ${lowStock[0].unit || 'หน่วย'} — ควรสั่งซื้อเพิ่มก่อนผสมถังพ่น`;
+      nextAction = "openOpsTab('inventory')";
+      nextBtnLabel = 'เปิดคลังปัจจัยการผลิต';
+    } else if (specialPlots.length) {
+      nextTime = 'เฝ้าระวัง';
+      nextTitle = `ตรวจแปลง ${specialPlots[0].plot.name}`;
+      nextSub = `${specialPlots[0].status.reason} (${specialPlots[0].status.label})`;
+      nextAction = "switchView('orchards')";
+      nextBtnLabel = 'ดูสถานะแปลงทั้งหมด';
+    } else if (unpaidLogs.length) {
+      nextTime = 'รอบจ่าย';
+      nextTitle = `สรุปจ่ายค่าแรง (${unpaidLogs.length} รายการ)`;
+      nextSub = `ค้างจ่ายรวม ${formatCompactMoney(unpaidLogs.reduce((s, w) => s + C.num(w.amount), 0))}`;
+      nextAction = "switchView('workforce')";
+      nextBtnLabel = 'เปิดหน้าสรุปจ่ายค่าแรง';
+    }
+
+    if ($('bento-right-time')) $('bento-right-time').innerText = nextTime;
+    if ($('bento-right-task-title')) $('bento-right-task-title').innerText = nextTitle;
+    if ($('bento-right-task-sub')) $('bento-right-task-sub').innerText = nextSub;
+    if ($('bento-right-action-label')) $('bento-right-action-label').innerText = nextBtnLabel;
+    const actionBtn = $('bento-right-action-btn');
+    if (actionBtn) actionBtn.setAttribute('onclick', nextAction);
+
+    // คิวงานถัดไป (Then)
+    const thenQueue = [];
+    if (activePhi.length) {
+      const p = activePhi[0];
+      thenQueue.push({ title: `รอครบกำหนด PHI (${p.plotNames || scopeLabel})`, sub: `ถึง ${formatThaiDateParts(p.phiUntil).label}`, tag: 'PHI' });
+    }
+    if (ctx.irrigations.length) {
+      const latestIr = [...ctx.irrigations].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+      thenQueue.push({ title: `ให้น้ำรอบถัดไป · ${latestIr.plotName || 'แปลงสวน'}`, sub: `แนะนำ ${formatThaiDateParts(addDaysISO(latestIr.date, 3)).label}`, tag: 'ให้น้ำ' });
+    }
+    if (unpaidLogs.length) {
+      thenQueue.push({ title: `ปิดงวดจ่ายค่าแรง (${unpaidLogs.length} รายการ)`, sub: `ยอดรอจ่าย ${formatCompactMoney(unpaidLogs.reduce((s, w) => s + C.num(w.amount), 0))}`, tag: 'ค่าแรง' });
+    }
+    if (lowStock.length > 1) {
+      thenQueue.push({ title: `จัดซื้อสารคงคลังเพิ่มอีก ${lowStock.length - 1} รายการ`, sub: lowStock.slice(1, 3).map((x) => x.name).join(', '), tag: 'สต็อก' });
+    }
+
+    const thenHost = $('bento-then-list');
+    if (thenHost) {
+      if (!thenQueue.length) {
+        thenHost.innerHTML = `<div class="bento-then-row"><div><strong>ยังไม่มีคิวงานค้างถัดไป (0 รายการ)</strong><span>สถานะงานสวนและสต็อกเรียบร้อย</span></div><span class="bento-muted-chip">0</span></div>`;
+      } else {
+        thenHost.innerHTML = thenQueue.slice(0, 3).map((q) => `
+          <div class="bento-then-row">
+            <div>
+              <strong>${O.esc(q.title)}</strong>
+              <span>${O.esc(q.sub)}</span>
+            </div>
+            <span class="bento-muted-chip">${O.esc(q.tag)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    const totalAlerts = lowStock.length + unpaidLogs.length + specialPlots.length;
+    if ($('bento-alerts-total')) $('bento-alerts-total').innerText = totalAlerts.toLocaleString('th-TH');
+    if ($('bento-al-stock')) $('bento-al-stock').innerText = `${lowStock.length.toLocaleString('th-TH')} รายการ`;
+    if ($('bento-al-wage')) $('bento-al-wage').innerText = `${unpaidLogs.length.toLocaleString('th-TH')} รายการ`;
+    if ($('bento-al-plots')) $('bento-al-plots').innerText = `${specialPlots.length.toLocaleString('th-TH')} แปลง`;
+  }
+
+  function setOrchardScope(scopeKey) {
+    currentScope = ['all', 'ban', 'kongsi'].includes(scopeKey) ? scopeKey : 'all';
+    document.querySelectorAll('#bento-orchard-filter .bento-seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.bentoScope === currentScope);
+    });
+    render();
+  }
+
+  function render() {
+    if (!$('view-bento')) return;
+    const ctx = resolveScopedContext(currentScope);
+    const scopeNames = {
+      all: 'ทั้งหมด (ทุกสวนในระบบ)',
+      ban: 'สวนบ้าน',
+      kongsi: 'สวนกงษี'
+    };
+    const scopeLabel = scopeNames[currentScope] || scopeNames.all;
+    const orchardNamesMatched = ctx.orchards.map((o) => o.name).join(', ');
+    if ($('bento-scope-subtitle')) {
+      $('bento-scope-subtitle').innerText = currentScope === 'all'
+        ? `ข้อมูลสรุปแบบเรียลไทม์จากฐานข้อมูล — ${scopeLabel} (${ctx.orchards.length} สวน / ${ctx.plots.length} แปลง)`
+        : (ctx.orchards.length
+          ? `ข้อมูลเฉพาะ ${scopeLabel} (${orchardNamesMatched} · ${ctx.plots.length} แปลง)`
+          : `ข้อมูลเฉพาะ ${scopeLabel} (แสดงค่า 0 หากยังไม่มีข้อมูลของสวนนี้)`);
+    }
+
+    renderNextUp(ctx, scopeLabel);
+    renderTargetVsActual(ctx);
+    renderCostAndProgress(ctx);
+    renderWeeklySchedule(ctx);
+    renderMetrics6(ctx, currentScope);
+    renderRightColumn(ctx, scopeLabel);
+
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
+  }
+
+  if (typeof O !== 'undefined' && typeof O.onChange === 'function') {
+    O.onChange(render);
+  }
+  if (typeof AGRI_DATA !== 'undefined' && typeof AGRI_DATA.onChange === 'function') {
+    AGRI_DATA.onChange(render);
+  }
+
+  Object.assign(window, {
+    setBentoOrchardScope: setOrchardScope,
+    refreshBentoDashboard: render
+  });
+
+  return { render, setOrchardScope };
+})();

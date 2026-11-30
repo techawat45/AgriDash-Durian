@@ -535,6 +535,7 @@ function renderAllTables() {
   if (typeof AGRI_DASHBOARD !== 'undefined' && typeof AGRI_DASHBOARD.refreshAll === 'function') {
     AGRI_DASHBOARD.refreshAll();
   }
+  if (typeof refreshBentoDashboard === 'function') refreshBentoDashboard();
   if (typeof renderOrchardsView === 'function') renderOrchardsView();
 }
 
@@ -922,7 +923,7 @@ async function saveCalcExpenseToLedgerAndSheet() {
 // ====== VIEW SWITCHING & CONSOLIDATED NAVIGATION ======
 function switchView(viewName) {
   const allViews = [
-    'dashboard', 'gis', 'ops', 'workforce', 'harvest', 'accounting', 'orchards',
+    'dashboard', 'bento', 'gis', 'ops', 'workforce', 'harvest', 'accounting', 'orchards',
     'agrotech', 'calc', 'field', 'plant', 'finance'
   ];
   allViews.forEach(v => {
@@ -938,17 +939,19 @@ function switchView(viewName) {
   if (viewName === 'finance') navKey = 'accounting';
 
   document.getElementById('nav-' + navKey + '-btn')?.classList.add('active');
-  document.getElementById('mob-' + navKey + '-btn')?.classList.add('active');
+  document.getElementById('mob-' + (viewName === 'bento' ? 'dashboard' : navKey) + '-btn')?.classList.add('active');
 
   if (viewName === 'gis' && typeof onGisViewShown === 'function') onGisViewShown();
   else if (viewName === 'ops' && typeof refreshOpsAll === 'function') refreshOpsAll();
   else if (viewName === 'workforce' && typeof refreshWorkforceAll === 'function') refreshWorkforceAll();
   else if (viewName === 'harvest' && typeof refreshHarvestAll === 'function') refreshHarvestAll();
   else if (viewName === 'dashboard' && typeof refreshExecutiveDashboard === 'function') refreshExecutiveDashboard();
+  else if (viewName === 'bento' && typeof refreshBentoDashboard === 'function') refreshBentoDashboard();
   else if (viewName === 'orchards' && typeof renderOrchardsView === 'function') renderOrchardsView();
   else if ((viewName === 'accounting' || viewName === 'finance') && typeof renderAccEntries === 'function') renderAccEntries();
   else if (['calc', 'field', 'plant'].includes(viewName)) refreshPlotSelects();
 
+  document.body.classList.toggle('bento-dashboard-mode', viewName === 'bento');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   syncSprayFintechMode();
   if (viewName === 'ops') enhanceSprayMixFintechUI();
@@ -2024,6 +2027,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await reloadUserWorkspace();
   refreshSheetsStatus();
+  if (typeof refreshBentoDashboard === 'function') refreshBentoDashboard();
   enhanceSprayMixFintechUI();
   await healthPromise;
 

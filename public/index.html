@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.0">
+  <link rel="stylesheet" href="css/style.css?v=6.1">
   <link rel="stylesheet" href="css/modules.css?v=5.9">
   <script>
     (function () {
@@ -160,6 +160,7 @@
 
     <div class="nav-links">
       <button class="nav-btn active" id="nav-dashboard-btn" onclick="switchView('dashboard')"><i data-lucide="layout-dashboard"></i> ภาพรวม</button>
+      <button class="nav-btn" id="nav-bento-btn" onclick="switchView('bento')" title="ภาพรวม & รายงานสวน (Executive Bento Dashboard)"><i data-lucide="layout-grid"></i> รายงานภาพรวม</button>
       <button class="nav-btn" id="nav-gis-btn" onclick="switchView('gis')"><i data-lucide="map"></i> แผนที่และต้นไม้</button>
       <button class="nav-btn" id="nav-ops-btn" onclick="switchView('ops')"><i data-lucide="droplets"></i> ปฏิบัติการ</button>
       <button class="nav-btn" id="nav-workforce-btn" onclick="switchView('workforce')"><i data-lucide="users"></i> แรงงาน</button>
@@ -495,6 +496,223 @@
     </div>
 
     <!-- =================================================================
+         โมดูลใหม่: ภาพรวม & รายงานสวน (Executive Bento Dashboard - view-bento)
+         ================================================================= -->
+    <div id="view-bento" class="hidden">
+      <div class="bento-topbar">
+        <div class="bento-title-block">
+          <div class="bento-kicker-badge">
+            <span class="bento-kicker-dot" aria-hidden="true"></span>
+            <span>Executive Bento Dashboard</span>
+          </div>
+          <h1><i data-lucide="layout-grid"></i> ภาพรวม &amp; รายงานสวน</h1>
+          <p id="bento-scope-subtitle">ข้อมูลสรุปแบบเรียลไทม์จากฐานข้อมูล — ทั้งหมด (ทุกสวนในระบบ)</p>
+        </div>
+
+        <div class="bento-topbar-actions">
+          <div class="bento-segmented-filter" id="bento-orchard-filter" role="tablist" aria-label="ตัวกรองสวน">
+            <button type="button" class="bento-seg-btn active" data-bento-scope="all" onclick="setBentoOrchardScope('all')">ทั้งหมด</button>
+            <button type="button" class="bento-seg-btn" data-bento-scope="ban" onclick="setBentoOrchardScope('ban')">สวนบ้าน</button>
+            <button type="button" class="bento-seg-btn" data-bento-scope="kongsi" onclick="setBentoOrchardScope('kongsi')">สวนกงษี</button>
+          </div>
+          <button type="button" class="bento-nav-pill-btn" onclick="openOpsTab('spray')">
+            <i data-lucide="flask-conical"></i> <span>คำนวณสูตรพ่นยา</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bento-exec-grid">
+        <!-- คอลัมน์ซ้าย: การ์ดที่ 1 (Next Up) + การ์ดที่ 4 (Schedule This Week) -->
+        <div class="bento-col bento-col-left">
+          <section class="bento-card" id="bento-card-nextup">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="calendar-clock"></i> <span>งานถัดไปที่ต้องทำ</span></div>
+              <span class="bento-pill-tag bento-tag-blue" id="bento-nextup-status">รอวางแผน</span>
+            </div>
+
+            <div class="bento-nextup-head">
+              <div class="bento-date-square">
+                <span class="bento-date-day tabular-nums" id="bento-nextup-day">--</span>
+                <span class="bento-date-month" id="bento-nextup-month">วันนี้</span>
+              </div>
+              <div class="bento-nextup-info">
+                <h3 id="bento-nextup-title">เตรียมรอบพ่นยา/ให้ปุ๋ยถัดไป</h3>
+                <div class="bento-nextup-zone" id="bento-nextup-zone">ทุกสวนในระบบ</div>
+                <div class="bento-nextup-tags">
+                  <span class="bento-chip-mint" id="bento-nextup-tag1">พ่นทางใบ</span>
+                  <span class="bento-chip-subtle" id="bento-nextup-tag2">ระยะพัฒนาการ</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-assignees-row">
+              <span class="bento-muted-label">ผู้รับผิดชอบ</span>
+              <div class="bento-avatar-stack" id="bento-nextup-assignees"></div>
+            </div>
+
+            <div class="bento-caution-box">
+              <div class="bento-caution-title"><i data-lucide="alert-circle"></i> <span>คำสั่งงาน / ข้อควรระวัง</span></div>
+              <p id="bento-nextup-caution">ตรวจสอบหัวฉีด แรงดันปั๊ม และผสมสารตามลำดับหลักวิชาการเพื่อลดการตกตะกอน</p>
+            </div>
+
+            <div class="bento-stepper" id="bento-nextup-stepper" aria-label="ขั้นตอนเตรียมพ่นยา">
+              <div class="bento-step is-done" data-step="1">
+                <span class="bento-step-node">1</span>
+                <span class="bento-step-label">เตรียมสาร</span>
+              </div>
+              <div class="bento-step-line"></div>
+              <div class="bento-step is-active" data-step="2">
+                <span class="bento-step-node">2</span>
+                <span class="bento-step-label">พ่นยา</span>
+              </div>
+              <div class="bento-step-line"></div>
+              <div class="bento-step" data-step="3">
+                <span class="bento-step-node">3</span>
+                <span class="bento-step-label">ตัดสต็อก</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="bento-card" id="bento-card-schedule">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="calendar-days"></i> <span>ตารางงานประจำสัปดาห์</span></div>
+              <span class="bento-muted-chip tabular-nums" id="bento-schedule-count">0 งาน</span>
+            </div>
+
+            <div class="bento-schedule-highlight" id="bento-schedule-highlight">
+              <div class="bento-highlight-eyebrow"><i data-lucide="bell-ring"></i> <span>นัดหมายสำคัญประจำสัปดาห์</span></div>
+              <div class="bento-highlight-title" id="bento-schedule-highlight-title">ไม่มีนัดหมายเร่งด่วน (0 รายการ)</div>
+              <div class="bento-highlight-sub" id="bento-schedule-highlight-sub">ระบบจะแสดงวันครบกำหนดระยะเว้นเก็บเกี่ยว PHI หรือรอบพ่นถัดไปอัตโนมัติ</div>
+            </div>
+
+            <div class="bento-schedule-list" id="bento-schedule-list"></div>
+          </section>
+        </div>
+
+        <!-- คอลัมน์กลาง: การ์ดที่ 2 (Target vs Actual) + การ์ดที่ 3 (Cost & Plot Progress) + การ์ดที่ 5 (30-Day Metrics) -->
+        <div class="bento-col bento-col-center">
+          <section class="bento-card" id="bento-card-health">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="bar-chart-3"></i> <span>ความคืบหน้าเทียบแผนงานสวน (4 สัปดาห์)</span></div>
+              <span class="bento-pill-tag bento-tag-mint" id="bento-health-avg-badge">เฉลี่ย 0%</span>
+            </div>
+
+            <div class="bento-health-hero">
+              <div class="bento-health-pct tabular-nums" id="bento-health-pct">0%</div>
+              <div class="bento-health-meta">
+                <span id="bento-health-meta-main">อัตราทำสำเร็จตามแผนงานรายสัปดาห์</span>
+                <span class="bento-health-sub tabular-nums" id="bento-health-meta-sub">สะสม 0 / 0 รอบงานใน 4 สัปดาห์ล่าสุด</span>
+              </div>
+            </div>
+
+            <div class="bento-bars-4w" id="bento-health-bars"></div>
+          </section>
+
+          <section class="bento-card" id="bento-card-cost-progress">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="pie-chart"></i> <span>สัดส่วนต้นทุน &amp; ความคืบหน้ารายแปลง</span></div>
+              <span class="bento-muted-chip tabular-nums" id="bento-cost-total-chip">฿0</span>
+            </div>
+
+            <div class="bento-cost-split">
+              <div class="bento-donut-area" id="bento-cost-donut"></div>
+              <div class="bento-progress-area">
+                <div class="bento-sub-label">ความพร้อมและสุขภาพแยกกลุ่มแปลง</div>
+                <div class="bento-progress-list" id="bento-variety-bars"></div>
+              </div>
+            </div>
+
+            <div class="bento-special-alert" id="bento-special-plot-alert">
+              <i data-lucide="shield-check"></i>
+              <span>ทุกแปลงอยู่ในสถานะปกติ (0 แปลงต้องดูแลพิเศษ)</span>
+            </div>
+          </section>
+
+          <section class="bento-card" id="bento-card-metrics6">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="activity"></i> <span>ตัวเลขสรุปสำคัญรอบ 30 วัน</span></div>
+              <span class="bento-muted-chip">6 ตัวชี้วัดหลัก</span>
+            </div>
+
+            <div class="bento-metrics-3x2">
+              <div class="bento-metric-tile">
+                <span class="bento-metric-lbl">จำนวนต้นทั้งหมด</span>
+                <strong class="bento-metric-val tabular-nums" id="bento-m-trees">0 ต้น</strong>
+              </div>
+              <div class="bento-metric-tile">
+                <span class="bento-metric-lbl">รอบพ่นยา 30 วัน</span>
+                <strong class="bento-metric-val tabular-nums bento-val-blue" id="bento-m-sprays">0 รอบ</strong>
+              </div>
+              <div class="bento-metric-tile">
+                <span class="bento-metric-lbl">ต้นทุนรวมเดือนนี้</span>
+                <strong class="bento-metric-val tabular-nums bento-val-mint" id="bento-m-expense">฿0</strong>
+              </div>
+              <div class="bento-metric-tile">
+                <span class="bento-metric-lbl">งานรอดำเนินการ</span>
+                <strong class="bento-metric-val tabular-nums" id="bento-m-pending">0 งาน</strong>
+              </div>
+              <div class="bento-metric-tile">
+                <span class="bento-metric-lbl">สารคงคลังใกล้หมด</span>
+                <strong class="bento-metric-val tabular-nums bento-val-amber" id="bento-m-lowstock">0 รายการ</strong>
+              </div>
+              <div class="bento-metric-tile">
+                <span class="bento-metric-lbl">ระยะเว้นเก็บเกี่ยว (PHI)</span>
+                <strong class="bento-metric-val tabular-nums" id="bento-m-phi">0 วัน</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- คอลัมน์ขวา: การ์ดที่ 6 (Next Task, Then Queue & Pending Alerts) -->
+        <div class="bento-col bento-col-right" id="bento-card-right">
+          <section class="bento-card bento-right-highlight">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="clock-4"></i> <span>งานถัดไป (Next Task)</span></div>
+              <span class="bento-pill-tag bento-tag-blue" id="bento-right-time">วันนี้</span>
+            </div>
+            <div class="bento-nexttask-title" id="bento-right-task-title">พร้อมตรวจรอบบำรุงพ่นสาร</div>
+            <div class="bento-nexttask-sub" id="bento-right-task-sub">ยังไม่มีคิวเร่งด่วน — กดคำนวณสูตรพ่นยาเพื่อวางแผนถังถัดไป</div>
+            <button type="button" class="bento-quick-action-btn" id="bento-right-action-btn" onclick="openOpsTab('spray')">
+              <i data-lucide="arrow-right"></i> <span id="bento-right-action-label">เปิดหน้าคำนวณสูตรพ่นยา</span>
+            </button>
+          </section>
+
+          <section class="bento-card">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="list-todo"></i> <span>คิวงานถัดไป (Then)</span></div>
+              <span class="bento-muted-chip">ลำดับถัดไป</span>
+            </div>
+            <div class="bento-then-list" id="bento-then-list"></div>
+          </section>
+
+          <section class="bento-card bento-alerts-bigcard">
+            <div class="bento-card-header">
+              <div class="bento-card-title"><i data-lucide="bell"></i> <span>แจ้งเตือนค้างดำเนินการ</span></div>
+              <span class="bento-pill-tag bento-tag-amber" id="bento-alerts-badge">แจ้งเตือนด่วน</span>
+            </div>
+            <div class="bento-big-alert-num tabular-nums" id="bento-alerts-total">0</div>
+            <div class="bento-big-alert-caption">รายการสารคงคลังใกล้หมด / งานค้างอนุมัติ / แปลงเฝ้าระวัง</div>
+
+            <div class="bento-alert-breakdown">
+              <button type="button" class="bento-alert-row" onclick="openOpsTab('inventory')">
+                <span><i data-lucide="package-minus"></i> สารคงคลังใกล้หมด</span>
+                <strong class="tabular-nums" id="bento-al-stock">0 รายการ</strong>
+              </button>
+              <button type="button" class="bento-alert-row" onclick="switchView('workforce')">
+                <span><i data-lucide="wallet"></i> ค่าแรง/งานรออนุมัติ</span>
+                <strong class="tabular-nums" id="bento-al-wage">0 รายการ</strong>
+              </button>
+              <button type="button" class="bento-alert-row" onclick="switchView('orchards')">
+                <span><i data-lucide="shield-alert"></i> แปลงต้องดูแลพิเศษ</span>
+                <strong class="tabular-nums" id="bento-al-plots">0 แปลง</strong>
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
          โมดูลที่ 1: ระบบจัดการข้อมูลสวนและแปลงปลูกแบบอิสระ (view-orchards)
          ================================================================= -->
     <div id="view-orchards" class="hidden">
@@ -760,6 +978,9 @@
           <h1><i data-lucide="droplets"></i> ปฏิบัติการในสวน คลังปัจจัยการผลิต และการให้น้ำ</h1>
           <p>คำนวณถังพ่นยา 200 / 1,000 ลิตร พร้อมลำดับผสม ตัดสต็อกคลังปุ๋ยยาอัตโนมัติ และบันทึกชั่วโมงปั๊มน้ำ</p>
         </div>
+        <button type="button" class="btn btn-outline" onclick="switchView('bento')">
+          <i data-lucide="layout-grid"></i> รายงานภาพรวม (Dashboard)
+        </button>
       </div>
 
       <div class="sub-nav-tabs">
@@ -2980,6 +3201,13 @@
       <div class="mobile-sheet-handle"></div>
       <div class="mobile-sheet-title"><i data-lucide="zap"></i> เลือกเมนูใช้งานภาคสนาม</div>
       <div class="mobile-sheet-grid">
+        <button class="mobile-sheet-item" onclick="switchView('bento'); closeMobileSheet();" style="border:1.5px solid rgba(79, 125, 243, 0.35);">
+          <div class="sheet-icon" style="background:rgba(79, 125, 243, 0.16); color:#60a5fa;"><i data-lucide="layout-grid"></i></div>
+          <div>
+            <span>รายงานภาพรวม (Bento)</span>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">สวนบ้าน · สวนกงษี · KPI</div>
+          </div>
+        </button>
         <button class="mobile-sheet-item" onclick="switchView('orchards'); closeMobileSheet();">
           <div class="sheet-icon" style="background:var(--badge-emerald-bg); color:var(--badge-emerald-fg);"><i data-lucide="trees"></i></div>
           <div>
@@ -3106,11 +3334,12 @@
   <script src="js/data.js?v=5.0"></script>
   <script src="js/modules/orchards.js?v=5.0"></script>
   <script src="js/modules/dashboard.js?v=5.0"></script>
+  <script src="js/modules/bento.js?v=6.1"></script>
   <script src="js/modules/gis.js?v=5.6"></script>
   <script src="js/modules/operations.js?v=5.0"></script>
   <script src="js/modules/workforce.js?v=5.0"></script>
   <script src="js/modules/harvest.js?v=5.0"></script>
   <script src="js/modules/ledger.js?v=5.0"></script>
-  <script src="js/app.js?v=6.0"></script>
+  <script src="js/app.js?v=6.1"></script>
 </body>
 </html>
