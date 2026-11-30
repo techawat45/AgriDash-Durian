@@ -1818,3 +1818,497 @@ html[data-theme="dark"] [style*="background:var(--rose-50)"],
 html[data-theme="dark"] [style*="background:var(--rose-100)"] {
   background: var(--badge-rose-bg) !important;
 }
+
+/* ============ SPRAY MIXER: MODERN DARK FINTECH / WEB3 UI ============ */
+#ops-panel-spray {
+  --fintech-canvas: #f4f7f5;
+  --fintech-card: #ffffff;
+  --fintech-subcard: #f8faf9;
+  --fintech-border: #dce6df;
+  --fintech-border-hover: rgba(5, 150, 105, 0.45);
+  --fintech-title-color: #0d1f16;
+  --fintech-muted: #52695c;
+  --fintech-gold: #b45309;
+  --fintech-total-accent: #047857;
+}
+html[data-theme="dark"] #ops-panel-spray {
+  --fintech-canvas: #0B0E14;
+  --fintech-card: #131722;
+  --fintech-subcard: #0D1017;
+  --fintech-border: rgba(255, 255, 255, 0.08);
+  --fintech-border-hover: rgba(59, 130, 246, 0.38);
+  --fintech-title-color: #f8fafc;
+  --fintech-muted: #94a3b8;
+  --fintech-gold: #fbbf24;
+  --fintech-total-accent: #34d399;
+}
+
+html[data-theme="dark"] body.ops-spray-mode {
+  background-color: #0B0E14;
+}
+html[data-theme="dark"] body.ops-spray-mode::before {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, transparent 70%);
+}
+html[data-theme="dark"] body.ops-spray-mode::after {
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 70%);
+}
+
+#ops-panel-spray .card,
+#ops-panel-spray .spray-fintech-swap-card {
+  background: var(--fintech-card);
+  border: 1px solid var(--fintech-border);
+  border-radius: 20px;
+}
+
+#ops-panel-spray .itemized-box,
+#ops-panel-spray .purchase-item-card,
+#ops-panel-spray #ops-spray-plots-box,
+#ops-panel-spray .form-control {
+  background: var(--fintech-subcard) !important;
+  border: 1px solid var(--fintech-border) !important;
+  border-radius: 14px;
+}
+
+.spray-fintech-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.spray-fintech-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.spray-fintech-left {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fintech-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.30);
+  color: #047857;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+html[data-theme="dark"] .fintech-status-badge {
+  background: rgba(16, 185, 129, 0.10);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+}
+.fintech-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.9);
+  flex-shrink: 0;
+}
+
+.fintech-hero-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--fintech-title-color);
+  margin: 0 0 14px 0;
+}
+.fintech-hero-gradient {
+  background: linear-gradient(90deg, #3B82F6 0%, #10B981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.fintech-hero-desc {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--fintech-muted);
+  margin: 0 0 22px 0;
+  max-width: 540px;
+}
+
+.fintech-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.fintech-stat-card {
+  background: var(--fintech-card);
+  border: 1px solid var(--fintech-border);
+  border-radius: 16px;
+  padding: 14px 15px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.fintech-stat-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--fintech-muted);
+  line-height: 1.35;
+}
+.fintech-stat-value {
+  font-family: var(--font-num);
+  font-size: clamp(1rem, 1.75vw, 1.4rem);
+  font-weight: 700;
+  color: var(--fintech-title-color);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fintech-stat-gold {
+  color: var(--fintech-gold);
+}
+.fintech-phi-date {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.88;
+  margin-top: 2px;
+}
+
+.fintech-pill-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.fintech-pill-caption {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--fintech-muted);
+}
+.fintech-pill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fintech-ing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--fintech-card);
+  border: 1px solid var(--fintech-border);
+  color: var(--fintech-title-color);
+  font-size: 0.83rem;
+  font-weight: 600;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.fintech-step-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.fintech-step-dot.step-dot-1 { background: #3B82F6; box-shadow: 0 0 8px rgba(59, 130, 246, 0.75); }
+.fintech-step-dot.step-dot-2 { background: #10B981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.75); }
+.fintech-step-dot.step-dot-3 { background: #06B6D4; box-shadow: 0 0 8px rgba(6, 182, 212, 0.75); }
+.fintech-step-dot.step-dot-4 { background: #F59E0B; box-shadow: 0 0 8px rgba(245, 158, 11, 0.75); }
+.fintech-step-dot.step-dot-5 { background: #8B5CF6; box-shadow: 0 0 8px rgba(139, 92, 246, 0.75); }
+
+.spray-fintech-swap-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-shadow: var(--shadow-lg);
+}
+html[data-theme="dark"] .spray-fintech-swap-card {
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+}
+
+.fintech-swap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fintech-swap-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--fintech-title-color);
+}
+.fintech-swap-title svg,
+.fintech-swap-title .lucide {
+  color: #3B82F6;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.fintech-swap-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .fintech-swap-chip {
+  color: #60a5fa;
+}
+
+.fintech-mix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+#ops-mix-sequence .mix-step-row {
+  background: var(--fintech-subcard);
+  border: 1px solid var(--fintech-border);
+  border-radius: 14px;
+  padding: 13px 15px;
+  margin-bottom: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+#ops-mix-sequence .mix-step-row:hover {
+  border-color: var(--fintech-border-hover);
+}
+#ops-mix-sequence .mix-step-row.mix-insufficient {
+  border-color: rgba(251, 113, 133, 0.48);
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.fintech-step-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.22) 0%, rgba(16, 185, 129, 0.22) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.36);
+  color: var(--fintech-title-color);
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fintech-step-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fintech-step-kicker {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--fintech-muted);
+  line-height: 1.35;
+}
+.fintech-step-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--fintech-title-color);
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.fintech-step-meta {
+  font-size: 0.76rem;
+  color: var(--fintech-muted);
+  line-height: 1.4;
+}
+.fintech-step-warn {
+  color: #fb7185;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fintech-step-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.fintech-dose-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.30);
+  color: #047857;
+  font-family: var(--font-num);
+  font-size: 0.83rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+html[data-theme="dark"] .fintech-dose-pill {
+  color: #34d399;
+}
+.fintech-dose-sub {
+  font-size: 0.7rem;
+  color: var(--fintech-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fintech-step-cost {
+  font-family: var(--font-num);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--fintech-title-color);
+  white-space: nowrap;
+}
+
+.fintech-total-summary-box {
+  background: var(--fintech-subcard);
+  border: 1px solid var(--fintech-border);
+  border-radius: 14px;
+  padding: 15px 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fintech-total-label {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--fintech-title-color);
+}
+.fintech-total-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--fintech-muted);
+  margin-top: 2px;
+}
+.fintech-total-amount {
+  font-family: var(--font-num);
+  font-size: clamp(1.42rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  color: var(--fintech-total-accent);
+  line-height: 1.2;
+}
+
+.fintech-swap-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fintech-dark-input {
+  height: 48px;
+}
+.fintech-dark-input:focus {
+  border-color: #3B82F6 !important;
+  box-shadow: 0 0 0 3.5px rgba(59, 130, 246, 0.22);
+}
+
+.fintech-ledger-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--fintech-muted);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.fintech-ledger-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: #3B82F6;
+}
+
+.fintech-cta-btn {
+  width: 100%;
+  min-height: 54px;
+  height: auto;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #3B82F6 0%, #0EA5E9 45%, #10B981 100%);
+  color: #ffffff;
+  font-size: 1.02rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 26px rgba(59, 130, 246, 0.30), 0 4px 12px rgba(16, 185, 129, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+.fintech-cta-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(59, 130, 246, 0.44), 0 6px 20px rgba(16, 185, 129, 0.34);
+  filter: brightness(1.06);
+}
+
+@media (max-width: 1024px) {
+  .spray-fintech-split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fintech-stats-grid {
+    gap: 8px;
+  }
+  .fintech-stat-card {
+    padding: 11px 9px;
+    border-radius: 14px;
+  }
+  .fintech-stat-label {
+    font-size: 0.69rem;
+  }
+  .fintech-stat-value {
+    font-size: clamp(0.88rem, 3.6vw, 1.15rem);
+  }
+  .spray-fintech-swap-card {
+    padding: 16px 14px;
+    border-radius: 20px;
+  }
+  #ops-mix-sequence .mix-step-row {
+    padding: 12px;
+    gap: 10px;
+  }
+  .fintech-dose-pill {
+    font-size: 0.78rem;
+    padding: 4px 9px;
+  }
+}

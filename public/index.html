@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=5.9">
+  <link rel="stylesheet" href="css/style.css?v=6.0">
   <link rel="stylesheet" href="css/modules.css?v=5.9">
   <script>
     (function () {
@@ -772,89 +772,133 @@
 
       <!-- แท็บย่อย 4.1: เครื่องคำนวณสูตรผสมถังพ่นยา 200 / 1,000 ลิตร -->
       <div id="ops-panel-spray">
-        <form onsubmit="submitSprayCommit(event)" class="card" style="margin-bottom:22px;">
-          <div class="chart-card-header"><i data-lucide="flask-conical"></i> คำนวณถังพ่นยา ตัดสต็อก และลงสมุดบัญชีอัตโนมัติ</div>
+        <form onsubmit="submitSprayCommit(event)" class="spray-fintech-form">
+          <div class="card spray-builder-card">
+            <div class="chart-card-header"><i data-lucide="flask-conical"></i> คำนวณถังพ่นยา ตัดสต็อก และลงสมุดบัญชีอัตโนมัติ</div>
 
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:16px;">
-            <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="calendar"></i> วันที่พ่นสาร</label>
-              <input type="date" id="ops-spray-date" class="form-control" onchange="recalcSprayBuilder()" required />
-            </div>
-            <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="sprout"></i> ระยะของต้นทุเรียน</label>
-              <select id="ops-spray-stage" class="form-control">
-                <option value="บำรุงชุดใบอ่อน">บำรุงชุดใบอ่อน</option>
-                <option value="ใบเพสลาด / สะสมอาหาร" selected>ใบเพสลาด / สะสมอาหาร</option>
-                <option value="ระยะตาดอก / มะเขือพวง">ระยะตาดอก / มะเขือพวง</option>
-                <option value="หางแย้ / ลูกเล็ก">หางแย้ / ลูกเล็ก</option>
-                <option value="ขยายพู / สร้างเนื้อ">ขยายพู / สร้างเนื้อ</option>
-                <option value="ฟื้นต้นหลังเก็บเกี่ยว">ฟื้นต้นหลังเก็บเกี่ยว</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="trees"></i> เลือกสวนที่พ่น</label>
-              <select id="ops-spray-orchard" class="form-control" onchange="renderSprayPlotCheckboxes()"></select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label style="font-size:0.86rem;"><i data-lucide="layers"></i> ติ๊กเลือกแปลงย่อยที่จะพ่น (หากเลือกหลายแปลง ระบบจะปันส่วนต้นทุนตามพื้นที่ไร่ให้อัตโนมัติ)</label>
-            <div id="ops-spray-plots-box" style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--bg-subtle); border-radius:12px; border:1px solid var(--border-subtle);"></div>
-          </div>
-
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:18px; align-items:end;">
-            <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก</label>
-              <div class="segmented-control">
-                <button type="button" id="ops-tank-200-btn" class="segmented-btn" onclick="setSprayTankSize(200)">ถัง 200 ลิตร</button>
-                <button type="button" id="ops-tank-1000-btn" class="segmented-btn active" onclick="setSprayTankSize(1000)">ถัง 1,000 ลิตร</button>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap:14px; margin-bottom:16px;">
+              <div>
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="calendar"></i> วันที่พ่นสาร</label>
+                <input type="date" id="ops-spray-date" class="form-control" onchange="recalcSprayBuilder()" required />
+              </div>
+              <div>
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="sprout"></i> ระยะของต้นทุเรียน</label>
+                <select id="ops-spray-stage" class="form-control">
+                  <option value="บำรุงชุดใบอ่อน">บำรุงชุดใบอ่อน</option>
+                  <option value="ใบเพสลาด / สะสมอาหาร" selected>ใบเพสลาด / สะสมอาหาร</option>
+                  <option value="ระยะตาดอก / มะเขือพวง">ระยะตาดอก / มะเขือพวง</option>
+                  <option value="หางแย้ / ลูกเล็ก">หางแย้ / ลูกเล็ก</option>
+                  <option value="ขยายพู / สร้างเนื้อ">ขยายพู / สร้างเนื้อ</option>
+                  <option value="ฟื้นต้นหลังเก็บเกี่ยว">ฟื้นต้นหลังเก็บเกี่ยว</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="trees"></i> เลือกสวนที่พ่น</label>
+                <select id="ops-spray-orchard" class="form-control" onchange="renderSprayPlotCheckboxes()"></select>
               </div>
             </div>
-            <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">ปริมาตรถังจริง (ลิตร — กำหนดเองได้)</label>
-              <input type="number" id="ops-tank-size" class="form-control" value="1000" min="50" step="50" oninput="recalcSprayBuilder()" />
+
+            <div class="form-group">
+              <label style="font-size:0.86rem;"><i data-lucide="layers"></i> ติ๊กเลือกแปลงย่อยที่จะพ่น (หากเลือกหลายแปลง ระบบจะปันส่วนต้นทุนตามพื้นที่ไร่ให้อัตโนมัติ)</label>
+              <div id="ops-spray-plots-box" style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--bg-subtle); border-radius:14px; border:1px solid var(--border-subtle);"></div>
             </div>
-            <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">จำนวนถังที่ผสมพ่นในรอบนี้ (ถัง)</label>
-              <input type="number" id="ops-tank-count" class="form-control" value="1" min="0.5" step="0.5" oninput="recalcSprayBuilder()" />
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:14px; margin-bottom:18px; align-items:end;">
+              <div>
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก</label>
+                <div class="segmented-control">
+                  <button type="button" id="ops-tank-200-btn" class="segmented-btn" onclick="setSprayTankSize(200)">ถัง 200 ลิตร</button>
+                  <button type="button" id="ops-tank-1000-btn" class="segmented-btn active" onclick="setSprayTankSize(1000)">ถัง 1,000 ลิตร</button>
+                </div>
+              </div>
+              <div>
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">ปริมาตรถังจริง (ลิตร — กำหนดเองได้)</label>
+                <input type="number" id="ops-tank-size" class="form-control" value="1000" min="50" step="50" oninput="recalcSprayBuilder()" />
+              </div>
+              <div>
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">จำนวนถังที่ผสมพ่นในรอบนี้ (ถัง)</label>
+                <input type="number" id="ops-tank-count" class="form-control" value="1" min="0.5" step="0.5" oninput="recalcSprayBuilder()" />
+              </div>
+            </div>
+
+            <div class="itemized-box" style="margin-bottom:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <strong style="color:var(--text-income); font-size:0.98rem; display:inline-flex; align-items:center; gap:6px;"><i data-lucide="list-checks"></i> รายการสารเคมีและปุ๋ยทางใบที่ใส่ในถัง</strong>
+                <button type="button" class="btn btn-outline" style="min-height:38px; height:auto; padding:6px 12px; font-size:0.84rem;" onclick="openPurchaseModal()"><i data-lucide="plus"></i> ซื้อยาเข้าคลังเพิ่ม</button>
+              </div>
+              <div id="ops-spray-rows"></div>
+              <button type="button" class="btn btn-outline" style="width:100%; min-height:48px; height:auto; border:2px dashed var(--emerald-500); color:var(--text-income);" onclick="addSprayIngredientRow()">
+                <i data-lucide="plus"></i> เพิ่มตัวยา / ธาตุอาหารในถังพ่น
+              </button>
             </div>
           </div>
 
-          <div class="itemized-box" style="margin-bottom:18px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-              <strong style="color:var(--text-income); font-size:0.98rem; display:inline-flex; align-items:center; gap:6px;"><i data-lucide="list-checks"></i> รายการสารเคมีและปุ๋ยทางใบที่ใส่ในถัง</strong>
-              <button type="button" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:0.84rem;" onclick="openPurchaseModal()"><i data-lucide="plus"></i> ซื้อยาเข้าคลังเพิ่ม</button>
+          <!-- ลำดับการเทสารลงถังและการบันทึกผล: Modern Dark Fintech / Web3 Split UI -->
+          <div class="spray-fintech-split">
+            <div class="spray-fintech-left">
+              <div class="fintech-status-badge">
+                <span class="fintech-live-dot" aria-hidden="true"></span>
+                <span>ระบบคำนวณสูตรพ่นยา &amp; ตัดสต็อก</span>
+              </div>
+
+              <h2 class="fintech-hero-title">
+                <span>ลำดับการเทสารลงถัง</span>
+                <span class="fintech-hero-gradient">ตามหลักวิชาการ</span>
+              </h2>
+              <p class="fintech-hero-desc">
+                จัดลำดับการละลายสารจากสูตรเข้มข้นไปหาสารจับใบโดยอัตโนมัติ ช่วยป้องกันยาจับตัวเป็นตะกอน ลดการอุดตันหัวฉีด และรักษาประสิทธิภาพสารเต็มร้อย
+              </p>
+
+              <div class="fintech-stats-grid">
+                <div class="fintech-stat-card">
+                  <span class="fintech-stat-label">น้ำพ่นรวมทั้งหมด</span>
+                  <strong id="ops-sum-water" class="fintech-stat-value tabular-nums">1,000 ลิตร</strong>
+                </div>
+                <div class="fintech-stat-card">
+                  <span class="fintech-stat-label">ต้นทุนเฉลี่ยต่อถัง</span>
+                  <strong id="ops-sum-tank-cost" class="fintech-stat-value tabular-nums">฿0.00</strong>
+                </div>
+                <div class="fintech-stat-card">
+                  <span class="fintech-stat-label">ระยะเว้นเก็บเกี่ยวสูงสุด / PHI</span>
+                  <strong id="ops-sum-phi" class="fintech-stat-value fintech-stat-gold tabular-nums">-</strong>
+                </div>
+              </div>
+
+              <div class="fintech-pill-section">
+                <div class="fintech-pill-caption">ลำดับสารที่ผสมในรอบนี้</div>
+                <div id="ops-spray-pill-tags" class="fintech-pill-tags"></div>
+              </div>
             </div>
-            <div id="ops-spray-rows"></div>
-            <button type="button" class="btn btn-outline" style="width:100%; height:48px; border:2px dashed var(--emerald-500); color:var(--text-income);" onclick="addSprayIngredientRow()">
-              <i data-lucide="plus"></i> เพิ่มตัวยา / ธาตุอาหารในถังพ่น
-            </button>
-          </div>
 
-          <!-- ลำดับการผสมตามหลักวิชาการเกษตร -->
-          <div style="background:var(--badge-emerald-bg); border:1.5px solid var(--border-accent); border-radius:14px; padding:16px; margin-bottom:16px;">
-            <div style="font-weight:800; color:var(--badge-emerald-fg); margin-bottom:10px; font-size:0.96rem; display:flex; align-items:center; gap:6px;"><i data-lucide="layers"></i> ลำดับการเทสารลงถังตามหลักวิชาการ (ป้องกันยาจับตัวเป็นตะกอน)</div>
-            <div id="ops-mix-sequence"></div>
+            <div class="spray-fintech-swap-card">
+              <div class="fintech-swap-header">
+                <div class="fintech-swap-title"><i data-lucide="layers"></i><span>ขั้นตอนการผสมสารลงถัง</span></div>
+                <span class="fintech-swap-chip" id="ops-mix-count-chip">0 รายการ</span>
+              </div>
 
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-top:14px; padding-top:12px; border-top:1px dashed var(--border-accent);">
-              <div><span style="font-size:0.78rem; color:var(--text-muted); font-weight:700; display:block;">น้ำพ่นรวมทั้งหมด</span><strong id="ops-sum-water" style="font-size:1.1rem;">1,000 ลิตร</strong></div>
-              <div><span style="font-size:0.78rem; color:var(--text-muted); font-weight:700; display:block;">ต้นทุนเฉลี่ยต่อถัง</span><strong id="ops-sum-tank-cost" style="font-size:1.1rem; color:var(--text-primary);">฿0.00</strong></div>
-              <div><span style="font-size:0.78rem; color:var(--text-muted); font-weight:700; display:block;">ต้นทุนรวมรอบนี้</span><strong id="ops-sum-total-cost" style="font-size:1.2rem; color:var(--text-expense);">฿0.00</strong></div>
-              <div><span style="font-size:0.78rem; color:var(--text-muted); font-weight:700; display:block;">ระยะเว้นเก็บเกี่ยวสูงสุด</span><strong id="ops-sum-phi" style="font-size:0.95rem; color:var(--text-warn);">-</strong></div>
+              <div id="ops-mix-sequence" class="fintech-mix-list"></div>
+
+              <div class="fintech-total-summary-box">
+                <div>
+                  <span class="fintech-total-label">ต้นทุนรวมรอบนี้</span>
+                  <span class="fintech-total-sub">คำนวณตามอัตราใช้จริงและต้นทุนเฉลี่ยคลัง</span>
+                </div>
+                <strong id="ops-sum-total-cost" class="fintech-total-amount tabular-nums">฿0.00</strong>
+              </div>
+
+              <div class="fintech-swap-controls">
+                <input type="text" id="ops-spray-note" class="form-control fintech-dark-input" placeholder="หมายเหตุ เช่น พ่นช่วงเช้าลมสงบ เน้นใต้ใบป้องกันเพลี้ยไฟ..." />
+                <label class="fintech-ledger-checkbox">
+                  <input type="checkbox" id="ops-spray-post-ledger" checked />
+                  <span>บันทึกต้นทุนการพ่นรอบนี้ลงสมุดบัญชีอัตโนมัติ (หากยังไม่ได้ลงตอนซื้อเข้าคลัง หรือต้องการคิดต้นทุนรายแปลงตามใช้จริง)</span>
+                </label>
+              </div>
+
+              <button type="submit" id="ops-spray-submit-btn" class="btn fintech-cta-btn">
+                <i data-lucide="save"></i> บันทึกการพ่น ตัดสต็อก และลงสมุดบัญชีอัตโนมัติ
+              </button>
             </div>
           </div>
-
-          <div style="display:grid; grid-template-columns: 1fr; gap:12px; margin-bottom:16px;">
-            <input type="text" id="ops-spray-note" class="form-control" placeholder="หมายเหตุ เช่น พ่นช่วงเช้าลมสงบ เน้นใต้ใบป้องกันเพลี้ยไฟ..." />
-            <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.9rem; cursor:pointer;">
-              <input type="checkbox" id="ops-spray-post-ledger" checked style="width:18px; height:18px; accent-color:var(--emerald-600);" />
-              บันทึกต้นทุนการพ่นรอบนี้ลงสมุดบัญชีอัตโนมัติ (หากยังไม่ได้ลงตอนซื้อเข้าคลัง หรือต้องการคิดต้นทุนรายแปลงตามใช้จริง)
-            </label>
-          </div>
-
-          <button type="submit" id="ops-spray-submit-btn" class="btn btn-primary" style="width:100%; min-height:54px; height:auto; font-size:1.02rem;">
-            <i data-lucide="save"></i> บันทึกการพ่น ตัดสต็อก และลงสมุดบัญชีอัตโนมัติ
-          </button>
         </form>
 
         <div class="card">
@@ -3067,6 +3111,6 @@
   <script src="js/modules/workforce.js?v=5.0"></script>
   <script src="js/modules/harvest.js?v=5.0"></script>
   <script src="js/modules/ledger.js?v=5.0"></script>
-  <script src="js/app.js?v=5.6"></script>
+  <script src="js/app.js?v=6.0"></script>
 </body>
 </html>

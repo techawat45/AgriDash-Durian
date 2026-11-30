@@ -950,6 +950,8 @@ function switchView(viewName) {
   else if (['calc', 'field', 'plant'].includes(viewName)) refreshPlotSelects();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  syncSprayFintechMode();
+  if (viewName === 'ops') enhanceSprayMixFintechUI();
   renderLucideIcons(document.getElementById('view-' + viewName));
 }
 
@@ -1832,9 +1834,160 @@ window.addEventListener('agri-auth-expired', () => {
   }
 });
 
+// ====== MODERN DARK FINTECH UI SYNC (SPRAY MIXER PRESENTATION ONLY) ======
+let _isSyncingSprayFintechUi = false;
+let _sprayMixObserver = null;
+let _sprayPhiObserver = null;
+let _sprayModeObserver = null;
+
+function syncSprayFintechMode() {
+  const viewOps = document.getElementById('view-ops');
+  const sprayPanel = document.getElementById('ops-panel-spray');
+  const active = Boolean(
+    viewOps && !viewOps.classList.contains('hidden') &&
+    sprayPanel && !sprayPanel.classList.contains('hidden')
+  );
+  document.body.classList.toggle('ops-spray-mode', active);
+}
+
+function formatPhiStatDisplay(phiEl) {
+  if (!phiEl || phiEl.querySelector('.fintech-phi-main')) return;
+  const raw = (phiEl.textContent || '').trim();
+  const match = raw.match(/^(\d+\s*วัน)\s*(\(.+\))$/);
+  if (match) {
+    phiEl.innerHTML = `<span class="fintech-phi-main">${escapeHtml(match[1])}</span> <span class="fintech-phi-date">${escapeHtml(match[2])}</span>`;
+  }
+}
+
+function parseMixStepRowMeta(row, idx) {
+  if (row.dataset.fintechEnhanced === '1') {
+    return {
+      stepNum: row.dataset.stepNum || String(idx + 1),
+      ingName: row.dataset.ingName || ''
+    };
+  }
+  const badgeEl = row.querySelector('.mix-step-badge');
+  const stepNum = (badgeEl?.textContent || String(idx + 1)).trim();
+  const midEl = row.children[1];
+  const headerLine = midEl?.children[0];
+  const detailLine = midEl?.children[1];
+
+  const stepSpan = headerLine?.querySelector('span');
+  const stepName = (stepSpan?.textContent || '').replace(/^\s*\(|\)\s*$/g, '').trim();
+
+  let ingName = '';
+  if (headerLine) {
+    const clone = headerLine.cloneNode(true);
+    clone.querySelectorAll('span').forEach(el => el.remove());
+    ingName = (clone.textContent || '').trim();
+  }
+
+  const strongs = detailLine ? Array.from(detailLine.querySelectorAll('strong')) : [];
+  const dosePerTank = (strongs[0]?.textContent || '').trim();
+  const totalDose = (strongs[1]?.textContent || '').trim();
+  const stockMatch = (detailLine?.textContent || '').match(/\(ตัดสต็อก\s+[^)]+\)/);
+  const stockText = stockMatch ? stockMatch[0].replace(/^\(|\)$/g, '').trim() : '';
+  const isInsufficient = row.classList.contains('mix-insufficient');
+  const costEl = row.children[row.children.length - 1];
+  const costText = (costEl?.textContent || '').trim();
+
+  row.dataset.stepNum = stepNum;
+  row.dataset.ingName = ingName;
+  row.innerHTML = `
+    <div class="fintech-step-badge">${escapeHtml(stepNum)}</div>
+    <div class="fintech-step-main">
+      <div class="fintech-step-kicker">ขั้นที่ ${escapeHtml(stepNum)}${stepName ? ' · ' + escapeHtml(stepName) : ''}</div>
+      <div class="fintech-step-name">${escapeHtml(ingName || '-')}</div>
+      ${(stockText || isInsufficient) ? `<div class="fintech-step-meta">
+        ${stockText ? `<span>${escapeHtml(stockText)}</span>` : ''}
+        ${isInsufficient ? ` <span class="fintech-step-warn"><i data-lucide="alert-triangle"></i> สต็อกในคลังไม่พอ!</span>` : ''}
+      </div>` : ''}
+    </div>
+    <div class="fintech-step-right">
+      ${(totalDose || dosePerTank) ? `<span class="fintech-dose-pill">${escapeHtml(totalDose || dosePerTank)}</span>` : ''}
+      ${dosePerTank ? `<span class="fintech-dose-sub">ตวงถังละ ${escapeHtml(dosePerTank)}</span>` : ''}
+      <span class="fintech-step-cost tabular-nums">${escapeHtml(costText)}</span>
+    </div>
+  `;
+  row.dataset.fintechEnhanced = '1';
+  return { stepNum, ingName };
+}
+
+function enhanceSprayMixFintechUI() {
+  if (_isSyncingSprayFintechUi) return;
+  _isSyncingSprayFintechUi = true;
+  if (_sprayMixObserver) _sprayMixObserver.disconnect();
+  if (_sprayPhiObserver) _sprayPhiObserver.disconnect();
+
+  try {
+    const phiEl = document.getElementById('ops-sum-phi');
+    formatPhiStatDisplay(phiEl);
+
+    const mixBox = document.getElementById('ops-mix-sequence');
+    const pillHost = document.getElementById('ops-spray-pill-tags');
+    const countChip = document.getElementById('ops-mix-count-chip');
+
+    if (mixBox) {
+      const rows = Array.from(mixBox.querySelectorAll('.mix-step-row'));
+      if (!rows.length) {
+        if (countChip) countChip.textContent = '0 รายการ';
+        if (pillHost) {
+          pillHost.innerHTML = `<span class="fintech-ing-pill"><span class="fintech-step-dot step-dot-1"></span><span>ระบุสารเคมีเพื่อคำนวณลำดับการผสม</span></span>`;
+        }
+      } else {
+        const summary = rows.map((row, idx) => parseMixStepRowMeta(row, idx));
+        if (countChip) countChip.textContent = `${summary.length} รายการ`;
+        if (pillHost) {
+          pillHost.innerHTML = summary.map((item, idx) => `
+            <span class="fintech-ing-pill">
+              <span class="fintech-step-dot step-dot-${(idx % 5) + 1}"></span>
+              <span>${escapeHtml(item.stepNum)}. ${escapeHtml(item.ingName)}</span>
+            </span>
+          `).join('');
+        }
+        renderLucideIcons(mixBox);
+      }
+    }
+  } finally {
+    const mixBox = document.getElementById('ops-mix-sequence');
+    const phiEl = document.getElementById('ops-sum-phi');
+    if (_sprayMixObserver && mixBox) _sprayMixObserver.observe(mixBox, { childList: true });
+    if (_sprayPhiObserver && phiEl) _sprayPhiObserver.observe(phiEl, { childList: true, characterData: true, subtree: true });
+    _isSyncingSprayFintechUi = false;
+  }
+}
+
+function initSprayMixFintechUI() {
+  const mixBox = document.getElementById('ops-mix-sequence');
+  const phiEl = document.getElementById('ops-sum-phi');
+  const viewOps = document.getElementById('view-ops');
+  const sprayPanel = document.getElementById('ops-panel-spray');
+
+  if (!_sprayMixObserver && mixBox && typeof MutationObserver !== 'undefined') {
+    _sprayMixObserver = new MutationObserver(() => enhanceSprayMixFintechUI());
+    _sprayMixObserver.observe(mixBox, { childList: true });
+  }
+  if (!_sprayPhiObserver && phiEl && typeof MutationObserver !== 'undefined') {
+    _sprayPhiObserver = new MutationObserver(() => enhanceSprayMixFintechUI());
+    _sprayPhiObserver.observe(phiEl, { childList: true, characterData: true, subtree: true });
+  }
+  if (!_sprayModeObserver && typeof MutationObserver !== 'undefined') {
+    _sprayModeObserver = new MutationObserver(() => {
+      syncSprayFintechMode();
+      enhanceSprayMixFintechUI();
+    });
+    if (viewOps) _sprayModeObserver.observe(viewOps, { attributes: true, attributeFilter: ['class'] });
+    if (sprayPanel) _sprayModeObserver.observe(sprayPanel, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  syncSprayFintechMode();
+  enhanceSprayMixFintechUI();
+}
+
 // ====== INITIALIZATION ON LOAD ======
 document.addEventListener('DOMContentLoaded', async () => {
   applyThemeMode(document.documentElement.getAttribute('data-theme') || 'dark');
+  initSprayMixFintechUI();
   setDefaultTodayDates();
   updateAccCategories();
   renderPurchaseItems();
@@ -1871,6 +2024,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await reloadUserWorkspace();
   refreshSheetsStatus();
+  enhanceSprayMixFintechUI();
   await healthPromise;
 
   setInterval(async () => {
