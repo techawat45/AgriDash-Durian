@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.2">
+  <link rel="stylesheet" href="css/style.css?v=6.4">
   <link rel="stylesheet" href="css/modules.css?v=5.9">
   <script>
     (function () {
@@ -510,15 +510,33 @@
         </div>
 
         <div class="bento-topbar-actions">
-          <div class="bento-segmented-filter" id="bento-orchard-filter" role="tablist" aria-label="ตัวกรองสวน">
+          <div class="bento-segmented-filter" id="bento-orchard-filter" role="tablist" aria-label="ตัวกรองสวนแบบไดนามิก">
             <button type="button" class="bento-seg-btn active" data-bento-scope="all" onclick="setBentoOrchardScope('all')">ทั้งหมด</button>
-            <button type="button" class="bento-seg-btn" data-bento-scope="ban" onclick="setBentoOrchardScope('ban')">สวนบ้าน</button>
-            <button type="button" class="bento-seg-btn" data-bento-scope="kongsi" onclick="setBentoOrchardScope('kongsi')">สวนกงษี</button>
           </div>
+          <select id="bento-scope-select" class="bento-scope-select" aria-label="เลือกดูรายสวนหรือแปลงย่อย" onchange="setBentoOrchardScope(this.value)">
+            <option value="all">ทั้งหมด (ทุกสวนและทุกแปลง)</option>
+          </select>
+          <button type="button" class="bento-nav-pill-btn bento-manage-btn" onclick="switchView('orchards')">
+            <i data-lucide="folder-kanban"></i> <span>+ เพิ่ม/จัดการชื่อสวนและแปลง</span>
+          </button>
           <button type="button" class="bento-nav-pill-btn" onclick="openOpsTab('spray')">
             <i data-lucide="flask-conical"></i> <span>คำนวณสูตรพ่นยา</span>
           </button>
         </div>
+      </div>
+
+      <!-- Empty State (SaaS / Multi-User Ready): แสดงอัตโนมัติเมื่อผู้ใช้ใหม่ยังไม่ได้สร้างสวน/แปลง -->
+      <div id="bento-empty-state" class="bento-empty-state hidden">
+        <div class="bento-empty-left">
+          <div class="bento-empty-icon"><i data-lucide="trees"></i></div>
+          <div>
+            <div class="bento-empty-title">ยินดีต้อนรับสู่หน้าภาพรวม &amp; รายงานสวน (ยังไม่มีสวนในระบบ)</div>
+            <p class="bento-empty-desc">เริ่มต้นสร้างชื่อสวน แปลงย่อย และสายพันธุ์ของคุณเองได้ไม่จำกัด ระบบจะซิงค์ข้อมูลเข้าสมุดบัญชี คลังปุ๋ยยา และรายงานผลให้อัตโนมัติ</p>
+          </div>
+        </div>
+        <button type="button" class="bento-empty-cta" onclick="openOrchardModal()">
+          <i data-lucide="plus"></i> <span>สร้างสวนแรกของคุณ</span>
+        </button>
       </div>
 
       <div class="bento-exec-grid">
@@ -3205,7 +3223,7 @@
           <div class="sheet-icon" style="background:rgba(79, 125, 243, 0.16); color:#60a5fa;"><i data-lucide="layout-grid"></i></div>
           <div>
             <span>รายงานภาพรวม (Bento)</span>
-            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">สวนบ้าน · สวนกงษี · KPI</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">สรุปรายสวน · แปลง · KPI</div>
           </div>
         </button>
         <button class="mobile-sheet-item" onclick="switchView('orchards'); closeMobileSheet();">
@@ -3334,7 +3352,7 @@
   <script src="js/data.js?v=5.0"></script>
   <script src="js/modules/orchards.js?v=5.0"></script>
   <script src="js/modules/dashboard.js?v=5.0"></script>
-  <script src="js/modules/bento.js?v=6.2"></script>
+  <script src="js/modules/bento.js?v=6.4"></script>
   <script src="js/modules/gis.js?v=5.6"></script>
   <script src="js/modules/operations.js?v=5.0"></script>
   <script src="js/modules/workforce.js?v=5.0"></script>
