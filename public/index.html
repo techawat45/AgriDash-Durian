@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" id="meta-theme-color" content="#0A0E17">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>AgriDash Durian Pro - ระบบบริหารจัดการสวนทุเรียนครบวงจร</title>
@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=5.6">
-  <link rel="stylesheet" href="css/modules.css?v=5.6">
+  <link rel="stylesheet" href="css/style.css?v=5.7">
+  <link rel="stylesheet" href="css/modules.css?v=5.7">
   <script>
     (function () {
       try {
@@ -852,7 +852,7 @@
             </label>
           </div>
 
-          <button type="submit" id="ops-spray-submit-btn" class="btn btn-primary" style="width:100%; height:54px; font-size:1.02rem;">
+          <button type="submit" id="ops-spray-submit-btn" class="btn btn-primary" style="width:100%; min-height:54px; height:auto; font-size:1.02rem;">
             <i data-lucide="save"></i> บันทึกการพ่น ตัดสต็อก และลงสมุดบัญชีอัตโนมัติ
           </button>
         </form>
@@ -1009,7 +1009,7 @@
               <input type="text" id="irr-note" class="form-control" placeholder="เช่น ให้น้ำกระตุ้นตาดอก, ไล่น้ำหลังใส่ปุ๋ยทางดิน..." />
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width:100%; height:52px;"><i data-lucide="save"></i> บันทึกการให้น้ำ</button>
+            <button type="submit" class="btn btn-primary" style="width:100%; min-height:52px; height:auto;"><i data-lucide="save"></i> บันทึกการให้น้ำ</button>
           </form>
 
           <div class="card">
@@ -1137,7 +1137,7 @@
               <input type="text" id="wl-note" class="form-control" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..." />
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width:100%; height:50px;"><i data-lucide="save"></i> บันทึกการทำงาน</button>
+            <button type="submit" class="btn btn-primary" style="width:100%; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกการทำงาน</button>
           </form>
 
           <!-- กล่องบันทึกเบิกเงินล่วงหน้า -->
@@ -1165,7 +1165,7 @@
               <input type="text" id="adv-reason" class="form-control" placeholder="เช่น เบิกค่ากับข้าว, เบิกล่วงหน้ารายสัปดาห์..." />
             </div>
 
-            <button type="submit" class="btn btn-outline danger" style="width:100%; height:50px; font-weight:800;"><i data-lucide="bookmark-plus"></i> บันทึกยอดเบิกล่วงหน้า</button>
+            <button type="submit" class="btn btn-outline danger" style="width:100%; min-height:50px; height:auto; font-weight:800;"><i data-lucide="bookmark-plus"></i> บันทึกยอดเบิกล่วงหน้า</button>
           </form>
         </div>
 
@@ -1451,7 +1451,7 @@
           ส่งยอดรายรับจากการขายทุเรียนรอบนี้เข้าสมุดบัญชีและอัปเดตจุดคุ้มทุนอัตโนมัติ
         </label>
 
-        <button type="submit" id="harv-submit-btn" class="btn btn-primary" style="width:100%; height:54px; font-size:1.05rem;">
+        <button type="submit" id="harv-submit-btn" class="btn btn-primary" style="width:100%; min-height:54px; height:auto; font-size:1.05rem;">
           <i data-lucide="save"></i> บันทึกผลผลิตและส่งยอดรายรับเข้าสมุดบัญชี
         </button>
       </form>
@@ -1459,9 +1459,9 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div class="chart-card-header" style="margin-bottom:0;"><i data-lucide="book-open"></i> ประวัติการตัดทุเรียนและการขายแยกเกรด</div>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; max-width:320px;">
             <label style="font-size:0.84rem; font-weight:700; white-space:nowrap;">กรองตามแปลง:</label>
-            <select id="harv-filter-scope" class="form-control" style="height:40px; min-width:210px;" onchange="onHarvestFilterChange()"></select>
+            <select id="harv-filter-scope" class="form-control" style="height:40px; min-width:0; flex:1;" onchange="onHarvestFilterChange()"></select>
           </div>
         </div>
         <div class="table-container">
@@ -1496,7 +1496,7 @@
         <button type="button" class="btn btn-outline" onclick="switchView('ops')"><i data-lucide="arrow-left"></i> กลับหน้าปฏิบัติการ</button>
       </div>
 
-      <div class="charts-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+      <div class="charts-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px;">
         <div class="card">
           <div class="chart-card-header"><i data-lucide="clipboard-edit"></i> ป้อนผลการตรวจวัดดิน น้ำ และอากาศ</div>
           <div style="display:flex; flex-direction:column; gap:14px;">
@@ -1597,7 +1597,7 @@
         <div class="chart-card-header" style="color:var(--text-income);">
           <i data-lucide="user-check"></i> คำแนะนำการดูแลแปลงตามค่าที่ตรวจวัดได้
         </div>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:12px;" id="expert-advisory-board"></div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap:16px; margin-top:12px;" id="expert-advisory-board"></div>
       </div>
     </div>
 
@@ -1703,11 +1703,11 @@
                 บันทึกสูตรนี้ลงประวัติงานแปลงควบคู่กับสมุดบัญชีพร้อมกัน
               </label>
 
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-top:14px;">
-                <button type="button" id="btn-calc-save-ledger" class="btn btn-primary" style="height:52px; font-size:1rem; width:100%;" onclick="saveCalcExpenseToLedgerAndSheet()">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:10px; margin-top:14px;">
+                <button type="button" id="btn-calc-save-ledger" class="btn btn-primary" style="min-height:52px; height:auto; font-size:1rem; width:100%;" onclick="saveCalcExpenseToLedgerAndSheet()">
                   <i data-lucide="wallet"></i> บันทึกเข้าสมุดบัญชีและซิงค์สำรอง
                 </button>
-                <button type="button" class="btn btn-outline" style="height:52px; width:100%;" onclick="saveAgronomyRecommendation()">
+                <button type="button" class="btn btn-outline" style="min-height:52px; height:auto; width:100%;" onclick="saveAgronomyRecommendation()">
                   <i data-lucide="clipboard-check"></i> บันทึกเฉพาะสูตรลงงานแปลง
                 </button>
               </div>
@@ -1847,7 +1847,7 @@
           </div>
 
           <div style="margin-top:24px;">
-            <button type="submit" class="btn btn-primary" style="width:100%; height:52px; font-size:1.02rem;"><i data-lucide="save"></i> บันทึกกิจกรรมแปลง</button>
+            <button type="submit" class="btn btn-primary" style="width:100%; min-height:52px; height:auto; font-size:1.02rem;"><i data-lucide="save"></i> บันทึกกิจกรรมแปลง</button>
           </div>
         </form>
       </div>
@@ -1981,7 +1981,7 @@
           </div>
 
           <div style="margin-top:24px;">
-            <button type="submit" class="btn btn-primary" style="width:100%; height:52px; font-size:1.02rem;"><i data-lucide="save"></i> บันทึกผลการสำรวจต้น</button>
+            <button type="submit" class="btn btn-primary" style="width:100%; min-height:52px; height:auto; font-size:1.02rem;"><i data-lucide="save"></i> บันทึกผลการสำรวจต้น</button>
           </div>
         </form>
       </div>
@@ -2122,7 +2122,7 @@
             <input type="text" id="acc-desc" class="form-control" placeholder="เช่น ร้านเกษตรจันทบุรี, บิลเงินสด..." />
           </div>
 
-          <button type="submit" class="btn btn-primary" style="width:100%; height:52px; font-size:1.05rem; margin-top:8px;"><i data-lucide="save"></i> บันทึกรายการลงสมุดบัญชี</button>
+          <button type="submit" class="btn btn-primary" style="width:100%; min-height:52px; height:auto; font-size:1.05rem; margin-top:8px;"><i data-lucide="save"></i> บันทึกรายการลงสมุดบัญชี</button>
         </form>
 
         <!-- ตารางสมุดบัญชีอัจฉริยะ พร้อมแถวสรุปท้ายตาราง -->
@@ -2319,8 +2319,8 @@
       </div>
 
       <div class="modal-actions-row">
-        <button type="submit" id="orc-save-btn" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกข้อมูลสวน</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeOrchardModal()">ยกเลิก</button>
+        <button type="submit" id="orc-save-btn" class="btn btn-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกข้อมูลสวน</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeOrchardModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -2400,8 +2400,8 @@
       </div>
 
       <div class="modal-actions-row">
-        <button type="submit" id="plt-save-btn" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกแปลงย่อย</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closePlotModal()">ยกเลิก</button>
+        <button type="submit" id="plt-save-btn" class="btn btn-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกแปลงย่อย</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closePlotModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -2413,7 +2413,7 @@
       <div class="auth-title" style="text-align:left; margin-bottom:4px;"><i data-lucide="grid-3x3"></i> สร้างผังระยะปลูกอัตโนมัติภายในขอบเขตแปลง</div>
       <div style="font-size:0.86rem; color:var(--emerald-800); font-weight:700; margin-bottom:14px;">แปลงเป้าหมาย: <span id="grid-plot-name"></span></div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-3 form-group">
         <div>
           <label>ระยะห่างต้น (เมตร)</label>
           <input type="number" id="grid-sx" class="form-control" min="2" step="0.5" value="8" oninput="previewGridGenerator()" />
@@ -2428,7 +2428,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-3 form-group">
         <div>
           <label>เว้นระยะจากขอบแปลง (ม.)</label>
           <input type="number" id="grid-margin" class="form-control" min="0" step="0.5" value="2" oninput="previewGridGenerator()" />
@@ -2450,7 +2450,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>อายุต้นเริ่มต้น (ปี)</label>
           <input type="number" id="grid-age" class="form-control" min="0" step="0.5" value="5" />
@@ -2474,9 +2474,9 @@
 
       <div id="grid-preview-count" style="padding:12px 14px; background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; font-weight:800; color:var(--emerald-800); margin-bottom:16px;"></div>
 
-      <div style="display:flex; gap:10px;">
-        <button type="submit" id="grid-submit-btn" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="grid-3x3"></i> สร้างจุดพิกัดต้นไม้อัตโนมัติ</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeGridGeneratorModal()">ยกเลิก</button>
+      <div class="modal-actions-row">
+        <button type="submit" id="grid-submit-btn" class="btn btn-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="grid-3x3"></i> สร้างจุดพิกัดต้นไม้อัตโนมัติ</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeGridGeneratorModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -2499,7 +2499,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-3 form-group">
         <div>
           <label>สายพันธุ์</label>
           <select id="tree-edit-variety" class="form-control">
@@ -2521,7 +2521,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-3 form-group">
         <div>
           <label>โซนวาล์วน้ำ</label>
           <input type="text" id="tree-edit-valve" class="form-control" placeholder="เช่น วาล์ว 1" />
@@ -2548,7 +2548,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>ละติจูด</label>
           <input type="number" step="any" id="tree-edit-lat" class="form-control" />
@@ -2564,9 +2564,9 @@
         <input type="text" id="tree-edit-note" class="form-control" placeholder="เช่น ทรงพุ่มใหญ่ ดกพิเศษ, ทายาโคนต้นแล้ว..." />
       </div>
 
-      <div style="display:flex; gap:10px;">
-        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกข้อมูลต้นไม้</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeTreeEditModal()">ยกเลิก</button>
+      <div class="modal-actions-row">
+        <button type="submit" class="btn btn-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกข้อมูลต้นไม้</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeTreeEditModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -2825,7 +2825,7 @@
       <div class="auth-title" id="wf-modal-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="user-plus"></i> เพิ่มคนงานใหม่</div>
       <input type="hidden" id="wf-edit-id" />
 
-      <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>ชื่อ-นามสกุลคนงาน</label>
           <input type="text" id="wf-edit-name" class="form-control" placeholder="เช่น นายสมศักดิ์ รักสวน" required />
@@ -2845,7 +2845,7 @@
         </select>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label id="wf-rate-label">ค่าแรงมาตรฐาน (บาท/วัน)</label>
           <input type="number" step="any" min="0" id="wf-edit-rate" class="form-control" value="400" />
@@ -2856,7 +2856,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>หน้าที่หลักในสวน</label>
           <input type="text" id="wf-edit-role" class="form-control" placeholder="เช่น มือพ่นยา, ดูแลระบบน้ำ" />
@@ -2867,9 +2867,9 @@
         </div>
       </div>
 
-      <div style="display:flex; gap:10px;">
-        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกข้อมูลคนงาน</button>
-        <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeWorkerModal()">ยกเลิก</button>
+      <div class="modal-actions-row">
+        <button type="submit" class="btn btn-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกข้อมูลคนงาน</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeWorkerModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -3027,7 +3027,7 @@
         <input type="url" id="sheets-webhook-input" class="form-control" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:16px;">
+      <div class="modal-grid-2" style="margin-bottom:16px;">
         <button type="button" class="btn btn-primary" onclick="saveSheetsWebhook()"><i data-lucide="save"></i> บันทึกลิงก์เชื่อมต่อ</button>
         <button type="button" class="btn btn-outline" onclick="flushAllToGoogleSheet()"><i data-lucide="refresh-cw"></i> ซิงค์ข้อมูลทั้งหมดทันที</button>
       </div>

@@ -358,7 +358,10 @@ header {
   font-size: 0.88rem;
 }
 .table-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: var(--radius);
 }
 .orc-no-plot {
@@ -1213,7 +1216,8 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
     border-radius: 11px;
   }
   .erp-modal-card {
-    padding: 20px 14px;
+    padding: 20px 14px calc(24px + env(safe-area-inset-bottom, 0px)) 14px;
+    max-width: 100%;
   }
   .modal-grid-2,
   .modal-grid-3 {
