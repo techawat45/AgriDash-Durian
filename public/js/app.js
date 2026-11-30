@@ -521,6 +521,10 @@ function renderAllTables() {
   renderPlantSurveys();
   if (typeof renderAccEntries === 'function') renderAccEntries();
   if (typeof renderLegacyMapping === 'function') renderLegacyMapping();
+  if (typeof AGRI_DASHBOARD !== 'undefined' && typeof AGRI_DASHBOARD.refreshAll === 'function') {
+    AGRI_DASHBOARD.refreshAll();
+  }
+  if (typeof renderOrchardsView === 'function') renderOrchardsView();
 }
 
 function renderFieldLogs() {
@@ -528,7 +532,7 @@ function renderFieldLogs() {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (!fieldLogs.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--slate-500);padding:24px;font-weight:600;">ยังไม่มีประวัติการทำงานในแปลง — กดปุ่ม "เพิ่มบันทึกงานแปลง" เพื่อเพิ่มรายการ</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;font-weight:600;">ยังไม่มีประวัติการทำงานในแปลง — กดปุ่ม "เพิ่มบันทึกงานแปลง" เพื่อเพิ่มรายการ</td></tr>';
     return;
   }
   [...fieldLogs].sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(log => {
@@ -537,10 +541,10 @@ function renderFieldLogs() {
     const plotLabel = typeof AGRI_ORCHARDS !== 'undefined' ? (AGRI_ORCHARDS.entryLabel(log) || log.plot || '') : (log.plot || '');
     tr.innerHTML = `
       <td data-label="วันที่" style="font-weight:700;white-space:nowrap;">${escapeHtml(formatDateSlashThai(log.date))}</td>
-      <td data-label="สวน / แปลง" style="font-weight:800;color:var(--slate-900)">${escapeHtml(plotLabel)}</td>
+      <td data-label="สวน / แปลง" style="font-weight:800;color:var(--text-primary)">${escapeHtml(plotLabel)}</td>
       <td data-label="กิจกรรม"><span class="badge-op">${escapeHtml(log.activity || '')}</span></td>
-      <td data-label="รายละเอียด" style="font-size:0.88rem;color:var(--slate-700)">${escapeHtml(log.detail || '-')}</td>
-      <td data-label="ค่าใช้จ่าย" style="text-align:right;font-weight:800;color:var(--slate-900)">฿${cost.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+      <td data-label="รายละเอียด" style="font-size:0.88rem;color:var(--text-secondary)">${escapeHtml(log.detail || '-')}</td>
+      <td data-label="ค่าใช้จ่าย" style="text-align:right;font-weight:800;color:var(--text-primary)">฿${cost.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
       <td data-label="จัดการ" style="text-align:center"><button class="btn-icon danger" onclick="deleteFieldLog('${escapeHtml(log.id || '')}')" title="ลบรายการ">🗑️</button></td>
     `;
     tbody.appendChild(tr);
@@ -955,6 +959,29 @@ function quickOpenExpense() {
 function quickOpenIncome() {
   switchView('accounting');
   setAccType('income');
+}
+
+// ====== THEME SWITCHER (LIGHT / DARK) ======
+function applyThemeMode(theme) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('agri_theme', next); } catch (e) {}
+  const meta = document.getElementById('meta-theme-color');
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#0b120e' : '#059669');
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) {
+    btn.innerText = next === 'dark' ? '☀️' : '🌙';
+    btn.title = next === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืดถนอมสายตา';
+  }
+  const mobIcon = document.getElementById('mob-sheet-theme-icon');
+  const mobLbl = document.getElementById('mob-sheet-theme-label');
+  if (mobIcon) mobIcon.innerText = next === 'dark' ? '☀️' : '🌙';
+  if (mobLbl) mobLbl.innerText = next === 'dark' ? 'โหมดแสดงผล: มืด' : 'โหมดแสดงผล: สว่าง';
+}
+
+function toggleThemeMode() {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyThemeMode(cur === 'dark' ? 'light' : 'dark');
 }
 
 // ====== FORM HELPERS ======
@@ -1766,6 +1793,7 @@ window.addEventListener('agri-auth-expired', () => {
 
 // ====== INITIALIZATION ON LOAD ======
 document.addEventListener('DOMContentLoaded', async () => {
+  applyThemeMode(document.documentElement.getAttribute('data-theme') || 'light');
   setDefaultTodayDates();
   updateAccCategories();
   renderPurchaseItems();

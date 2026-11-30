@@ -384,14 +384,14 @@ const AGRI_LEDGER = (() => {
     const svgEl = $('fin-trend-svg');
     if (svgEl) {
       svgEl.innerHTML = `
-        <line x1="0" y1="40" x2="500" y2="40" stroke="#e2e8f0" stroke-width="1"/>
-        <line x1="0" y1="105" x2="500" y2="105" stroke="#e2e8f0" stroke-width="1"/>
-        <line x1="0" y1="170" x2="500" y2="170" stroke="#e2e8f0" stroke-width="1"/>
-        <polyline points="${incPts.join(' ')}" fill="none" stroke="#059669" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <polyline points="${expPts.join(' ')}" fill="none" stroke="#e11d48" stroke-width="3.5" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="0" y1="40" x2="500" y2="40" stroke="var(--chart-grid)" stroke-width="1"/>
+        <line x1="0" y1="105" x2="500" y2="105" stroke="var(--chart-grid)" stroke-width="1"/>
+        <line x1="0" y1="170" x2="500" y2="170" stroke="var(--chart-grid)" stroke-width="1"/>
+        <polyline points="${incPts.join(' ')}" fill="none" stroke="var(--emerald-500)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="${expPts.join(' ')}" fill="none" stroke="var(--rose-500)" stroke-width="3.5" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/>
         ${buckets.map((b, i) => `
-          <circle cx="${xs[i]}" cy="${toY(b.inc)}" r="6.5" fill="#059669" stroke="#ffffff" stroke-width="2" style="cursor:pointer" onclick="showChartTooltip('${O.esc(b.label)}', ${C.round2(b.inc)}, ${C.round2(b.exp)})"/>
-          <circle cx="${xs[i]}" cy="${toY(b.exp)}" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="2" style="cursor:pointer" onclick="showChartTooltip('${O.esc(b.label)}', ${C.round2(b.inc)}, ${C.round2(b.exp)})"/>
+          <circle cx="${xs[i]}" cy="${toY(b.inc)}" r="6.5" fill="var(--emerald-500)" stroke="var(--bg-surface)" stroke-width="2" style="cursor:pointer" onclick="showChartTooltip('${O.esc(b.label)}', ${C.round2(b.inc)}, ${C.round2(b.exp)})"/>
+          <circle cx="${xs[i]}" cy="${toY(b.exp)}" r="5.5" fill="var(--rose-500)" stroke="var(--bg-surface)" stroke-width="2" style="cursor:pointer" onclick="showChartTooltip('${O.esc(b.label)}', ${C.round2(b.inc)}, ${C.round2(b.exp)})"/>
         `).join('')}
       `;
     }

@@ -181,6 +181,153 @@ const AGRI_ORCHARDS = (() => {
 
   let map = null, marker = null, mapReady = false;
   let legacyRows = [];
+  let searchQuery = '';
+  let statusFilter = 'all';
+  let orchardFilter = 'all';
+  let varietyFilter = 'all';
+
+  function localTodayISO() {
+    if (typeof getTodayISO === 'function') return getTodayISO();
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  }
+
+  function daysBetweenISO(a, b) {
+    if (!a || !b) return 0;
+    const da = new Date(String(a).slice(0, 10) + 'T00:00:00');
+    const db = new Date(String(b).slice(0, 10) + 'T00:00:00');
+    return Math.round((db - da) / 86400000);
+  }
+
+  /** ประเมินสถานะการดูแลแปลง (อัตโนมัติจากข้อมูลจริง หรือตามที่ผู้ใช้ระบุเอง) */
+  function computePlotStatus(plot, orchard) {
+    if (!plot || plot.active === false || (orchard && orchard.active === false)) {
+      return { key: 'inactive', label: '⏸️ ปิดใช้งาน', reason: 'ปิดใช้งานชั่วคราว' };
+    }
+
+    const manual = plot.healthStatus;
+    if (manual === 'critical') return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: 'ปักธงดูแลเร่งด่วน' };
+    if (manual === 'attention') return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: 'ปักธงดูแลพิเศษ' };
+    if (manual === 'normal') return { key: 'normal', label: '🟢 ปกติ', reason: 'กำหนดสถานะปกติ' };
+
+    const st = (typeof AGRI_DATA !== 'undefined' && AGRI_DATA.state) ? AGRI_DATA.state : {};
+    const today = localTodayISO();
+    const fullName = O.plotLabel(plot);
+
+    // 1. ตรวจสอบระยะปลอดภัยก่อนเก็บเกี่ยว (PHI) ที่ยังไม่พ้นกำหนด
+    const sprays = (st.sprays || []).filter((s) => {
+      if (!s || !s.phiUntil || s.phiUntil < today) return false;
+      if (Array.isArray(s.plotIds) && s.plotIds.length) return s.plotIds.includes(plot.id);
+      return String(s.plotNames || '').includes(plot.name);
+    });
+    if (sprays.length) {
+      const latestPhi = [...sprays].sort((a, b) => String(b.phiUntil).localeCompare(String(a.phiUntil)))[0];
+      const left = Math.max(0, daysBetweenISO(today, latestPhi.phiUntil));
+      return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: `ติดระยะหยุดพ่นอีก ${left} วัน` };
+    }
+
+    // 2. ตรวจสอบสุขภาพต้นในทะเบียนรายต้น (GIS)
+    const problemTrees = (st.trees || []).filter((t) => t && !t.deletedAt && t.plotId === plot.id && t.health && t.health !== 'ปกติ');
+    if (problemTrees.length) {
+      const severe = problemTrees.some((t) => /เร่งด่วน|รุนแรง|ตาย|โรค/.test(String(t.health)));
+      if (severe) {
+        return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: `พบต้นโทรม/โรค ${problemTrees.length} ต้น` };
+      }
+      return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: `เฝ้าระวังสุขภาพ ${problemTrees.length} ต้น` };
+    }
+
+    // 3. ตรวจสอบผลสำรวจอาการต้นล่าสุด
+    const surveys = (typeof plantSurveys !== 'undefined' ? plantSurveys : (st.plantSurveys || []))
+      .filter((sv) => sv && (sv.plotId === plot.id || sv.plot === fullName))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    if (surveys.length) {
+      const v = Number(surveys[0].vigour || 0);
+      if (v > 0 && v <= 2) return { key: 'critical', label: '🔴 เฝ้าระวังด่วน', reason: `ผลสำรวจล่าสุดระดับ ${v}/5` };
+      if (v === 3) return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: 'ผลสำรวจล่าสุดปานกลาง (3/5)' };
+    }
+
+    // 4. ตรวจสอบรอบให้น้ำล่าสุดของแปลงนี้
+    const irrigations = (st.irrigations || [])
+      .filter((ir) => ir && (ir.plotId === plot.id || ir.plotName === fullName))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    if (irrigations.length) {
+      const gap = daysBetweenISO(irrigations[0].date, today);
+      if (gap >= 5) return { key: 'attention', label: '🟡 ต้องดูแลพิเศษ', reason: `เว้นให้น้ำมาแล้ว ${gap} วัน` };
+    }
+
+    // 5. ตรวจสอบความครบถ้วนของข้อมูลแปลง
+    if (!(+plot.areaRai > 0) || !plot.irrigationType || plot.irrigationType === 'ไม่มีระบบน้ำ') {
+      return {
+        key: 'attention',
+        label: '🟡 ต้องดูแลพิเศษ',
+        reason: !(+plot.areaRai > 0) ? 'ยังไม่ได้ระบุพื้นที่ (ไร่)' : 'ยังไม่มีระบบน้ำในแปลง'
+      };
+    }
+
+    return { key: 'normal', label: '🟢 ปกติ', reason: 'พร้อมผลิต · ดูแลตามรอบ' };
+  }
+
+  function refreshToolbarControls(orchards) {
+    const orcSel = $('orc-filter-orchard');
+    if (orcSel) {
+      const prev = orchardFilter || 'all';
+      orcSel.innerHTML = [`<option value="all">🌳 ทุกสวนทั้งหมด (${orchards.length})</option>`]
+        .concat(orchards.map((o) => `<option value="${O.esc(o.id)}">🏡 ${O.esc(o.name)}</option>`)).join('');
+      orcSel.value = Array.from(orcSel.options).some((op) => op.value === prev) ? prev : 'all';
+      orchardFilter = orcSel.value;
+    }
+
+    const varSel = $('orc-filter-variety');
+    if (varSel) {
+      const prevV = varietyFilter || 'all';
+      const setV = new Set();
+      O.allPlots(false).forEach((p) => { if (p.mainVariety) setV.add(p.mainVariety); });
+      varSel.innerHTML = [`<option value="all">👑 ทุกสายพันธุ์</option>`]
+        .concat([...setV].sort().map((v) => `<option value="${O.esc(v)}">${O.esc(v)}</option>`)).join('');
+      varSel.value = Array.from(varSel.options).some((op) => op.value === prevV) ? prevV : 'all';
+      varietyFilter = varSel.value;
+    }
+
+    // อัปเดตตัวเลขสรุปบนปุ่มกรองสถานะ
+    const counts = { all: 0, normal: 0, attention: 0, critical: 0, inactive: 0 };
+    orchards.forEach((o) => {
+      O.plotsOf(o.id).forEach((p) => {
+        if (orchardFilter !== 'all' && o.id !== orchardFilter) return;
+        const st = computePlotStatus(p, o);
+        counts.all++;
+        if (counts[st.key] != null) counts[st.key]++;
+      });
+    });
+    Object.keys(counts).forEach((k) => {
+      const el = $('orc-cnt-' + k);
+      if (el) el.innerText = counts[k].toLocaleString('th-TH');
+    });
+
+    document.querySelectorAll('#orc-status-chips .orc-filter-chip').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.status === statusFilter);
+    });
+  }
+
+  function onOrchardFilterChange() {
+    searchQuery = ($('orc-search-input')?.value || '').trim().toLowerCase();
+    orchardFilter = $('orc-filter-orchard')?.value || 'all';
+    varietyFilter = $('orc-filter-variety')?.value || 'all';
+    render();
+  }
+
+  function setOrchardStatusFilter(next) {
+    statusFilter = next || 'all';
+    render();
+  }
+
+  function resetOrchardFilters() {
+    searchQuery = '';
+    statusFilter = 'all';
+    orchardFilter = 'all';
+    varietyFilter = 'all';
+    if ($('orc-search-input')) $('orc-search-input').value = '';
+    render();
+  }
 
   // ====== หน้ารวมสวนและแปลง ======
   function render() {
@@ -197,6 +344,10 @@ const AGRI_ORCHARDS = (() => {
     setText('orc-sum-rai', totalRai.toLocaleString('th-TH', { maximumFractionDigits: 2 }));
     setText('orc-sum-trees', totalTrees.toLocaleString('th-TH'));
 
+    refreshToolbarControls(orchards);
+    const toolbar = $('orc-filter-toolbar');
+    if (toolbar) toolbar.classList.toggle('hidden', !orchards.length);
+
     if (!orchards.length) {
       host.innerHTML = `
         <div class="card orchard-empty">
@@ -209,16 +360,51 @@ const AGRI_ORCHARDS = (() => {
       return;
     }
 
-    host.innerHTML = orchards.map((o) => {
-      const plotList = O.plotsOf(o.id);
+    const q = searchQuery;
+    const cardsHtml = orchards.map((o) => {
+      if (orchardFilter !== 'all' && o.id !== orchardFilter) return '';
+      const allPlotList = O.plotsOf(o.id);
+      const orchardText = `${o.name} ${o.address || ''} ${o.note || ''}`.toLowerCase();
+      const orchardMatchedQuery = !q || orchardText.includes(q);
+
+      const evaluated = allPlotList.map((p) => ({ plot: p, status: computePlotStatus(p, o) }));
+      const critCount = evaluated.filter((x) => x.status.key === 'critical').length;
+      const attCount = evaluated.filter((x) => x.status.key === 'attention').length;
+      const normCount = evaluated.filter((x) => x.status.key === 'normal').length;
+
+      const visiblePlots = evaluated.filter(({ plot: p, status: st }) => {
+        if (statusFilter !== 'all' && st.key !== statusFilter) return false;
+        if (varietyFilter !== 'all' && (p.mainVariety || '') !== varietyFilter) return false;
+        if (q) {
+          const pText = `${p.name} ${p.mainVariety || ''} ${p.irrigationType || ''} ${st.reason} ${o.name}`.toLowerCase();
+          if (!pText.includes(q) && !orchardMatchedQuery) return false;
+        }
+        return true;
+      });
+
+      const hasActiveFilter = Boolean(q || statusFilter !== 'all' || varietyFilter !== 'all');
+      if (hasActiveFilter && !visiblePlots.length) {
+        if (!allPlotList.length && statusFilter === 'all' && varietyFilter === 'all' && orchardMatchedQuery) {
+          // สวนเปล่าที่ตรงคำค้นให้ยังแสดงได้
+        } else {
+          return '';
+        }
+      }
+
       const area = AGRI_CALC.formatArea({ rai: o.areaRai, ngan: o.areaNgan, wah: o.areaWah });
       const gps = (o.lat != null && o.lng != null) ? `📍 ${(+o.lat).toFixed(5)}, ${(+o.lng).toFixed(5)}` : '📍 ยังไม่ปักหมุด';
       const inactive = o.active === false;
-      const rows = plotList.length ? plotList.map((p) => {
+      const cardToneCls = inactive ? 'is-inactive' : (critCount > 0 ? 'has-critical' : (attCount > 0 ? 'has-attention' : ''));
+
+      const rows = visiblePlots.length ? visiblePlots.map(({ plot: p, status: st }) => {
         const trees = AGRI_CALC.estimateTrees(p.areaRai, p.spacingX, p.spacingY);
         const off = p.active === false;
         return `<tr class="${off ? 'row-inactive' : ''}">
-          <td data-label="แปลง"><strong>${O.esc(p.name)}</strong>${off ? ' <span class="badge-muted">ปิดใช้งาน</span>' : ''}</td>
+          <td data-label="แปลง"><strong>${O.esc(p.name)}</strong></td>
+          <td data-label="สถานะ">
+            <span class="orc-status-pill status-${st.key}">${O.esc(st.label)}</span>
+            <div class="orc-status-reason">${O.esc(st.reason)}</div>
+          </td>
           <td data-label="พื้นที่">${(+p.areaRai || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 })} ไร่</td>
           <td data-label="ระยะปลูก">${O.esc(p.spacingX)}×${O.esc(p.spacingY)} ม.</td>
           <td data-label="สายพันธุ์">${O.esc(p.mainVariety || '-')}</td>
@@ -230,17 +416,24 @@ const AGRI_ORCHARDS = (() => {
             <button type="button" class="btn-icon" title="${off ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}" onclick="togglePlotActive('${O.esc(p.id)}')">${off ? '▶️' : '⏸️'}</button>
             <button type="button" class="btn-icon danger" title="ลบแปลง" onclick="deletePlot('${O.esc(p.id)}')">🗑️</button>
           </td></tr>`;
-      }).join('') : `<tr><td colspan="8" class="orc-no-plot">ยังไม่มีแปลงในสวนนี้ — กด "เพิ่มแปลง" เพื่อเริ่มต้น</td></tr>`;
+      }).join('') : `<tr><td colspan="9" class="orc-no-plot">ยังไม่มีแปลงในสวนนี้ — กด "เพิ่มแปลง" เพื่อเริ่มต้น</td></tr>`;
+
+      const summaryChips = allPlotList.length ? `
+        ${normCount ? `<span class="orc-status-pill status-normal">🟢 ปกติ ${normCount}</span>` : ''}
+        ${attCount ? `<span class="orc-status-pill status-attention">🟡 ดูแลพิเศษ ${attCount}</span>` : ''}
+        ${critCount ? `<span class="orc-status-pill status-critical">🔴 ด่วน ${critCount}</span>` : ''}
+      ` : '';
+
       return `
-      <div class="card orchard-card ${inactive ? 'is-inactive' : ''}">
+      <div class="card orchard-card ${cardToneCls}">
         <div class="orchard-head">
           <div>
-            <h3>🌳 ${O.esc(o.name)} ${inactive ? '<span class="badge-muted">ปิดใช้งาน</span>' : ''}</h3>
+            <h3>🌳 ${O.esc(o.name)} ${inactive ? '<span class="badge-muted">ปิดใช้งาน</span>' : ''} ${summaryChips}</h3>
             <div class="orchard-meta">
               <span>${O.esc(gps)}</span>
               <span>📐 ${O.esc(area)}</span>
               ${o.address ? `<span>🏠 ${O.esc(o.address)}</span>` : ''}
-              <span>🧩 ${plotList.length} แปลง</span>
+              <span>🧩 ${allPlotList.length} แปลง</span>
             </div>
           </div>
           <div class="orchard-actions">
@@ -252,12 +445,20 @@ const AGRI_ORCHARDS = (() => {
         </div>
         <div class="table-wrap">
           <table class="table-responsive-card orc-table">
-            <thead><tr><th>แปลง</th><th>พื้นที่</th><th>ระยะปลูก</th><th>สายพันธุ์</th><th>อายุต้น</th><th>ระบบน้ำ</th><th>ประมาณต้น</th><th></th></tr></thead>
+            <thead><tr><th>แปลง</th><th>สถานะ</th><th>พื้นที่</th><th>ระยะปลูก</th><th>สายพันธุ์</th><th>อายุต้น</th><th>ระบบน้ำ</th><th>ประมาณต้น</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
       </div>`;
     }).join('');
+
+    host.innerHTML = cardsHtml || `
+      <div class="card orchard-empty">
+        <div class="orchard-empty-icon">🔍</div>
+        <h3>ไม่พบสวนหรือแปลงที่ตรงกับตัวกรอง</h3>
+        <p>ลองเปลี่ยนคำค้นหา สายพันธุ์ หรือสถานะที่เลือกดูอีกครั้ง</p>
+        <button type="button" class="btn btn-outline" onclick="resetOrchardFilters()">🔄 แสดงทั้งหมด</button>
+      </div>`;
     renderLegacyMapping();
   }
 
@@ -402,6 +603,7 @@ const AGRI_ORCHARDS = (() => {
     $('plt-sy').value = p ? (p.spacingY || 8) : 8;
     $('plt-age').value = p ? (p.treeAge || '') : '';
     $('plt-valves').value = p ? (p.valveCount || '') : '';
+    if ($('plt-health-status')) $('plt-health-status').value = (p && p.healthStatus) || 'auto';
     $('plt-note').value = p ? (p.note || '') : '';
     fillSelectWithCustom('plt-variety', 'plt-variety-other', VARIETIES, p ? p.mainVariety : VARIETIES[0]);
     fillSelectWithCustom('plt-irrigation', 'plt-irrigation-other', IRRIGATIONS, p ? p.irrigationType : IRRIGATIONS[0]);
@@ -441,6 +643,7 @@ const AGRI_ORCHARDS = (() => {
       treeAge: Math.max(0, numOr(val('plt-age'), 0)),
       valveCount: Math.max(0, Math.round(numOr(val('plt-valves'), 0))),
       irrigationType: pickValue('plt-irrigation', 'plt-irrigation-other'),
+      healthStatus: val('plt-health-status') || 'auto',
       active: existing ? existing.active !== false : true,
       note: val('plt-note').trim()
     };
@@ -527,11 +730,15 @@ const AGRI_ORCHARDS = (() => {
   }
 
   O.onChange(render);
+  if (typeof AGRI_DATA !== 'undefined') {
+    AGRI_DATA.onChange(render);
+  }
 
   Object.assign(window, {
     openOrchardModal, closeOrchardModal, saveOrchardForm, updateOrchardAreaPreview, onLatLngInput, useMyLocation,
     toggleOrchardActive, deleteOrchard, openPlotModal, closePlotModal, savePlotForm, updatePlotPreview,
     onPlotSelectChange, togglePlotActive, deletePlot, applyLegacyMapping, adoptLegacyGuestData,
+    onOrchardFilterChange, setOrchardStatusFilter, resetOrchardFilters, computePlotStatus,
     renderOrchardsView: render, renderLegacyMapping, collectLegacyLabels
   });
 })();

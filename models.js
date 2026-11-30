@@ -45,6 +45,7 @@ module.exports = function defineModels(mongoose) {
       irrigationType: { type: String, default: "" },
       boundary: { type: Schema.Types.Mixed, default: null },
       color: { type: String, default: "#10b981" },
+      healthStatus: { type: String, default: "auto" },
       active: { type: Boolean, default: true },
       note: { type: String, default: "" }
     },

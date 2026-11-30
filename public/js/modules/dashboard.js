@@ -14,9 +14,19 @@ const AGRI_DASHBOARD = (() => {
   let weatherCacheKey = '';
   let lastWeather = null;
   let lastStation = null;
+  let dashChartMode = 'trend';
+  let wxTab = 'hourly';
+  let histTab = 'field';
 
   function formatMoney(v) {
     return '฿' + C.num(v).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatShortMoney(v) {
+    const n = C.num(v);
+    if (Math.abs(n) >= 1000000) return '฿' + (n / 1000000).toFixed(1) + 'ล.';
+    if (Math.abs(n) >= 1000) return '฿' + (n / 1000).toFixed(0) + 'พ.';
+    return '฿' + Math.round(n);
   }
 
   function refreshScopeSelect() {
@@ -39,6 +49,7 @@ const AGRI_DASHBOARD = (() => {
     currentScope = sel ? sel.value : 'all';
     allocateCommon = Boolean($('dash-alloc-common')?.checked);
     renderKPIs();
+    renderDashboardChart();
     renderUrgentAlerts();
     loadWeatherForScope(false);
   }
@@ -87,7 +98,7 @@ const AGRI_DASHBOARD = (() => {
 
     const profitEl = $('exec-kpi-profit');
     if (profitEl) {
-      profitEl.style.color = kpi.netProfit >= 0 ? 'var(--emerald-700)' : 'var(--rose-700)';
+      profitEl.style.color = kpi.netProfit >= 0 ? 'var(--text-income)' : 'var(--text-expense)';
     }
 
     // แถบแนะนำสร้างสวนแรกหากยังไม่มีสวนในระบบ
@@ -184,8 +195,8 @@ const AGRI_DASHBOARD = (() => {
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="font-size:1.25rem;">✅</span>
             <div>
-              <div style="font-weight:800;color:var(--emerald-900);">สถานะการจัดการสวนปกติ ไม่มีรายการค้างเร่งด่วน</div>
-              <div style="font-size:0.82rem;color:var(--emerald-800);">สต็อกเพียงพอ และไม่มีแปลงที่ติดระยะห้ามเก็บเกี่ยวในขณะนี้</div>
+              <div style="font-weight:800;">สถานะการจัดการสวนปกติ ไม่มีรายการค้างเร่งด่วน</div>
+              <div style="font-size:0.82rem;opacity:0.9;">สต็อกเพียงพอ และไม่มีแปลงที่ติดระยะห้ามเก็บเกี่ยวในขณะนี้</div>
             </div>
           </div>
         </div>`;
@@ -201,9 +212,184 @@ const AGRI_DASHBOARD = (() => {
             <div class="urgent-alert-desc">${a.desc}</div>
           </div>
         </div>
-        <button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;background:#fff;" onclick="${a.action}">${a.btn}</button>
+        <button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;" onclick="${a.action}">${a.btn}</button>
       </div>
     `).join('');
+  }
+
+  // ====== 2.5 กราฟสรุปการเงินและสัดส่วนต้นทุนบนหน้า Dashboard ======
+  function getScopedLedgerEntries() {
+    const raw = (typeof accEntries !== 'undefined' ? accEntries : []).filter((e) => e && !e.deletedAt);
+    if (!currentScope || currentScope === 'all') return raw;
+    return raw.filter((e) => O.matchesFilter(e, currentScope, e.plot));
+  }
+
+  function renderDashboardChart() {
+    const canvas = $('dash-chart-canvas');
+    const legendHost = $('dash-chart-legend');
+    const subEl = $('dash-chart-subtitle');
+    if (!canvas) return;
+
+    const list = getScopedLedgerEntries();
+    const harvests = (AGRI_DATA.state.harvests || []).filter((h) => h && !h.deletedAt && (currentScope === 'all' || O.matchesFilter(h, currentScope, h.plotName)));
+    const totalHarvestKg = harvests.reduce((s, h) => s + C.num(h.totalKg), 0);
+
+    const monthNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const now = new Date();
+    const buckets = [];
+    for (let k = 5; k >= 0; k--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      buckets.push({ ym, label: monthNames[d.getMonth()], inc: 0, exp: 0 });
+    }
+    list.forEach((e) => {
+      const b = buckets.find((x) => x.ym === String(e.date || '').slice(0, 7));
+      if (b) {
+        if (e.type === 'income') b.inc += C.num(e.amount);
+        else b.exp += C.num(e.amount);
+      }
+    });
+
+    // จัดกลุ่มต้นทุนตามหมวด
+    const catMap = new Map();
+    let totalExp = 0;
+    list.filter((e) => e.type !== 'income').forEach((e) => {
+      const cat = String(e.category || 'ค่าใช้จ่ายอื่นๆ');
+      const amt = C.num(e.amount);
+      totalExp += amt;
+      catMap.set(cat, (catMap.get(cat) || 0) + amt);
+    });
+    const sortedCats = [...catMap.entries()].sort((a, b) => b[1] - a[1]);
+
+    const curBucket = buckets[buckets.length - 1];
+    const set = (id, text) => { const el = $(id); if (el) el.innerText = text; };
+    set('dash-stat-month', curBucket ? `${curBucket.label}: ${formatShortMoney(curBucket.inc - curBucket.exp)}` : '-');
+    set('dash-stat-topcat', sortedCats[0] ? `${sortedCats[0][0]} (${totalExp > 0 ? Math.round((sortedCats[0][1] / totalExp) * 100) : 0}%)` : 'ยังไม่มีรายจ่าย');
+    set('dash-stat-harvest', `${totalHarvestKg.toLocaleString('th-TH', { maximumFractionDigits: 1 })} กก.`);
+
+    if (dashChartMode === 'donut') {
+      if (subEl) subEl.innerText = 'สัดส่วนค่าใช้จ่ายแยกตามหมวดหมู่ตามขอบเขตที่เลือก';
+      if (!sortedCats.length || totalExp <= 0) {
+        canvas.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-weight:700;padding:32px 16px;">ยังไม่มีข้อมูลรายจ่ายในช่วงขอบเขตที่เลือก</div>`;
+        if (legendHost) legendHost.innerHTML = '';
+        return;
+      }
+      const palette = ['#059669', '#0ea5e9', '#f59e0b', '#e11d48', '#8b5cf6', '#14b8a6'];
+      const topCats = sortedCats.slice(0, 5);
+      const otherAmt = sortedCats.slice(5).reduce((s, [, v]) => s + v, 0);
+      if (otherAmt > 0) topCats.push(['อื่นๆ', otherAmt]);
+
+      let offset = 25;
+      const rings = topCats.map(([cat, amt], idx) => {
+        const pct = C.round2((amt / totalExp) * 100);
+        const col = palette[idx % palette.length];
+        const dash = `${pct} ${Math.max(0, 100 - pct)}`;
+        const seg = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${col}" stroke-width="5.2" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" class="pie-segment"/>`;
+        offset = (offset - pct + 100) % 100;
+        return seg;
+      }).join('');
+
+      canvas.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;width:100%;">
+          <div style="position:relative;width:170px;height:170px;display:flex;align-items:center;justify-content:center;">
+            <svg width="170" height="170" viewBox="0 0 42 42" aria-label="กราฟสัดส่วนต้นทุน">
+              <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--chart-grid)" stroke-width="5.2"/>
+              ${rings}
+            </svg>
+            <div style="position:absolute;text-align:center;pointer-events:none;">
+              <div style="font-size:0.72rem;color:var(--text-muted);font-weight:700;">รวมต้นทุน</div>
+              <div style="font-size:0.98rem;color:var(--text-primary);font-weight:800;">${formatShortMoney(totalExp)}</div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
+            ${topCats.map(([cat, amt], idx) => {
+              const pct = Math.round((amt / totalExp) * 100);
+              const col = palette[idx % palette.length];
+              return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;padding:6px 10px;background:var(--bg-subtle);border-radius:9px;">
+                <span style="display:flex;align-items:center;gap:7px;font-weight:700;color:var(--text-primary);"><i style="width:10px;height:10px;border-radius:50%;background:${col};display:inline-block;"></i>${O.esc(cat)}</span>
+                <strong style="color:var(--text-secondary);font-variant-numeric:tabular-nums;">${formatShortMoney(amt)} (${pct}%)</strong>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      if (legendHost) legendHost.innerHTML = '';
+      return;
+    }
+
+    // โหมด 'trend': กราฟแท่งเปรียบเทียบรายรับ-รายจ่าย 6 เดือนล่าสุด
+    if (subEl) subEl.innerText = 'เปรียบเทียบรายรับ–รายจ่าย 6 เดือนล่าสุดตามขอบเขตที่เลือก';
+    const maxVal = Math.max(1000, ...buckets.map((b) => Math.max(b.inc, b.exp)));
+    const chartH = 148;
+    const baseY = 172;
+    const slotW = 76;
+    const startX = 28;
+
+    const gridLines = [0.25, 0.5, 0.75, 1].map((ratio) => {
+      const y = Math.round(baseY - chartH * ratio);
+      const valText = formatShortMoney(maxVal * ratio);
+      return `
+        <line x1="20" y1="${y}" x2="492" y2="${y}" stroke="var(--chart-grid)" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="16" y="${y + 3}" text-anchor="start" fill="var(--text-muted)" font-size="10" font-weight="600">${O.esc(valText)}</text>
+      `;
+    }).join('');
+
+    const bars = buckets.map((b, i) => {
+      const gx = startX + i * slotW + 24;
+      const incH = b.inc > 0 ? Math.max(4, Math.round((b.inc / maxVal) * chartH)) : 2;
+      const expH = b.exp > 0 ? Math.max(4, Math.round((b.exp / maxVal) * chartH)) : 2;
+      return `
+        <g>
+          <rect x="${gx}" y="${baseY - incH}" width="18" height="${incH}" rx="5" fill="#10b981" opacity="${b.inc > 0 ? '0.92' : '0.22'}">
+            <title>${O.esc(b.label)} รายรับ: ${O.esc(formatMoney(b.inc))}</title>
+          </rect>
+          <rect x="${gx + 22}" y="${baseY - expH}" width="18" height="${expH}" rx="5" fill="#f43f5e" opacity="${b.exp > 0 ? '0.88' : '0.22'}">
+            <title>${O.esc(b.label)} รายจ่าย: ${O.esc(formatMoney(b.exp))}</title>
+          </rect>
+          <text x="${gx + 20}" y="192" text-anchor="middle" fill="var(--text-muted)" font-size="11.5" font-weight="700">${O.esc(b.label)}</text>
+        </g>
+      `;
+    }).join('');
+
+    canvas.innerHTML = `
+      <svg width="100%" height="204" viewBox="0 0 500 202" preserveAspectRatio="xMidYMid meet" aria-label="กราฟรายรับรายจ่าย 6 เดือน">
+        <line x1="20" y1="${baseY}" x2="492" y2="${baseY}" stroke="var(--border-strong)" stroke-width="1.2"/>
+        ${gridLines}
+        ${bars}
+      </svg>
+    `;
+    if (legendHost) {
+      legendHost.innerHTML = `
+        <span class="chart-pill" style="cursor:default;"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#10b981;"></i> รายรับ</span>
+        <span class="chart-pill" style="cursor:default;"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#f43f5e;"></i> รายจ่าย</span>
+        <button type="button" class="chart-pill" style="margin-left:auto;" onclick="switchView('finance')">ดูงบการเงินละเอียด →</button>
+      `;
+    }
+  }
+
+  function switchDashChartMode(mode) {
+    dashChartMode = mode === 'donut' ? 'donut' : 'trend';
+    $('btn-dash-chart-trend')?.classList.toggle('active', dashChartMode === 'trend');
+    $('btn-dash-chart-donut')?.classList.toggle('active', dashChartMode === 'donut');
+    renderDashboardChart();
+  }
+
+  function switchWeatherTab(tab) {
+    wxTab = ['hourly', 'daily', 'station'].includes(tab) ? tab : 'hourly';
+    ['hourly', 'daily', 'station'].forEach((t) => {
+      $('btn-wx-tab-' + t)?.classList.toggle('active', t === wxTab);
+      $('wx-pane-' + t)?.classList.toggle('hidden', t !== wxTab);
+    });
+  }
+
+  function switchDashHistoryTab(tab) {
+    histTab = tab === 'plant' ? 'plant' : 'field';
+    $('btn-dash-hist-field')?.classList.toggle('active', histTab === 'field');
+    $('btn-dash-hist-plant')?.classList.toggle('active', histTab === 'plant');
+    $('dash-hist-pane-field')?.classList.toggle('hidden', histTab !== 'field');
+    $('dash-hist-pane-plant')?.classList.toggle('hidden', histTab !== 'plant');
+    $('dash-hist-add-field')?.classList.toggle('hidden', histTab !== 'field');
+    $('dash-hist-add-plant')?.classList.toggle('hidden', histTab !== 'plant');
   }
 
   // ====== 3. พยากรณ์อากาศเชิงเกษตร (Open-Meteo) + วิเคราะห์เวลาพ่นสาร + สถานีวัดอากาศส่วนตัว ======
@@ -337,7 +523,7 @@ const AGRI_DASHBOARD = (() => {
             <div style="font-size:0.86rem;opacity:0.92;margin-top:2px;">${advice.reasons.map(O.esc).join(' · ')} (โอกาสฝน 3 ชม. ข้างหน้า ${Math.round(next3hRainProb)}%)</div>
           </div>
         </div>
-        <button type="button" class="btn btn-outline" style="background:#fff;height:40px;" onclick="openOpsTab('spray')">💦 ไปหน้าคำนวณถังพ่น</button>
+        <button type="button" class="btn btn-outline" style="height:40px;" onclick="openOpsTab('spray')">💦 ไปหน้าคำนวณถังพ่น</button>
       `;
     }
 
@@ -414,7 +600,7 @@ const AGRI_DASHBOARD = (() => {
     if (!box) return;
     const orchard = orchardId ? O.getOrchard(orchardId) : (O.activeOrchards()[0] || null);
     if (!orchard) {
-      box.innerHTML = `<div style="font-size:0.86rem;color:var(--slate-600);">สร้างสวนในเมนู <strong>สวนและแปลง</strong> เพื่อรับลิงก์เชื่อมต่อสถานีวัดอากาศส่วนตัวในสวน</div>`;
+      box.innerHTML = `<div style="font-size:0.86rem;color:var(--text-muted);">สร้างสวนในเมนู <strong>สวนและแปลง</strong> เพื่อรับลิงก์เชื่อมต่อสถานีวัดอากาศส่วนตัวในสวน</div>`;
       return;
     }
     const base = AGRI_STORAGE.getApiBaseUrl() || window.location.origin;
@@ -422,16 +608,16 @@ const AGRI_DASHBOARD = (() => {
       ? `${base}/api/weather/webhook/${orchard.id}?token=${orchard.weatherToken}`
       : '';
     const latestHtml = lastStation
-      ? `<div style="font-size:0.84rem;color:var(--emerald-800);font-weight:700;margin-top:4px;">
+      ? `<div style="font-size:0.84rem;color:var(--text-income);font-weight:700;margin-top:4px;">
            📡 ค่าล่าสุดจากสถานี (${new Date(lastStation.recordedAt).toLocaleString('th-TH')}):
            อุณหภูมิ ${lastStation.tempC ?? '-'}°C · ความชื้น ${lastStation.humidity ?? '-'}% · ลม ${lastStation.windKmh ?? '-'} กม./ชม. · ฝน ${lastStation.rainMm ?? 0} มม.
          </div>`
-      : `<div style="font-size:0.82rem;color:var(--slate-500);margin-top:2px;">ยังไม่มีข้อมูลส่งเข้ามาจากสถานีวัดอากาศในสวน "${O.esc(orchard.name)}"</div>`;
+      : `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">ยังไม่มีข้อมูลส่งเข้ามาจากสถานีวัดอากาศในสวน "${O.esc(orchard.name)}"</div>`;
 
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:800;font-size:0.92rem;color:var(--slate-900);">📡 เชื่อมต่อสถานีวัดอากาศส่วนตัวในสวน (${O.esc(orchard.name)})</div>
+          <div style="font-weight:800;font-size:0.92rem;color:var(--text-primary);">📡 เชื่อมต่อสถานีวัดอากาศส่วนตัวในสวน (${O.esc(orchard.name)})</div>
           ${latestHtml}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -441,7 +627,7 @@ const AGRI_DASHBOARD = (() => {
           ${tokenPart ? `<button type="button" class="btn btn-outline" style="height:38px;font-size:0.84rem;" onclick="sendTestWeatherWebhook('${O.esc(orchard.id)}','${O.esc(orchard.weatherToken)}')">🧪 ทดสอบส่งค่า</button>` : ''}
         </div>
       </div>
-      ${tokenPart ? `<div style="margin-top:8px;padding:8px 10px;background:var(--slate-50);border:1px dashed var(--slate-300);border-radius:10px;font-size:0.78rem;word-break:break-all;color:var(--slate-700);">ลิงก์รับข้อมูลอัตโนมัติ: <strong>${O.esc(tokenPart)}</strong></div>` : ''}
+      ${tokenPart ? `<div style="margin-top:8px;padding:8px 10px;background:var(--bg-subtle);border:1px dashed var(--border-strong);border-radius:10px;font-size:0.78rem;word-break:break-all;color:var(--text-secondary);">ลิงก์รับข้อมูลอัตโนมัติ: <strong>${O.esc(tokenPart)}</strong></div>` : ''}
     `;
   }
 
@@ -482,6 +668,7 @@ const AGRI_DASHBOARD = (() => {
   function refreshAll() {
     refreshScopeSelect();
     renderKPIs();
+    renderDashboardChart();
     renderUrgentAlerts();
   }
 
@@ -493,8 +680,11 @@ const AGRI_DASHBOARD = (() => {
     refreshDashboardWeather: () => loadWeatherForScope(true),
     generateOrchardWeatherWebhook,
     sendTestWeatherWebhook,
+    switchDashChartMode,
+    switchWeatherTab,
+    switchDashHistoryTab,
     refreshExecutiveDashboard: () => { refreshAll(); loadWeatherForScope(false); }
   });
 
-  return { refreshAll, renderKPIs, renderUrgentAlerts, loadWeatherForScope };
+  return { refreshAll, renderKPIs, renderDashboardChart, renderUrgentAlerts, loadWeatherForScope };
 })();

@@ -3,24 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#059669">
+  <meta name="theme-color" id="meta-theme-color" content="#059669">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>AgriDash Durian Pro - ระบบบริหารจัดการสวนทุเรียนครบวงจร</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.2">
-  <link rel="stylesheet" href="css/modules.css?v=4.2">
+  <link rel="stylesheet" href="css/style.css?v=4.4">
+  <link rel="stylesheet" href="css/modules.css?v=4.4">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('agri_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b120e' : '#059669');
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
   <!-- สถานะโหลดข้อมูลจากฐานข้อมูล MongoDB Atlas -->
   <div id="page-loading">
     <div class="spinner"></div>
-    <div style="font-size:1rem;color:var(--slate-800);font-weight:700;" id="loading-text">กำลังเชื่อมต่อฐานข้อมูลคลาวด์...</div>
-    <div style="font-size:0.82rem;color:var(--slate-500);font-weight:500;">ระบบบริหารจัดการสวนทุเรียน AgriDash Durian Pro</div>
+    <div style="font-size:1rem;color:var(--text-primary);font-weight:700;" id="loading-text">กำลังเชื่อมต่อฐานข้อมูลคลาวด์...</div>
+    <div style="font-size:0.82rem;color:var(--text-muted);font-weight:500;">ระบบบริหารจัดการสวนทุเรียน AgriDash Durian Pro</div>
   </div>
   <script>
     setTimeout(function() {
@@ -80,8 +92,8 @@
       <div class="auth-subtitle" id="auth-modal-sub">เข้าสู่ระบบเพื่อซิงค์ข้อมูลสวน แผนที่ และสมุดบัญชีกับฐานข้อมูลคลาวด์</div>
 
       <!-- บัญชีที่เคยเข้าใช้งานล่าสุด -->
-      <div id="saved-accounts-section" style="display:none; margin-bottom:16px; padding:12px; background:var(--slate-50); border:1.5px dashed var(--slate-300); border-radius:14px; text-align:left;">
-        <div style="font-size:0.8rem; font-weight:800; color:var(--slate-700); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+      <div id="saved-accounts-section" style="display:none; margin-bottom:16px; padding:12px; background:var(--bg-subtle); border:1.5px dashed var(--border-strong); border-radius:14px; text-align:left;">
+        <div style="font-size:0.8rem; font-weight:800; color:var(--text-secondary); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
           🔄 <span>คลิกเพื่อสลับไปยังบัญชีที่เคยใช้งาน:</span>
         </div>
         <div id="saved-accounts-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
@@ -158,6 +170,7 @@
     </div>
 
     <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+      <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleThemeMode()" aria-label="สลับโหมดสีสว่างหรือมืด" title="สลับโหมดสีสว่าง/มืด">🌙</button>
       <button id="header-guest-login-btn" class="btn-header-login" onclick="openLoginModal()" title="ลงชื่อเข้าใช้งานบัญชีจริง">
         🔑 เข้าสู่ระบบ
       </button>
@@ -212,7 +225,7 @@
       <div class="page-header" style="margin-bottom:16px;">
         <div class="page-title">
           <h1>🌳 ภาพรวมผู้บริหารและพยากรณ์อากาศเชิงเกษตร</h1>
-          <p>วิเคราะห์รายได้ ต้นทุนต่อต้น ต้นทุนต่อไร่ ราคาจุดคุ้มทุน แนะนำช่วงเวลาพ่นสาร และแจ้งเตือนงานด่วนในสวน</p>
+          <p>สรุปการเงิน ต้นทุนต่อต้นและต่อไร่ กราฟแนวโน้ม 6 เดือน คำแนะนำพ่นสาร และงานเร่งด่วนในสวน</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-outline btn-desktop" onclick="switchView('orchards')">🏡 จัดการสวนและแปลง</button>
@@ -221,11 +234,11 @@
       </div>
 
       <!-- แถบต้อนรับสำหรับผู้ใช้ที่ยังไม่ได้สร้างสวน -->
-      <div id="dash-onboard-banner" class="card hidden" style="margin-bottom:18px; background:linear-gradient(135deg, var(--emerald-50) 0%, #ffffff 100%); border-color:var(--emerald-500);">
+      <div id="dash-onboard-banner" class="card dash-hero-banner hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
-            <h3 style="font-size:1.08rem; font-weight:800; color:var(--emerald-800);">🏡 เริ่มต้นตั้งชื่อสวนและกำหนดแปลงปลูกของคุณเอง</h3>
-            <p style="font-size:0.88rem; color:var(--slate-700); margin-top:2px;">สร้างสวนไม่จำกัด ปักหมุดพิกัดดาวเทียม และตั้งชื่อแปลงย่อยเพื่อให้ทุกโมดูลคำนวณต้นทุนต่อไร่และต่อต้นให้อัตโนมัติ</p>
+            <h3 style="font-size:1.08rem; font-weight:800; color:var(--badge-emerald-fg);">🏡 เริ่มต้นตั้งชื่อสวนและกำหนดแปลงปลูกของคุณเอง</h3>
+            <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:2px;">สร้างสวนไม่จำกัด ปักหมุดพิกัดดาวเทียม และตั้งชื่อแปลงย่อยเพื่อให้ทุกโมดูลคำนวณต้นทุนต่อไร่และต่อต้นให้อัตโนมัติ</p>
           </div>
           <button type="button" class="btn btn-primary" onclick="switchView('orchards'); openOrchardModal();">➕ สร้างสวนแรกทันที</button>
         </div>
@@ -234,9 +247,9 @@
       <!-- ตัวกรองขอบเขตการดูข้อมูลผู้บริหาร -->
       <div class="exec-scope-bar">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1;">
-          <label for="dash-scope-filter" style="font-weight:800; font-size:0.92rem; color:var(--slate-800); white-space:nowrap;">🔍 ขอบเขตข้อมูล:</label>
+          <label for="dash-scope-filter" style="font-weight:800; font-size:0.92rem; color:var(--text-primary); white-space:nowrap;">🔍 ขอบเขตข้อมูล:</label>
           <select id="dash-scope-filter" class="form-control" style="max-width:340px; height:44px;" onchange="onDashScopeChange()"></select>
-          <label id="dash-alloc-wrap" class="hidden" style="display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; font-weight:700; color:var(--slate-700); cursor:pointer;">
+          <label id="dash-alloc-wrap" class="hidden" style="display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; font-weight:700; color:var(--text-secondary); cursor:pointer;">
             <input type="checkbox" id="dash-alloc-common" style="width:18px; height:18px; accent-color:var(--emerald-600);" onchange="onDashScopeChange()" />
             ปันส่วนค่าใช้จ่ายกองกลางตามสัดส่วนพื้นที่ไร่
           </label>
@@ -250,118 +263,160 @@
       <!-- แถบแจ้งเตือนงานด่วน (สต็อกใกล้หมด / ระยะปลอดภัย PHI / รอบน้ำและยา) -->
       <div id="dash-urgent-alerts" class="urgent-alerts-stack"></div>
 
-      <!-- การ์ดสรุปสถานะธุรกิจ 6 ใบ (KPIs) -->
+      <!-- ชั้นที่ 1: สรุปผลการดำเนินงานการเงิน -->
+      <div class="kpi-tier-label">💼 สรุปสถานะการเงินตามขอบเขตที่เลือก</div>
       <div class="kpi-grid-6">
-        <div class="card" style="border-left: 5px solid var(--emerald-500);">
+        <div class="card kpi-card-emerald">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">รายรับรวม</div>
-              <div class="kpi-value" style="color:var(--emerald-700)" id="exec-kpi-income">฿0.00</div>
+              <div class="kpi-value" style="color:var(--text-income)" id="exec-kpi-income">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--emerald-100); color:var(--emerald-700);">💵</div>
+            <div class="kpi-icon" style="background:var(--badge-emerald-bg); color:var(--badge-emerald-fg);">💵</div>
           </div>
           <div class="kpi-trend trend-up" id="exec-kpi-income-sub">รายรับสะสมตามขอบเขตที่เลือก</div>
         </div>
 
-        <div class="card" style="border-left: 5px solid var(--rose-500);">
+        <div class="card kpi-card-rose">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">รายจ่ายรวม</div>
-              <div class="kpi-value" style="color:var(--rose-700)" id="exec-kpi-expense">฿0.00</div>
+              <div class="kpi-value" style="color:var(--text-expense)" id="exec-kpi-expense">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--rose-100); color:var(--rose-700);">🧾</div>
+            <div class="kpi-icon" style="background:var(--badge-rose-bg); color:var(--badge-rose-fg);">🧾</div>
           </div>
           <div class="kpi-trend trend-down" id="exec-kpi-expense-sub">ต้นทุนสะสมรวมทุกหมวด</div>
         </div>
 
-        <div class="card" style="border-left: 5px solid var(--blue-600);">
+        <div class="card kpi-card-blue">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">กำไรสุทธิ</div>
-              <div class="kpi-value" style="color:var(--emerald-700)" id="exec-kpi-profit">฿0.00</div>
+              <div class="kpi-value" style="color:var(--text-income)" id="exec-kpi-profit">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--blue-100); color:var(--blue-700);">📈</div>
+            <div class="kpi-icon" style="background:var(--badge-blue-bg); color:var(--badge-blue-fg);">📈</div>
           </div>
-          <div class="kpi-trend" style="color:var(--blue-800);" id="exec-kpi-profit-sub">อัตรากำไรสุทธิ 0.0%</div>
+          <div class="kpi-trend" style="color:var(--text-info);" id="exec-kpi-profit-sub">อัตรากำไรสุทธิ 0.0%</div>
         </div>
+      </div>
 
-        <div class="card" style="border-left: 5px solid var(--amber-500);">
+      <!-- ชั้นที่ 2: ตัวชี้วัดต้นทุนต่อหน่วยและจุดคุ้มทุน -->
+      <div class="kpi-tier-label">📐 ประสิทธิภาพต้นทุนต่อหน่วยการผลิต</div>
+      <div class="kpi-grid-6" style="margin-bottom:22px;">
+        <div class="card">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">ต้นทุนเฉลี่ยต่อต้น</div>
               <div class="kpi-value" id="exec-kpi-cost-tree">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--amber-100); color:var(--amber-800);">🌳</div>
+            <div class="kpi-icon" style="background:var(--badge-amber-bg); color:var(--badge-amber-fg);">🌳</div>
           </div>
-          <div class="kpi-trend" style="color:var(--slate-600);" id="exec-kpi-tree-sub">เพิ่มสวนและแปลงเพื่อคำนวณ</div>
+          <div class="kpi-trend" style="color:var(--text-muted);" id="exec-kpi-tree-sub">เพิ่มสวนและแปลงเพื่อคำนวณ</div>
         </div>
 
-        <div class="card" style="border-left: 5px solid var(--purple-500);">
+        <div class="card">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">ต้นทุนเฉลี่ยต่อไร่</div>
               <div class="kpi-value" id="exec-kpi-cost-rai">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--purple-100); color:var(--purple-600);">📐</div>
+            <div class="kpi-icon" style="background:var(--badge-purple-bg); color:var(--badge-purple-fg);">📐</div>
           </div>
-          <div class="kpi-trend" style="color:var(--slate-600);" id="exec-kpi-rai-sub">ระบุพื้นที่แปลงเพื่อคำนวณ</div>
+          <div class="kpi-trend" style="color:var(--text-muted);" id="exec-kpi-rai-sub">ระบุพื้นที่แปลงเพื่อคำนวณ</div>
         </div>
 
-        <div class="card" style="border-left: 5px solid var(--emerald-700);">
+        <div class="card">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">ราคาจุดคุ้มทุนต่อกิโลกรัม</div>
-              <div class="kpi-value" style="color:var(--emerald-800)" id="exec-kpi-breakeven">รอผลผลิต</div>
+              <div class="kpi-value" style="color:var(--text-income)" id="exec-kpi-breakeven">รอผลผลิต</div>
             </div>
-            <div class="kpi-icon" style="background:var(--emerald-50); color:var(--emerald-800);">⚖️</div>
+            <div class="kpi-icon" style="background:var(--badge-emerald-bg); color:var(--badge-emerald-fg);">⚖️</div>
           </div>
           <div class="kpi-trend trend-up" id="exec-kpi-breakeven-sub">คำนวณเมื่อมีการบันทึกตัดทุเรียน</div>
         </div>
       </div>
 
-      <!-- พยากรณ์อากาศเชิงเกษตรและตัวช่วยวิเคราะห์ช่วงเวลาพ่นสาร -->
-      <div class="card" style="margin-bottom:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <div>
-            <h3 style="font-size:1.18rem; font-weight:800; color:var(--slate-900);">🌦️ พยากรณ์อากาศรายชั่วโมง 7 วัน และวิเคราะห์ช่วงเวลาพ่นสาร</h3>
-            <div id="wx-location-label" style="font-size:0.84rem; color:var(--slate-600); font-weight:600; margin-top:2px;">กำลังโหลดพิกัดสวน...</div>
+      <!-- คู่การ์ดภาพรวม: ซ้าย กราฟการเงิน & ต้นทุน | ขวา พยากรณ์อากาศ & ช่วงเวลาพ่นสาร -->
+      <div class="dash-overview-grid">
+        <!-- การ์ดกราฟการเงินบน Dashboard -->
+        <div class="card" id="dash-chart-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="font-size:1.12rem; font-weight:800; color:var(--text-primary);">📊 กราฟวิเคราะห์การเงินและต้นทุน</h3>
+              <div id="dash-chart-subtitle" style="font-size:0.82rem; color:var(--text-muted); font-weight:600; margin-top:2px;">เปรียบเทียบรายรับ–รายจ่าย 6 เดือนล่าสุดตามขอบเขตที่เลือก</div>
+            </div>
+            <div class="dash-card-tabs" role="tablist" aria-label="สลับมุมมองกราฟ">
+              <button type="button" class="dash-card-tab active" id="btn-dash-chart-trend" onclick="switchDashChartMode('trend')">📈 แนวโน้ม 6 เดือน</button>
+              <button type="button" class="dash-card-tab" id="btn-dash-chart-donut" onclick="switchDashChartMode('donut')">🍩 สัดส่วนต้นทุน</button>
+            </div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="wx-cur-cond" class="badge-stage">🌤️ กำลังดึงข้อมูลอากาศ</span>
-            <button type="button" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:0.84rem;" onclick="refreshDashboardWeather()">🔄 อัปเดตอากาศ</button>
+
+          <div id="dash-chart-canvas" class="dash-chart-canvas"></div>
+
+          <div id="dash-chart-legend" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"></div>
+
+          <div id="dash-chart-summary" class="dash-chart-summary-strip">
+            <div class="dash-mini-stat"><span>เดือนล่าสุด</span><strong id="dash-stat-month">-</strong></div>
+            <div class="dash-mini-stat"><span>รายจ่ายหลักอันดับ 1</span><strong id="dash-stat-topcat">-</strong></div>
+            <div class="dash-mini-stat"><span>ผลผลิตรวม</span><strong id="dash-stat-harvest">0 กก.</strong></div>
           </div>
         </div>
 
-        <div id="wx-advisor-banner" class="spray-advisor-banner level-optimal">
-          <div>กำลังคำนวณความเหมาะสมในการพ่นสารตามแรงลม ความชื้น และค่าแรงดันไอน้ำ...</div>
+        <!-- การ์ดพยากรณ์อากาศและตัวช่วยวิเคราะห์ช่วงเวลาพ่นสาร -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="font-size:1.12rem; font-weight:800; color:var(--text-primary);">🌦️ สภาพอากาศและจังหวะพ่นสาร</h3>
+              <div id="wx-location-label" style="font-size:0.82rem; color:var(--text-muted); font-weight:600; margin-top:2px;">กำลังโหลดพิกัดสวน...</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="wx-cur-cond" class="badge-stage">🌤️ กำลังดึงข้อมูล</span>
+              <button type="button" class="btn btn-outline" style="height:36px; padding:0 10px; font-size:0.8rem;" onclick="refreshDashboardWeather()">🔄</button>
+            </div>
+          </div>
+
+          <div id="wx-advisor-banner" class="spray-advisor-banner level-optimal">
+            <div>กำลังคำนวณความเหมาะสมในการพ่นสารตามแรงลม ความชื้น และค่าแรงดันไอน้ำ...</div>
+          </div>
+
+          <div class="wx-metrics-grid">
+            <div class="wx-metric-tile"><span>🌡️ อุณหภูมิ</span><strong id="wx-cur-temp">-</strong></div>
+            <div class="wx-metric-tile"><span>💧 ความชื้น</span><strong id="wx-cur-rh">-</strong></div>
+            <div class="wx-metric-tile"><span>💨 แรงลม</span><strong id="wx-cur-wind">-</strong></div>
+            <div class="wx-metric-tile"><span>🌧️ น้ำฝน</span><strong id="wx-cur-rain">-</strong></div>
+            <div class="wx-metric-tile"><span>☀️ ยูวี</span><strong id="wx-cur-uv">-</strong></div>
+            <div class="wx-metric-tile"><span>🍃 ค่าปากใบ</span><strong id="wx-cur-vpd">-</strong></div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="dash-card-tabs" role="tablist" aria-label="สลับมุมมองพยากรณ์อากาศ">
+              <button type="button" class="dash-card-tab active" id="btn-wx-tab-hourly" onclick="switchWeatherTab('hourly')">⏱️ 12 ชม. ข้างหน้า</button>
+              <button type="button" class="dash-card-tab" id="btn-wx-tab-daily" onclick="switchWeatherTab('daily')">📅 ล่วงหน้า 7 วัน</button>
+              <button type="button" class="dash-card-tab" id="btn-wx-tab-station" onclick="switchWeatherTab('station')">📡 สถานีในสวน</button>
+            </div>
+          </div>
+
+          <div id="wx-pane-hourly">
+            <div id="wx-hourly-strip" class="wx-hourly-strip"></div>
+          </div>
+          <div id="wx-pane-daily" class="hidden">
+            <div id="wx-daily-grid" class="wx-daily-grid"></div>
+          </div>
+          <div id="wx-pane-station" class="hidden">
+            <div id="wx-station-box"></div>
+          </div>
         </div>
-
-        <div class="wx-metrics-grid">
-          <div class="wx-metric-tile"><span>🌡️ อุณหภูมิปัจจุบัน</span><strong id="wx-cur-temp">-</strong></div>
-          <div class="wx-metric-tile"><span>💧 ความชื้นสัมพัทธ์</span><strong id="wx-cur-rh">-</strong></div>
-          <div class="wx-metric-tile"><span>💨 ความเร็วลม</span><strong id="wx-cur-wind">-</strong></div>
-          <div class="wx-metric-tile"><span>🌧️ ปริมาณฝนปัจจุบัน</span><strong id="wx-cur-rain">-</strong></div>
-          <div class="wx-metric-tile"><span>☀️ ดัชนีรังสียูวี</span><strong id="wx-cur-uv">-</strong></div>
-          <div class="wx-metric-tile"><span>🍃 แรงดันไอน้ำปากใบ</span><strong id="wx-cur-vpd">-</strong></div>
-        </div>
-
-        <div style="font-size:0.9rem; font-weight:800; color:var(--slate-800); margin-bottom:8px;">⏱️ แนวโน้มรายชั่วโมงและจังหวะพ่นสาร 12 ชั่วโมงข้างหน้า</div>
-        <div id="wx-hourly-strip" class="wx-hourly-strip"></div>
-
-        <div style="font-size:0.9rem; font-weight:800; color:var(--slate-800); margin-bottom:8px;">📅 พยากรณ์อากาศล่วงหน้า 7 วัน</div>
-        <div id="wx-daily-grid" class="wx-daily-grid"></div>
-
-        <div id="wx-station-box" style="margin-top:16px; padding-top:14px; border-top:1.5px solid var(--slate-100);"></div>
       </div>
 
       <!-- ระบบคำนวณคาดการณ์การเจริญเติบโตทุเรียน 10 ระยะ -->
-      <div class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); border-color: var(--emerald-200);">
+      <div class="card" style="margin-bottom: 22px; background: var(--bg-gradient-mint); border-color: var(--border-accent);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:44px; height:44px; border-radius:12px; background:var(--emerald-100); display:flex; align-items:center; justify-content:center; color:var(--emerald-700); font-size:1.35rem;">🌱</div>
+            <div style="width:44px; height:44px; border-radius:12px; background:var(--badge-emerald-bg); display:flex; align-items:center; justify-content:center; color:var(--badge-emerald-fg); font-size:1.35rem;">🌱</div>
             <div>
-              <h3 style="font-size:1.15rem; font-weight:800; color:var(--slate-900)">ตารางคาดการณ์ระยะการเจริญเติบโตและวันเก็บเกี่ยว</h3>
-              <p style="font-size:0.86rem; color:var(--slate-600)">คำนวณระยะพัฒนาการของดอกและผลทุเรียน 10 ระยะ หรือชุดใบใหม่ 6 ระยะ</p>
+              <h3 style="font-size:1.12rem; font-weight:800; color:var(--text-primary)">ตารางคาดการณ์ระยะการเจริญเติบโตและวันเก็บเกี่ยว</h3>
+              <p style="font-size:0.84rem; color:var(--text-muted)">คำนวณระยะพัฒนาการของดอกและผลทุเรียน 10 ระยะ หรือชุดใบใหม่ 6 ระยะ</p>
             </div>
           </div>
           <div style="display:flex; gap:8px;">
@@ -370,7 +425,7 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px; background:white; padding:16px; border-radius:12px; border:1.5px solid var(--slate-200); margin-bottom:16px; align-items:flex-end;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px; background:var(--bg-surface); padding:16px; border-radius:12px; border:1.5px solid var(--border-subtle); margin-bottom:16px; align-items:flex-end;">
           <div class="form-group" style="margin-bottom:0;">
             <label style="font-size:0.82rem;">👑 สายพันธุ์ทุเรียน</label>
             <select id="dash-predictor-variety" class="form-control" style="height:44px;" onchange="syncVariety('dash')">
@@ -396,13 +451,20 @@
         <div id="dash-10-stage-grid" class="stage-10-grid"></div>
       </div>
 
-      <!-- ตารางประวัติการทำงานในแปลงล่าสุด -->
-      <div class="card" style="margin-bottom:24px;">
-        <div class="chart-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <span>📋 ประวัติการทำงานในแปลงล่าสุด</span>
-          <button class="btn btn-outline" style="height:38px; padding:0 14px; font-size:0.84rem;" onclick="switchView('field')">➕ เพิ่มบันทึกงานแปลง</button>
+      <!-- ตารางประวัติการทำงานและสำรวจต้นแบบสลับแท็บ (ลดความยาวหน้าจอ) -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div class="dash-card-tabs" role="tablist" aria-label="สลับประวัติหน้า Dashboard">
+            <button type="button" class="dash-card-tab active" id="btn-dash-hist-field" onclick="switchDashHistoryTab('field')">📋 ประวัติงานแปลงล่าสุด</button>
+            <button type="button" class="dash-card-tab" id="btn-dash-hist-plant" onclick="switchDashHistoryTab('plant')">🌿 ผลสำรวจสุขภาพต้น</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="dash-hist-add-field" class="btn btn-outline" style="height:38px; padding:0 14px; font-size:0.84rem;" onclick="switchView('field')">➕ เพิ่มบันทึกงานแปลง</button>
+            <button id="dash-hist-add-plant" class="btn btn-outline hidden" style="height:38px; padding:0 14px; font-size:0.84rem;" onclick="switchView('plant')">➕ เพิ่มผลสำรวจต้น</button>
+          </div>
         </div>
-        <div class="table-container">
+
+        <div id="dash-hist-pane-field" class="table-container">
           <table class="table-responsive-card">
             <thead>
               <tr>
@@ -417,15 +479,8 @@
             <tbody id="table-body"></tbody>
           </table>
         </div>
-      </div>
 
-      <!-- ตารางประวัติการสำรวจอาการต้น -->
-      <div class="card">
-        <div class="chart-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <span>🌿 ประวัติการสำรวจสุขภาพต้นทุเรียน</span>
-          <button class="btn btn-outline" style="height:38px; padding:0 14px; font-size:0.84rem;" onclick="switchView('plant')">➕ เพิ่มผลสำรวจต้น</button>
-        </div>
-        <div class="table-container">
+        <div id="dash-hist-pane-plant" class="table-container hidden">
           <table class="table-responsive-card">
             <thead>
               <tr>
@@ -467,26 +522,61 @@
         <div class="card" style="border-left:5px solid var(--blue-500);">
           <div class="kpi-label">จำนวนแปลงย่อยทั้งหมด</div>
           <div class="kpi-value" id="orc-sum-plots">0</div>
-          <div class="kpi-trend" style="color:var(--blue-700);">เชื่อมโยงทุกโมดูลอัตโนมัติ</div>
+          <div class="kpi-trend" style="color:var(--text-info);">เชื่อมโยงทุกโมดูลอัตโนมัติ</div>
         </div>
         <div class="card" style="border-left:5px solid var(--purple-500);">
           <div class="kpi-label">พื้นที่แปลงรวม (ไร่)</div>
           <div class="kpi-value" id="orc-sum-rai">0</div>
-          <div class="kpi-trend" style="color:var(--slate-600);">คำนวณจากทุกแปลงรวมกัน</div>
+          <div class="kpi-trend" style="color:var(--text-muted);">คำนวณจากทุกแปลงรวมกัน</div>
         </div>
         <div class="card" style="border-left:5px solid var(--amber-500);">
           <div class="kpi-label">ประมาณการจำนวนต้นรวม</div>
           <div class="kpi-value" id="orc-sum-trees">0</div>
-          <div class="kpi-trend" style="color:var(--amber-800);">คำนวณตามระยะปลูกแต่ละแปลง</div>
+          <div class="kpi-trend" style="color:var(--text-warn);">คำนวณตามระยะปลูกแต่ละแปลง</div>
+        </div>
+      </div>
+
+      <!-- แถบค้นหา ตัวกรอง และตัวนับสถานะแปลง -->
+      <div class="orchard-toolbar-card" id="orc-filter-toolbar">
+        <div class="orchard-search-row">
+          <div class="orc-search-wrap">
+            <span class="orc-search-icon">🔍</span>
+            <input type="search" id="orc-search-input" class="form-control" placeholder="ค้นหาชื่อสวน ชื่อแปลง สายพันธุ์ หรือระบบน้ำ..." oninput="onOrchardFilterChange()" />
+          </div>
+          <select id="orc-filter-orchard" class="form-control" style="height:44px;" onchange="onOrchardFilterChange()" aria-label="กรองตามสวน">
+            <option value="all">🌳 ทุกสวนทั้งหมด</option>
+          </select>
+          <select id="orc-filter-variety" class="form-control" style="height:44px;" onchange="onOrchardFilterChange()" aria-label="กรองตามสายพันธุ์">
+            <option value="all">👑 ทุกสายพันธุ์</option>
+          </select>
+          <button type="button" class="btn btn-outline" style="height:44px; padding:0 14px;" onclick="resetOrchardFilters()">🔄 ล้างตัวกรอง</button>
+        </div>
+
+        <div class="orchard-filter-chips" id="orc-status-chips">
+          <button type="button" class="orc-filter-chip active" data-status="all" onclick="setOrchardStatusFilter('all')">
+            ทั้งหมด <span class="chip-count" id="orc-cnt-all">0</span>
+          </button>
+          <button type="button" class="orc-filter-chip" data-status="normal" onclick="setOrchardStatusFilter('normal')">
+            🟢 ปกติ <span class="chip-count" id="orc-cnt-normal">0</span>
+          </button>
+          <button type="button" class="orc-filter-chip chip-attention" data-status="attention" onclick="setOrchardStatusFilter('attention')">
+            🟡 ต้องดูแลพิเศษ <span class="chip-count" id="orc-cnt-attention">0</span>
+          </button>
+          <button type="button" class="orc-filter-chip chip-critical" data-status="critical" onclick="setOrchardStatusFilter('critical')">
+            🔴 เฝ้าระวังด่วน <span class="chip-count" id="orc-cnt-critical">0</span>
+          </button>
+          <button type="button" class="orc-filter-chip" data-status="inactive" onclick="setOrchardStatusFilter('inactive')">
+            ⏸️ ปิดใช้งาน <span class="chip-count" id="orc-cnt-inactive">0</span>
+          </button>
         </div>
       </div>
 
       <div id="orchards-list"></div>
 
       <!-- เครื่องมือจับคู่ป้ายชื่อแปลงเดิมเข้ากับระบบสวนใหม่ -->
-      <div id="legacy-map-card" class="card hidden" style="margin-top:20px; border-color:var(--amber-500); background:var(--amber-50);">
-        <div class="chart-card-header" style="color:var(--amber-800); margin-bottom:6px;">🔄 จับคู่รายการเดิมเข้ากับสวนและแปลงที่สร้างใหม่</div>
-        <p style="font-size:0.86rem; color:var(--slate-700); margin-bottom:12px;">พบรายการประวัติเดิมที่บันทึกชื่อแปลงเป็นข้อความ สามารถเลือกโอนเข้าแปลงย่อยที่ต้องการได้ทันที</p>
+      <div id="legacy-map-card" class="card hidden" style="margin-top:20px; border-color:var(--amber-500); background:var(--badge-amber-bg);">
+        <div class="chart-card-header" style="color:var(--badge-amber-fg); margin-bottom:6px;">🔄 จับคู่รายการเดิมเข้ากับสวนและแปลงที่สร้างใหม่</div>
+        <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:12px;">พบรายการประวัติเดิมที่บันทึกชื่อแปลงเป็นข้อความ สามารถเลือกโอนเข้าแปลงย่อยที่ต้องการได้ทันที</p>
         <div id="legacy-map-body"></div>
         <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" onclick="applyLegacyMapping()">💾 ยืนยันจับคู่ข้อมูลเดิม</button>
@@ -1868,37 +1958,37 @@
 
       <!-- การ์ดสรุปยอดเงิน 3 ใบ ด้านบนสุด -->
       <div class="kpi-grid-3">
-        <div class="card" style="border-left: 6px solid var(--emerald-500); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);">
+        <div class="card kpi-card-emerald">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">🟢 รายรับรวม</div>
-              <div class="kpi-value" style="color:var(--emerald-700)" id="acc-top-inc">฿0.00</div>
+              <div class="kpi-value" style="color:var(--text-income)" id="acc-top-inc">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--emerald-100); color:var(--emerald-700);">💵</div>
+            <div class="kpi-icon" style="background:var(--badge-emerald-bg); color:var(--badge-emerald-fg);">💵</div>
           </div>
           <div class="kpi-trend trend-up" id="acc-top-inc-count">ตามตัวกรองที่เลือก</div>
         </div>
 
-        <div class="card" style="border-left: 6px solid var(--rose-500); background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);">
+        <div class="card kpi-card-rose">
           <div class="kpi-top">
             <div>
               <div class="kpi-label">🔴 รายจ่ายรวม</div>
-              <div class="kpi-value" style="color:var(--rose-700)" id="acc-top-exp">฿0.00</div>
+              <div class="kpi-value" style="color:var(--text-expense)" id="acc-top-exp">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--rose-100); color:var(--rose-700);">🧾</div>
+            <div class="kpi-icon" style="background:var(--badge-rose-bg); color:var(--badge-rose-fg);">🧾</div>
           </div>
           <div class="kpi-trend trend-down" id="acc-top-exp-count">ค่าปุ๋ย ยา แรงงาน และวัสดุ</div>
         </div>
 
-        <div class="card" style="border-left: 6px solid var(--blue-600); background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
+        <div class="card kpi-card-blue">
           <div class="kpi-top">
             <div>
-              <div class="kpi-label">💎 กำไรสุทธิ (รายรับ - รายจ่าย)</div>
-              <div class="kpi-value" style="color:var(--blue-700)" id="acc-top-net">฿0.00</div>
+              <div class="kpi-label">💎 กำไรสุทธิ</div>
+              <div class="kpi-value" style="color:var(--text-info)" id="acc-top-net">฿0.00</div>
             </div>
-            <div class="kpi-icon" style="background:var(--blue-100); color:var(--blue-700);">📊</div>
+            <div class="kpi-icon" style="background:var(--badge-blue-bg); color:var(--badge-blue-fg);">📊</div>
           </div>
-          <div class="kpi-trend" id="acc-top-margin" style="color:var(--blue-800)">สัดส่วนกำไรสุทธิ 0.0%</div>
+          <div class="kpi-trend" id="acc-top-margin" style="color:var(--text-info)">สัดส่วนกำไรสุทธิ 0.0%</div>
         </div>
       </div>
 
@@ -1949,7 +2039,7 @@
 
           <div class="form-group">
             <label>💵 ยอดรวมจำนวนเงิน (บาท)</label>
-            <input type="number" id="acc-amount" class="form-control" placeholder="0.00" step="0.01" style="font-weight:800; font-size:1.25rem; height:52px; color:var(--slate-900)" required />
+            <input type="number" id="acc-amount" class="form-control" placeholder="0.00" step="0.01" style="font-weight:800; font-size:1.25rem; height:52px; color:var(--text-primary)" required />
           </div>
 
           <div class="form-group">
@@ -2153,7 +2243,7 @@
         <input type="text" id="orc-note" class="form-control" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)..." />
       </div>
 
-      <div style="display:flex; gap:10px;">
+      <div class="modal-actions-row">
         <button type="submit" id="orc-save-btn" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกข้อมูลสวน</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeOrchardModal()">ยกเลิก</button>
       </div>
@@ -2167,7 +2257,7 @@
       <div class="auth-title" id="plot-modal-title" style="text-align:left; margin-bottom:14px;">➕ เพิ่มแปลง / โซนย่อย</div>
       <input type="hidden" id="plt-id" />
 
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>🏡 สังกัดสวน</label>
           <select id="plt-orchard" class="form-control" required></select>
@@ -2178,7 +2268,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
+      <div class="modal-grid-3 form-group">
         <div>
           <label>ขนาดพื้นที่ (ไร่)</label>
           <input type="number" step="0.01" min="0" id="plt-area" class="form-control" placeholder="เช่น 5.5" oninput="updatePlotPreview()" />
@@ -2192,9 +2282,9 @@
           <input type="number" step="0.5" min="1" id="plt-sy" class="form-control" value="8" oninput="updatePlotPreview()" />
         </div>
       </div>
-      <div id="plt-preview" style="font-size:0.82rem; color:var(--emerald-800); font-weight:700; margin-top:-10px; margin-bottom:14px;"></div>
+      <div id="plt-preview" style="font-size:0.82rem; color:var(--text-income); font-weight:700; margin-top:-10px; margin-bottom:14px;"></div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>👑 สายพันธุ์หลักในแปลง</label>
           <select id="plt-variety" class="form-control" onchange="onPlotSelectChange('plt-variety', 'plt-variety-other')"></select>
@@ -2206,7 +2296,7 @@
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
+      <div class="modal-grid-2 form-group">
         <div>
           <label>💧 ระบบให้น้ำ</label>
           <select id="plt-irrigation" class="form-control" onchange="onPlotSelectChange('plt-irrigation', 'plt-irrigation-other')"></select>
@@ -2218,12 +2308,23 @@
         </div>
       </div>
 
-      <div class="form-group" style="margin-bottom:16px;">
-        <label>📝 หมายเหตุประจำแปลง</label>
-        <input type="text" id="plt-note" class="form-control" placeholder="เช่น ดินร่วนปนลูกรัง ระบายน้ำดี..." />
+      <div class="modal-grid-2 form-group" style="margin-bottom:16px;">
+        <div>
+          <label>🩺 สถานะการดูแลแปลง</label>
+          <select id="plt-health-status" class="form-control">
+            <option value="auto">🤖 ประเมินอัตโนมัติจากข้อมูลสวน</option>
+            <option value="normal">🟢 ปกติ</option>
+            <option value="attention">🟡 ต้องดูแลพิเศษ</option>
+            <option value="critical">🔴 เฝ้าระวังด่วน</option>
+          </select>
+        </div>
+        <div>
+          <label>📝 หมายเหตุประจำแปลง</label>
+          <input type="text" id="plt-note" class="form-control" placeholder="เช่น ดินร่วนปนลูกรัง ระบายน้ำดี..." />
+        </div>
       </div>
 
-      <div style="display:flex; gap:10px;">
+      <div class="modal-actions-row">
         <button type="submit" id="plt-save-btn" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกแปลงย่อย</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closePlotModal()">ยกเลิก</button>
       </div>
@@ -2809,11 +2910,18 @@
             <div style="font-size:0.75rem; color:var(--slate-500); font-weight:600;">ทำสาร ตรวจโรคพืช</div>
           </div>
         </button>
-        <button class="mobile-sheet-item" id="mob-sheet-auth-btn" onclick="openLoginModal(); closeMobileSheet();" style="border:1.5px solid var(--emerald-300); background:var(--emerald-50);">
+        <button class="mobile-sheet-item" id="mob-sheet-theme-btn" onclick="toggleThemeMode(); closeMobileSheet();">
+          <div class="sheet-icon" style="background:var(--badge-purple-bg); color:var(--badge-purple-fg);" id="mob-sheet-theme-icon">🌙</div>
+          <div>
+            <span id="mob-sheet-theme-label">โหมดแสดงผล: สว่าง</span>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">แตะเพื่อสลับสว่าง/มืด</div>
+          </div>
+        </button>
+        <button class="mobile-sheet-item" id="mob-sheet-auth-btn" onclick="openLoginModal(); closeMobileSheet();" style="border:1.5px solid var(--border-accent); background:var(--badge-emerald-bg);">
           <div class="sheet-icon" style="background:var(--emerald-200); color:var(--emerald-800);">🔑</div>
           <div>
-            <span id="mob-sheet-auth-title" style="color:var(--emerald-900); font-weight:800;">เข้าสู่ระบบ / สลับบัญชี</span>
-            <div id="mob-sheet-auth-sub" style="font-size:0.75rem; color:var(--emerald-700); font-weight:600;">ซิงค์ฐานข้อมูลคลาวด์</div>
+            <span id="mob-sheet-auth-title" style="color:var(--badge-emerald-fg); font-weight:800;">เข้าสู่ระบบ / สลับบัญชี</span>
+            <div id="mob-sheet-auth-sub" style="font-size:0.75rem; color:var(--text-income); font-weight:600;">ซิงค์ฐานข้อมูลคลาวด์</div>
           </div>
         </button>
       </div>
@@ -2873,16 +2981,16 @@
   <!-- สคริปต์ระบบ AgriDash Durian Pro v4.0 -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
-  <script src="js/lib/calc.js?v=4.2"></script>
-  <script src="js/storage.js?v=4.2"></script>
-  <script src="js/data.js?v=4.2"></script>
-  <script src="js/modules/orchards.js?v=4.2"></script>
-  <script src="js/modules/dashboard.js?v=4.2"></script>
-  <script src="js/modules/gis.js?v=4.2"></script>
-  <script src="js/modules/operations.js?v=4.2"></script>
-  <script src="js/modules/workforce.js?v=4.2"></script>
-  <script src="js/modules/harvest.js?v=4.2"></script>
-  <script src="js/modules/ledger.js?v=4.2"></script>
-  <script src="js/app.js?v=4.2"></script>
+  <script src="js/lib/calc.js?v=4.4"></script>
+  <script src="js/storage.js?v=4.4"></script>
+  <script src="js/data.js?v=4.4"></script>
+  <script src="js/modules/orchards.js?v=4.4"></script>
+  <script src="js/modules/dashboard.js?v=4.4"></script>
+  <script src="js/modules/gis.js?v=4.4"></script>
+  <script src="js/modules/operations.js?v=4.4"></script>
+  <script src="js/modules/workforce.js?v=4.4"></script>
+  <script src="js/modules/harvest.js?v=4.4"></script>
+  <script src="js/modules/ledger.js?v=4.4"></script>
+  <script src="js/app.js?v=4.4"></script>
 </body>
 </html>
