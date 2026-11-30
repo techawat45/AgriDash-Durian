@@ -266,7 +266,7 @@ input[type="number"],
   }
 }
 
-html { scroll-behavior: smooth; overflow-x: hidden; max-width: 100%; }
+html { scroll-behavior: smooth; overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 body {
   background-color: var(--bg-app);
@@ -280,6 +280,7 @@ body {
   font-weight: 400;
   position: relative;
   overflow-x: hidden;
+  overflow-x: clip;
   padding-top: env(safe-area-inset-top, 0px);
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -1586,6 +1587,7 @@ html[data-theme="dark"] select.form-control optgroup {
     padding: 18px 14px calc(6.75rem + env(safe-area-inset-bottom, 0px)) 14px;
     max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
   }
   .mobile-nav { display: grid !important; }
   .nav-links { display: none; }
