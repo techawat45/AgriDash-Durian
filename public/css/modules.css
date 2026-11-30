@@ -174,7 +174,9 @@ header {
 /* แถบค้นหาและตัวกรองหน้าสวนและแปลง */
 .orchard-toolbar-card {
   background: var(--bg-surface);
-  border: 1.5px solid var(--border-subtle);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
   margin-bottom: 18px;
@@ -197,6 +199,9 @@ header {
 .orc-search-wrap .orc-search-icon {
   position: absolute;
   left: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 0.95rem;
   color: var(--text-muted);
   pointer-events: none;
@@ -416,7 +421,9 @@ header {
   flex-wrap: wrap;
   gap: 12px;
   background: var(--bg-surface);
-  border: 1.5px solid var(--border-accent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 14px 18px;
   margin-bottom: 18px;
@@ -426,7 +433,9 @@ header {
 .dash-hero-banner {
   margin-bottom: 18px;
   background: var(--bg-gradient-mint);
-  border-color: var(--emerald-500);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border-accent);
 }
 
 .kpi-tier-label {
@@ -448,14 +457,22 @@ header {
 }
 .kpi-grid-6 .card {
   padding: 18px 20px;
+  border-width: 1px;
 }
 .kpi-grid-6 .card:hover {
-  border-color: var(--emerald-500);
+  border-color: var(--border-accent);
   box-shadow: var(--shadow-md);
 }
 .kpi-grid-6 .kpi-value {
   font-size: 1.72rem;
   letter-spacing: -0.03em;
+}
+html[data-theme="dark"] .kpi-card-emerald .kpi-value,
+html[data-theme="dark"] #exec-kpi-profit {
+  background: linear-gradient(135deg, #34d399 0%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .dash-card-tab {
   display: inline-flex;
@@ -631,7 +648,9 @@ header {
 }
 .wx-metric-tile {
   background: var(--bg-subtle);
-  border: 1.5px solid var(--border-subtle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 9px 11px;
 }
@@ -659,7 +678,9 @@ header {
   min-width: 118px;
   flex-shrink: 0;
   background: var(--bg-subtle);
-  border: 1.5px solid var(--border-subtle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 10px;
   text-align: center;
@@ -710,7 +731,9 @@ header {
 }
 .wx-day-card {
   background: var(--bg-subtle);
-  border: 1.5px solid var(--border-subtle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 10px 8px;
   text-align: center;
@@ -746,17 +769,95 @@ header {
   z-index: 1;
 }
 
-.gis-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+/* แผงปุ่มเครื่องมือแผนที่แบบ Crypto Bento Rounded-Square Dock */
+.gis-action-dock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
 }
-.gis-toolbar .btn {
-  height: 42px;
-  padding: 0 14px;
-  font-size: 0.86rem;
+.gis-dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 10px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 0;
+  text-align: center;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.gis-dock-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-accent);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: var(--shadow-md);
+}
+html[data-theme="light"] .gis-dock-btn:hover {
+  background: #f8fafc;
+}
+.gis-dock-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #34d399;
+  transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.gis-dock-icon .lucide {
+  width: 20px;
+  height: 20px;
+  vertical-align: 0;
+}
+html[data-theme="light"] .gis-dock-icon {
+  background: #ecfdf5;
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #059669;
+}
+.gis-dock-btn.primary .gis-dock-icon,
+.gis-dock-btn.btn-primary .gis-dock-icon {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.34);
+}
+.gis-dock-btn.danger .gis-dock-icon {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.28);
+  color: #fb7185;
+}
+html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
+  background: #fff1f2;
+  border-color: rgba(244, 63, 94, 0.26);
+  color: #e11d48;
+}
+.gis-dock-btn.active {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: var(--emerald-500);
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.22);
+}
+.gis-dock-btn.active .gis-dock-icon {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+.gis-dock-label {
+  line-height: 1.25;
+  display: block;
 }
 
 .gis-draw-bar {
@@ -765,9 +866,11 @@ header {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  background: var(--emerald-50);
-  border: 1.5px solid var(--emerald-500);
-  border-radius: 12px;
+  background: var(--bg-gradient-mint);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-accent);
+  border-radius: 14px;
   padding: 12px 14px;
   margin-bottom: 12px;
 }
@@ -940,7 +1043,9 @@ header {
 /* กล่องตัวเลือกเสริมแบบพับได้ (ไม่บังคับกรอก) */
 .optional-details-box {
   background: var(--bg-subtle);
-  border: 1.5px dashed var(--border-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px dashed var(--border-strong);
   border-radius: 12px;
   padding: 10px 12px;
 }
@@ -989,9 +1094,6 @@ header {
 
 /* ============ การปรับหน้าจอภาคสนามสำหรับแท็บเล็ตและสมาร์ทโฟน ============ */
 @media (max-width: 1080px) {
-  .kpi-grid-6 {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .dash-overview-grid {
     grid-template-columns: 1fr;
   }
@@ -1003,6 +1105,12 @@ header {
   }
   .wf-dual-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .kpi-grid-6 {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -1083,6 +1191,21 @@ header {
 }
 
 @media (max-width: 640px) {
+  .gis-action-dock {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .gis-dock-btn {
+    padding: 10px 6px;
+    font-size: 0.74rem;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .gis-dock-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
   .erp-modal-card {
     padding: 20px 14px;
   }
@@ -1098,7 +1221,7 @@ header {
   }
   .table-responsive-card tfoot tr.ledger-foot-row {
     display: block;
-    border: 2px solid var(--emerald-500);
+    border: 1px solid var(--border-accent);
     background: var(--badge-emerald-bg);
   }
   .table-responsive-card tfoot tr.ledger-foot-row td {

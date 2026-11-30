@@ -102,12 +102,12 @@ const AGRI_ORCHARDS = (() => {
     const out = [];
     if (includeSkip) out.push(`<option value="skip">${esc(skipLabel)}</option>`);
     if (includeAll) out.push(`<option value="all">${esc(allLabel)}</option>`);
-    if (includeCommon) out.push(`<option value="common">🏛️ ${esc(COMMON_LABEL)}</option>`);
+    if (includeCommon) out.push(`<option value="common">${esc(COMMON_LABEL)}</option>`);
     activeOrchards().forEach((o) => {
       let inner = '';
       if (allowOrchardLevel) inner += `<option value="o:${esc(o.id)}">ทั้งสวน ${esc(o.name)}</option>`;
       plotsOf(o.id, true).forEach((p) => { inner += `<option value="p:${esc(p.id)}">${esc(p.name)}</option>`; });
-      if (inner) out.push(`<optgroup label="🌳 ${esc(o.name)}">${inner}</optgroup>`);
+      if (inner) out.push(`<optgroup label="${esc(o.name)}">${inner}</optgroup>`);
     });
     if (legacyLabels.length) {
       out.push(`<optgroup label="รายการเดิม (ยังไม่จับคู่กับแปลง)">${
@@ -467,7 +467,7 @@ const AGRI_ORCHARDS = (() => {
   // ====== หน้าต่างสวน ======
   function openOrchardModal(id) {
     const o = id ? O.getOrchard(id) : null;
-    $('orchard-modal-title').innerText = o ? '✏️ แก้ไขข้อมูลสวน' : '➕ เพิ่มสวนใหม่';
+    $('orchard-modal-title').innerHTML = o ? '<i data-lucide="pencil"></i> แก้ไขข้อมูลสวน' : '<i data-lucide="plus-circle"></i> เพิ่มสวนใหม่';
     $('orc-id').value = o ? o.id : '';
     $('orc-name').value = o ? o.name : '';
     $('orc-address').value = o ? (o.address || '') : '';
@@ -479,6 +479,7 @@ const AGRI_ORCHARDS = (() => {
     $('orc-note').value = o ? (o.note || '') : '';
     updateOrchardAreaPreview();
     $('orchard-modal').classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
     setTimeout(initOrchardMap, 120);
     setTimeout(() => $('orc-name').focus(), 150);
   }
@@ -597,7 +598,7 @@ const AGRI_ORCHARDS = (() => {
     sel.innerHTML = O.allOrchards().map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`).join('');
     sel.value = orchardIdUse || (O.allOrchards()[0] && O.allOrchards()[0].id) || '';
     if (!sel.value) { toast('กรุณาสร้างสวนก่อนเพิ่มแปลง', 'error'); openOrchardModal(); return; }
-    $('plot-modal-title').innerText = p ? '✏️ แก้ไขแปลง' : '➕ เพิ่มแปลง / โซนย่อย';
+    $('plot-modal-title').innerHTML = p ? '<i data-lucide="pencil"></i> แก้ไขแปลง' : '<i data-lucide="plus-circle"></i> เพิ่มแปลง / โซนย่อย';
     $('plt-id').value = p ? p.id : '';
     $('plt-name').value = p ? p.name : '';
     $('plt-area').value = p ? (p.areaRai || '') : '';
@@ -611,6 +612,7 @@ const AGRI_ORCHARDS = (() => {
     fillSelectWithCustom('plt-irrigation', 'plt-irrigation-other', IRRIGATIONS, p ? p.irrigationType : IRRIGATIONS[0]);
     updatePlotPreview();
     $('plot-modal').classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
     setTimeout(() => $('plt-name').focus(), 150);
   }
   function closePlotModal(e) {

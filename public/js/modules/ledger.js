@@ -85,10 +85,10 @@ const AGRI_LEDGER = (() => {
       const prevO = orcFilter.value || 'all';
       const opts = [
         `<option value="all">ทุกสวนรวมกัน</option>`,
-        `<option value="common">🏛️ ${O.esc(O.COMMON_LABEL)}</option>`
+        `<option value="common">${O.esc(O.COMMON_LABEL)}</option>`
       ];
       O.allOrchards().forEach((o) => {
-        opts.push(`<option value="${O.esc(o.id)}">🌳 ${O.esc(o.name)}</option>`);
+        opts.push(`<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`);
       });
       orcFilter.innerHTML = opts.join('');
       if (Array.from(orcFilter.options).some((op) => op.value === prevO)) orcFilter.value = prevO;
@@ -126,7 +126,7 @@ const AGRI_LEDGER = (() => {
       O.allOrchards().forEach((o) => {
         const ps = O.plotsOf(o.id, false);
         if (ps.length) {
-          opts.push(`<optgroup label="🌳 ${O.esc(o.name)}">${ps.map((p) => `<option value="p:${O.esc(p.id)}">${O.esc(p.name)}</option>`).join('')}</optgroup>`);
+          opts.push(`<optgroup label="${O.esc(o.name)}">${ps.map((p) => `<option value="p:${O.esc(p.id)}">${O.esc(p.name)}</option>`).join('')}</optgroup>`);
         }
       });
       const legacy = collectLegacyEntryLabels();
@@ -277,18 +277,19 @@ const AGRI_LEDGER = (() => {
               <td data-label="วันที่" style="font-weight:700;white-space:nowrap;">${O.esc(dateTxt)}</td>
               <td data-label="ประเภท">${isInc ? '<span class="badge-income">รายรับ</span>' : '<span class="badge-expense">รายจ่าย</span>'}</td>
               <td data-label="สวนแปลง & หมวดหมู่">
-                <div style="font-weight:800;color:var(--slate-900);">${O.esc(entry.category || '-')}</div>
-                <div style="font-size:0.78rem;color:var(--emerald-700);font-weight:700;">📍 ${O.esc(loc.fullLabel)}</div>
+                <div style="font-weight:800;color:var(--text-primary);">${O.esc(entry.category || '-')}</div>
+                <div style="font-size:0.78rem;color:var(--text-income);font-weight:700;"><i data-lucide="map-pin"></i> ${O.esc(loc.fullLabel)}</div>
               </td>
-              <td data-label="รายละเอียด" style="font-size:0.88rem;color:var(--slate-700);">${O.esc(entry.detail || '-')}</td>
-              <td data-label="จำนวนเงิน" style="text-align:right;font-weight:800;font-size:1rem;white-space:nowrap;${isInc ? 'color:var(--emerald-700)' : 'color:var(--rose-700)'}">${isInc ? '+' : '-'}${formatMoney(amt)}</td>
+              <td data-label="รายละเอียด" style="font-size:0.88rem;color:var(--text-secondary);">${O.esc(entry.detail || '-')}</td>
+              <td data-label="จำนวนเงิน" style="text-align:right;font-weight:800;font-size:1rem;white-space:nowrap;${isInc ? 'color:var(--text-income)' : 'color:var(--text-expense)'}">${isInc ? '+' : '-'}${formatMoney(amt)}</td>
               <td data-label="จัดการ" style="text-align:center;">
-                <button type="button" class="btn-icon danger" onclick="deleteAccEntry('${O.esc(entry.id || '')}')" title="ลบรายการ">🗑️</button>
+                <button type="button" class="btn-icon danger" onclick="deleteAccEntry('${O.esc(entry.id || '')}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button>
               </td>
             </tr>
           `;
         }).join('');
       }
+      if (typeof renderLucideIcons === 'function') renderLucideIcons();
     }
 
     if (tfoot) {
@@ -418,7 +419,7 @@ const AGRI_LEDGER = (() => {
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const sumAmt = matched.reduce((s, e) => s + C.num(e.amount), 0);
 
-    title.innerText = `🔍 รายการในหมวด "${categoryName}" รวม ${formatMoney(sumAmt)}`;
+    title.innerHTML = `<i data-lucide="search"></i> รายการในหมวด "${O.esc(categoryName)}" รวม ${formatMoney(sumAmt)}`;
     if (!matched.length) {
       tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--slate-500);">ยังไม่มีรายการค่าใช้จ่ายในหมวดหมู่นี้</td></tr>`;
     } else {
@@ -436,6 +437,7 @@ const AGRI_LEDGER = (() => {
       }).join('');
     }
     card.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 

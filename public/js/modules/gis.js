@@ -282,15 +282,18 @@ const AGRI_GIS = (() => {
   function updateModeButtons() {
     const addBtn = $('gis-btn-add-point');
     if (addBtn) {
-      addBtn.classList.toggle('btn-primary', addPointMode);
-      addBtn.classList.toggle('btn-outline', !addPointMode);
-      addBtn.innerText = addPointMode ? '📍 กำลังปักหมุด (แตะซ้ำเพื่อหยุด)' : '📍 ปักหมุดรายต้น';
+      addBtn.classList.toggle('active', addPointMode);
+      const label = addBtn.querySelector('.gis-dock-label');
+      if (label) label.innerText = addPointMode ? 'กำลังปักหมุด (แตะหยุด)' : 'ปักหมุดรายต้น';
     }
     const dragBtn = $('gis-btn-drag-tree');
     if (dragBtn) {
-      dragBtn.classList.toggle('btn-primary', dragTreeMode);
-      dragBtn.classList.toggle('btn-outline', !dragTreeMode);
-      dragBtn.innerText = dragTreeMode ? '🔓 กำลังลากหมุดได้' : '🔒 ลากปรับตำแหน่งหมุด';
+      dragBtn.classList.toggle('active', dragTreeMode);
+      const iconEl = dragBtn.querySelector('.gis-dock-icon');
+      if (iconEl) iconEl.innerHTML = `<i data-lucide="${dragTreeMode ? 'move' : 'lock'}"></i>`;
+      const label = dragBtn.querySelector('.gis-dock-label');
+      if (label) label.innerText = dragTreeMode ? 'กำลังลากหมุดได้' : 'ลากปรับตำแหน่งหมุด';
+      if (typeof renderLucideIcons === 'function') renderLucideIcons();
     }
   }
 
@@ -404,7 +407,7 @@ const AGRI_GIS = (() => {
       const orchard = O.getOrchard(t.orchardId);
       m.bindPopup(`
         <div style="min-width:190px;font-family:'Prompt',sans-serif;">
-          <div style="font-weight:800;font-size:0.96rem;color:#065f46;">🌳 ${O.esc(t.treeCode || t.id)}</div>
+          <div style="font-weight:800;font-size:0.96rem;color:#065f46;display:flex;align-items:center;gap:5px;"><i data-lucide="tree-deciduous"></i> ${O.esc(t.treeCode || t.id)}</div>
           <div style="font-size:0.8rem;color:#475569;margin-bottom:6px;">${O.esc(orchard ? orchard.name : '')}${plot ? ' › ' + O.esc(plot.name) : ''}</div>
           <div style="font-size:0.82rem;line-height:1.55;">
             <strong>พันธุ์:</strong> ${O.esc(t.variety || '-')}<br>
@@ -413,11 +416,12 @@ const AGRI_GIS = (() => {
             <strong>วาล์วน้ำ:</strong> ${O.esc(t.valveZone || '-')} · อายุ ${C.num(t.age)} ปี
           </div>
           <div style="margin-top:8px;display:flex;gap:6px;">
-            <button type="button" onclick="openTreeEditModal('${O.esc(t.id)}')" style="flex:1;padding:5px 8px;border-radius:8px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-weight:700;cursor:pointer;">✏️ แก้ไขต้นนี้</button>
+            <button type="button" onclick="openTreeEditModal('${O.esc(t.id)}')" style="flex:1;padding:5px 8px;border-radius:8px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;"><i data-lucide="pencil"></i> แก้ไขต้นนี้</button>
           </div>
         </div>
       `);
 
+      m.on('popupopen', () => { if (typeof renderLucideIcons === 'function') renderLucideIcons(); });
       m.on('click', () => highlightTreeRowFromMap(t.id));
       m.on('dragend', async () => {
         const pos = m.getLatLng();
@@ -461,10 +465,11 @@ const AGRI_GIS = (() => {
     if (plot.boundary) {
       const sqm = C.polygonAreaSqm(plot.boundary);
       const areaTxt = C.formatArea(C.sqmToThaiParts(sqm));
-      el.innerText = `📐 แปลง "${plot.name}": วาดขอบเขตแล้ว เนื้อที่ ${areaTxt} · ต้นไม้ในทะเบียน ${treeCount.toLocaleString('th-TH')} ต้น`;
+      el.innerHTML = `<i data-lucide="ruler"></i> แปลง "${O.esc(plot.name)}": วาดขอบเขตแล้ว เนื้อที่ ${O.esc(areaTxt)} · ต้นไม้ในทะเบียน ${treeCount.toLocaleString('th-TH')} ต้น`;
     } else {
-      el.innerText = `📐 แปลง "${plot.name}": พื้นที่ระบุ ${C.num(plot.areaRai)} ไร่ (ยังไม่ได้วาดเส้นขอบเขตบนแผนที่) · ต้นไม้ในทะเบียน ${treeCount.toLocaleString('th-TH')} ต้น`;
+      el.innerHTML = `<i data-lucide="ruler"></i> แปลง "${O.esc(plot.name)}": พื้นที่ระบุ ${C.num(plot.areaRai)} ไร่ (ยังไม่ได้วาดเส้นขอบเขตบนแผนที่) · ต้นไม้ในทะเบียน ${treeCount.toLocaleString('th-TH')} ต้น`;
     }
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   // ====== เชื่อม 2 ทาง: คลิกหมุด → เลื่อนไฮไลต์แถวในตาราง / คลิกแถว → ซูมไปหาหมุดบนแผนที่ ======
@@ -653,12 +658,13 @@ const AGRI_GIS = (() => {
           <td data-label="สุขภาพต้น"><span class="gis-health-pill" style="background:${hCol}1a;color:${hCol};border:1px solid ${hCol}55;">${O.esc(t.health || 'ปกติ')}</span></td>
           <td data-label="ระยะพัฒนาการ"><span class="badge-op">${O.esc(t.stage || '-')}</span></td>
           <td data-label="จัดการ" onclick="event.stopPropagation();" style="white-space:nowrap;">
-            <button type="button" class="btn-icon" title="แก้ไข" onclick="openTreeEditModal('${O.esc(t.id)}')">✏️</button>
-            <button type="button" class="btn-icon danger" title="ลบต้นนี้" onclick="deleteSingleTree('${O.esc(t.id)}')">🗑️</button>
+            <button type="button" class="btn-icon" title="แก้ไข" onclick="openTreeEditModal('${O.esc(t.id)}')"><i data-lucide="pencil"></i></button>
+            <button type="button" class="btn-icon danger" title="ลบต้นนี้" onclick="deleteSingleTree('${O.esc(t.id)}')"><i data-lucide="trash-2"></i></button>
           </td>
         </tr>
       `;
     }).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   function openTreeEditModal(treeId) {
@@ -668,7 +674,7 @@ const AGRI_GIS = (() => {
       plotSel.innerHTML = O.optionsHTML({ includeAll: false, includeCommon: false, allowOrchardLevel: false });
     }
     if (t) {
-      $('tree-modal-title').innerText = `✏️ แก้ไขข้อมูลต้น ${t.treeCode || ''}`;
+      $('tree-modal-title').innerHTML = `<i data-lucide="pencil"></i> แก้ไขข้อมูลต้น ${O.esc(t.treeCode || '')}`;
       $('tree-edit-id').value = t.id;
       if (plotSel) plotSel.value = 'p:' + t.plotId;
       $('tree-edit-code').value = t.treeCode || '';
@@ -684,7 +690,7 @@ const AGRI_GIS = (() => {
     } else {
       const plot = getSelectedTargetPlot();
       if (!plot) { toast('กรุณาสร้างสวนและแปลงก่อนเพิ่มต้นไม้', 'error'); return; }
-      $('tree-modal-title').innerText = '➕ เพิ่มทะเบียนรายต้น';
+      $('tree-modal-title').innerHTML = '<i data-lucide="plus-circle"></i> เพิ่มทะเบียนรายต้น';
       $('tree-edit-id').value = '';
       if (plotSel) plotSel.value = 'p:' + plot.id;
       const cnt = (AGRI_DATA.state.trees || []).filter((x) => x.plotId === plot.id).length + 1;
@@ -700,6 +706,7 @@ const AGRI_GIS = (() => {
       $('tree-edit-note').value = '';
     }
     $('gis-tree-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   function closeTreeEditModal(e) {

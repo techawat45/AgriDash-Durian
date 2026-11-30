@@ -72,8 +72,8 @@ const AGRI_OPS = (() => {
     if (!orcSel) return;
     const prevOrc = orcSel.value;
     const activeOrcs = O.activeOrchards();
-    orcSel.innerHTML = `<option value="">🏛️ กองกลาง / ไม่ระบุสวน</option>` +
-      activeOrcs.map((o) => `<option value="${O.esc(o.id)}">🌳 ${O.esc(o.name)}</option>`).join('');
+    orcSel.innerHTML = `<option value="">กองกลาง / ไม่ระบุสวน</option>` +
+      activeOrcs.map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`).join('');
 
     if (prevOrc && Array.from(orcSel.options).some((x) => x.value === prevOrc)) {
       orcSel.value = prevOrc;
@@ -170,7 +170,7 @@ const AGRI_OPS = (() => {
 
     host.innerHTML = sprayRows.map((r, i) => {
       const invOpts = `<option value="">— พิมพ์ระบุเอง (ไม่ตัดคลัง) —</option>` +
-        invList.map((inv) => `<option value="${O.esc(inv.id)}" ${inv.id === r.itemId ? 'selected' : ''}>📦 ${O.esc(inv.name)} (คงเหลือ ${C.num(inv.stockQty)}${inv.unit ? ' ' + O.esc(inv.unit) : ''} · @฿${C.num(inv.avgCost).toLocaleString('th-TH')})</option>`).join('');
+        invList.map((inv) => `<option value="${O.esc(inv.id)}" ${inv.id === r.itemId ? 'selected' : ''}>${O.esc(inv.name)} (คงเหลือ ${C.num(inv.stockQty)}${inv.unit ? ' ' + O.esc(inv.unit) : ''} · @฿${C.num(inv.avgCost).toLocaleString('th-TH')})</option>`).join('');
       const rowForm = normalizeFormulation(r.formulation);
       return `
         <div class="purchase-item-card" style="margin-bottom:10px;">
@@ -183,7 +183,7 @@ const AGRI_OPS = (() => {
               <span class="purchase-field-label">ชื่อสารที่พ่น</span>
               <input type="text" list="agri-product-suggestions" class="form-control" value="${O.esc(r.name)}" placeholder="เช่น อะบาเมกติน" oninput="updateSprayRowField(${i}, 'name', this.value)" />
             </div>
-            <button type="button" class="btn btn-outline" style="height:46px;width:44px;padding:0;color:var(--rose-600);border-color:var(--rose-200);" onclick="removeSprayIngredientRow(${i})" title="ลบสารนี้">✕</button>
+            <button type="button" class="btn btn-outline" style="height:46px;width:44px;padding:0;color:var(--rose-600);border-color:var(--rose-200);" onclick="removeSprayIngredientRow(${i})" title="ลบสารนี้"><i data-lucide="x"></i></button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:10px;margin-top:10px;">
             <div>
@@ -256,12 +256,13 @@ const AGRI_OPS = (() => {
                 ตวงถังละ <strong>${it.dosePerTank.toLocaleString('th-TH')} ${O.esc(it.doseUnit)}</strong>
                 · รวมทั้งหมด <strong>${it.totalDose.toLocaleString('th-TH')} ${O.esc(it.doseUnit)}</strong>
                 ${it.itemId ? ` (ตัดสต็อก ${it.stockDeducted} ${O.esc(it.stockUnit || 'หน่วย')})` : ''}
-                ${it.insufficientStock ? ` <strong style="color:var(--rose-600);">⚠️ สต็อกในคลังไม่พอ!</strong>` : ''}
+                ${it.insufficientStock ? ` <strong style="color:var(--text-expense);"><i data-lucide="alert-triangle"></i> สต็อกในคลังไม่พอ!</strong>` : ''}
               </div>
             </div>
-            <div style="font-weight:800;color:var(--slate-900);white-space:nowrap;">${formatMoney(it.cost)}</div>
+            <div style="font-weight:800;color:var(--text-primary);white-space:nowrap;">${formatMoney(it.cost)}</div>
           </div>
         `).join('');
+        if (typeof renderLucideIcons === 'function') renderLucideIcons();
       }
     }
   }
@@ -328,7 +329,7 @@ const AGRI_OPS = (() => {
       const ings = (s.ingredients || []).map((i) => `${i.name} (${i.totalDose} ${i.doseUnit})`).join(' + ');
       const phiActive = s.phiUntil && s.phiUntil >= today;
       const phiBadge = s.phiUntil
-        ? `<span class="${phiActive ? 'badge-expense' : 'badge-income'}">${phiActive ? '🛡️ ห้ามตัดถึง ' : '✅ พ้นระยะ '}${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.phiUntil) : s.phiUntil}</span>`
+        ? `<span class="${phiActive ? 'badge-expense' : 'badge-income'}"><i data-lucide="${phiActive ? 'shield-alert' : 'check-circle-2'}"></i> ${phiActive ? 'ห้ามตัดถึง ' : 'พ้นระยะ '}${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.phiUntil) : s.phiUntil}</span>`
         : '-';
       return `
         <tr>
@@ -339,11 +340,12 @@ const AGRI_OPS = (() => {
           <td data-label="ระยะปลอดภัยเก็บเกี่ยว">${phiBadge}</td>
           <td data-label="ต้นทุนรวม" style="text-align:right;font-weight:800;">${formatMoney(s.totalCost)}</td>
           <td data-label="จัดการ" style="text-align:center;">
-            <button type="button" class="btn-icon danger" title="ลบและคืนสต็อก" onclick="removeSprayRecord('${O.esc(s.id)}')">🗑️</button>
+            <button type="button" class="btn-icon danger" title="ลบและคืนสต็อก" onclick="removeSprayRecord('${O.esc(s.id)}')"><i data-lucide="trash-2"></i></button>
           </td>
         </tr>
       `;
     }).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   async function removeSprayRecord(id) {
@@ -390,14 +392,15 @@ const AGRI_OPS = (() => {
               <td data-label="ต้นทุนเฉลี่ย/หน่วย">${formatMoney(it.avgCost)}/${perUnitTxt}</td>
               <td data-label="มูลค่าคงเหลือ" style="font-weight:700;">${formatMoney(val)}</td>
               <td data-label="จัดการ" style="white-space:nowrap;">
-                <button type="button" class="btn-icon" title="ซื้อเพิ่มเข้าคลัง" onclick="openPurchaseModal('${O.esc(it.id)}')">➕</button>
-                <button type="button" class="btn-icon" title="แก้ไขรายการ" onclick="openInventoryItemModal('${O.esc(it.id)}')">✏️</button>
-                <button type="button" class="btn-icon danger" title="ลบออกจากคลัง" onclick="deleteInventoryItem('${O.esc(it.id)}')">🗑️</button>
+                <button type="button" class="btn-icon" title="ซื้อเพิ่มเข้าคลัง" onclick="openPurchaseModal('${O.esc(it.id)}')"><i data-lucide="plus"></i></button>
+                <button type="button" class="btn-icon" title="แก้ไขรายการ" onclick="openInventoryItemModal('${O.esc(it.id)}')"><i data-lucide="pencil"></i></button>
+                <button type="button" class="btn-icon danger" title="ลบออกจากคลัง" onclick="deleteInventoryItem('${O.esc(it.id)}')"><i data-lucide="trash-2"></i></button>
               </td>
             </tr>
           `;
         }).join('');
       }
+      if (typeof renderLucideIcons === 'function') renderLucideIcons();
     }
 
     const movBody = $('inv-movements-tbody');
@@ -420,7 +423,7 @@ const AGRI_OPS = (() => {
     const items = (AGRI_DATA.state.inventory || []).filter((i) => i.active !== false);
     const sel = $('pur-item-select');
     if (sel) {
-      sel.innerHTML = `<option value="__new">➕ สร้างสินค้าใหม่เข้าคลัง</option>` +
+      sel.innerHTML = `<option value="__new">สร้างสินค้าใหม่เข้าคลัง</option>` +
         items.map((i) => `<option value="${O.esc(i.id)}">${O.esc(i.name)} (คงเหลือ ${C.num(i.stockQty)}${i.unit ? ' ' + O.esc(i.unit) : ''})</option>`).join('');
       sel.value = preselectItemId && items.some((x) => x.id === preselectItemId) ? preselectItemId : (items[0]?.id || '__new');
     }
@@ -528,7 +531,7 @@ const AGRI_OPS = (() => {
 
   function openInventoryItemModal(itemId) {
     const it = itemId ? (AGRI_DATA.state.inventory || []).find((x) => x.id === itemId) : null;
-    $('inv-edit-title').innerText = it ? '✏️ แก้ไขรายการคลังและตรวจนับสต็อก' : '➕ เพิ่มทะเบียนสินค้าในคลัง';
+    $('inv-edit-title').innerHTML = it ? '<i data-lucide="pencil"></i> แก้ไขรายการคลังและตรวจนับสต็อก' : '<i data-lucide="package-plus"></i> เพิ่มทะเบียนสินค้าในคลัง';
     $('inv-edit-id').value = it ? it.id : '';
     $('inv-edit-name').value = it ? it.name : '';
     $('inv-edit-category').value = it ? (it.category || 'สารป้องกันกำจัดแมลง') : 'สารป้องกันกำจัดแมลง';
@@ -544,6 +547,7 @@ const AGRI_OPS = (() => {
       $('inv-edit-optional-box').open = Boolean(it && (it.unit || it.doseUnit || C.num(it.packSize) > 0));
     }
     $('inv-item-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   function closeInventoryItemModal(e) {
@@ -705,10 +709,11 @@ const AGRI_OPS = (() => {
         <td data-label="ชั่วโมงปั๊มน้ำ">${C.num(x.pumpHours)} ชม. (${O.esc(x.waterSource || '-')})</td>
         <td data-label="ค่าไฟ/น้ำมัน" style="text-align:right;font-weight:700;">${C.num(x.energyCost) > 0 ? formatMoney(x.energyCost) : '-'}</td>
         <td data-label="จัดการ" style="text-align:center;">
-          <button type="button" class="btn-icon danger" onclick="deleteIrrigationLog('${O.esc(x.id)}')" title="ลบรายการ">🗑️</button>
+          <button type="button" class="btn-icon danger" onclick="deleteIrrigationLog('${O.esc(x.id)}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button>
         </td>
       </tr>
     `).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   async function deleteIrrigationLog(id) {

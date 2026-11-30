@@ -35,7 +35,7 @@ const AGRI_DASHBOARD = (() => {
     const prev = sel.value || currentScope || 'all';
     sel.innerHTML = O.optionsHTML({
       includeAll: true,
-      allLabel: '🌳 ทุกสวนรวมกัน',
+      allLabel: 'ทุกสวนรวมกัน',
       includeCommon: false,
       allowOrchardLevel: true
     });
@@ -131,7 +131,6 @@ const AGRI_DASHBOARD = (() => {
       const names = lowStock.slice(0, 4).map((i) => `${O.esc(i.name)} (เหลือ ${C.num(i.stockQty)} ${O.esc(i.unit)})`).join(', ');
       alerts.push({
         tone: 'warning',
-        icon: '📦',
         title: `คลังปุ๋ยและสารเคมีใกล้หมด ${lowStock.length} รายการ`,
         desc: names + (lowStock.length > 4 ? ` และอีก ${lowStock.length - 4} รายการ` : ''),
         btn: 'เปิดคลังปัจจัยการผลิต',
@@ -146,7 +145,6 @@ const AGRI_DASHBOARD = (() => {
       const leftDays = Math.max(0, daysBetweenISO(today, latest.phiUntil));
       alerts.push({
         tone: 'danger',
-        icon: '🛡️',
         title: `เฝ้าระวังระยะปลอดภัยก่อนเก็บเกี่ยว เหลืออีก ${leftDays} วัน`,
         desc: `${O.esc(latest.plotNames || 'แปลงที่พ่นล่าสุด')} — งดตัดผลผลิตจนถึงวันที่ ${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(latest.phiUntil) : latest.phiUntil}`,
         btn: 'ดูประวัติการพ่นสาร',
@@ -164,7 +162,6 @@ const AGRI_DASHBOARD = (() => {
         if (gap >= 3) {
           alerts.push({
             tone: 'info',
-            icon: '💧',
             title: `ครบกำหนดตรวจรอบการให้น้ำ (เว้นมาแล้ว ${gap} วัน)`,
             desc: `บันทึกล่าสุดที่ ${O.esc(latestIrr.plotName || 'แปลงสวน')} เมื่อ ${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(latestIrr.date) : latestIrr.date}`,
             btn: 'บันทึกการให้น้ำ',
@@ -179,7 +176,6 @@ const AGRI_DASHBOARD = (() => {
         if (spGap >= 12) {
           alerts.push({
             tone: 'info',
-            icon: '💦',
             title: `ถึงรอบพ่นบำรุงทางใบหรือป้องกันศัตรูพืช (ผ่านมา ${spGap} วัน)`,
             desc: `พ่นครั้งล่าสุดเมื่อ ${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(latestSp.date) : latestSp.date}`,
             btn: 'คำนวณถังพ่นยา',

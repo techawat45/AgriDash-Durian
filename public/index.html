@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" id="meta-theme-color" content="#059669">
+  <meta name="theme-color" id="meta-theme-color" content="#0A0E17">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>AgriDash Durian Pro - ระบบบริหารจัดการสวนทุเรียนครบวงจร</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,16 +11,16 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=4.5">
-  <link rel="stylesheet" href="css/modules.css?v=4.5">
+  <link rel="stylesheet" href="css/style.css?v=5.0">
+  <link rel="stylesheet" href="css/modules.css?v=5.0">
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem('agri_theme');
-        var theme = (saved === 'dark' || saved === 'light') ? saved : 'light';
+        var saved = localStorage.getItem('agri_theme_v5');
+        var theme = (saved === 'dark' || saved === 'light') ? saved : 'dark';
         document.documentElement.setAttribute('data-theme', theme);
         var meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#059669');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A0E17' : '#f8fafc');
       } catch (e) {}
     })();
   </script>
@@ -81,7 +81,7 @@
   <!-- หน้าต่างเข้าสู่ระบบ / สลับบัญชีผู้ใช้งาน -->
   <div id="auth-modal" class="auth-overlay hidden" onclick="closeAuthModal(event)">
     <div class="auth-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closeAuthModal()" title="ปิดหน้าต่าง">✕</button>
+      <button type="button" class="modal-close-btn" onclick="closeAuthModal()" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
 
       <div class="brand" style="justify-content:center; font-size:1.55rem; margin-bottom:10px;">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
@@ -91,9 +91,9 @@
       <div class="auth-subtitle" id="auth-modal-sub">เข้าสู่ระบบเพื่อซิงค์ข้อมูลสวน แผนที่ และสมุดบัญชีกับฐานข้อมูลคลาวด์</div>
 
       <!-- บัญชีที่เคยเข้าใช้งานล่าสุด -->
-      <div id="saved-accounts-section" style="display:none; margin-bottom:16px; padding:12px; background:var(--bg-subtle); border:1.5px dashed var(--border-strong); border-radius:14px; text-align:left;">
+      <div id="saved-accounts-section" style="display:none; margin-bottom:16px; padding:12px; background:var(--bg-subtle); border:1px dashed var(--border-strong); border-radius:14px; text-align:left;">
         <div style="font-size:0.8rem; font-weight:800; color:var(--text-secondary); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-          🔄 <span>คลิกเพื่อสลับไปยังบัญชีที่เคยใช้งาน:</span>
+          <i data-lucide="refresh-cw"></i> <span>คลิกเพื่อสลับไปยังบัญชีที่เคยใช้งาน:</span>
         </div>
         <div id="saved-accounts-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
       </div>
@@ -137,11 +137,11 @@
       </div>
 
       <button id="auth-main-btn" class="auth-btn-main" onclick="handleEmailAuthSubmit(event)">
-        🔐 เข้าสู่ระบบ
+        <i data-lucide="log-in"></i> เข้าสู่ระบบ
       </button>
 
       <button type="button" class="auth-btn-guest" onclick="handleGuestMode(event)">
-        🚀 ใช้งานโหมดผู้เยี่ยมชม
+        <i data-lucide="compass"></i> ใช้งานโหมดผู้เยี่ยมชม
       </button>
 
       <div style="margin-top: 14px; font-size: 0.88rem; color: var(--slate-600); text-align:center;">
@@ -631,12 +631,27 @@
           </div>
         </div>
 
-        <div class="gis-toolbar">
-          <button type="button" class="btn btn-outline" onclick="startGisDrawBoundary()"><i data-lucide="pentagon"></i> วาดขอบเขตแปลง</button>
-          <button type="button" id="gis-btn-add-point" class="btn btn-outline" onclick="toggleGisAddPointMode()"><i data-lucide="map-pin"></i> ปักหมุดรายต้น</button>
-          <button type="button" class="btn btn-primary" onclick="openGridGeneratorModal()"><i data-lucide="grid-3x3"></i> สร้างผังระยะปลูกอัตโนมัติ</button>
-          <button type="button" id="gis-btn-drag-tree" class="btn btn-outline" onclick="toggleGisDragTreeMode()"><i data-lucide="move"></i> ลากปรับตำแหน่งหมุด</button>
-          <button type="button" class="btn btn-outline danger" onclick="clearSelectedPlotBoundary()"><i data-lucide="eraser"></i> ล้างขอบเขตแปลง</button>
+        <div class="gis-action-dock">
+          <button type="button" class="gis-dock-btn" onclick="startGisDrawBoundary()">
+            <span class="gis-dock-icon"><i data-lucide="pentagon"></i></span>
+            <span class="gis-dock-label">วาดขอบเขตแปลง</span>
+          </button>
+          <button type="button" id="gis-btn-add-point" class="gis-dock-btn" onclick="toggleGisAddPointMode()">
+            <span class="gis-dock-icon"><i data-lucide="map-pin"></i></span>
+            <span class="gis-dock-label">ปักหมุดรายต้น</span>
+          </button>
+          <button type="button" class="gis-dock-btn primary" onclick="openGridGeneratorModal()">
+            <span class="gis-dock-icon"><i data-lucide="grid-3x3"></i></span>
+            <span class="gis-dock-label">สร้างผังระยะปลูก</span>
+          </button>
+          <button type="button" id="gis-btn-drag-tree" class="gis-dock-btn" onclick="toggleGisDragTreeMode()">
+            <span class="gis-dock-icon"><i data-lucide="move"></i></span>
+            <span class="gis-dock-label">ลากปรับตำแหน่งหมุด</span>
+          </button>
+          <button type="button" class="gis-dock-btn danger" onclick="clearSelectedPlotBoundary()">
+            <span class="gis-dock-icon"><i data-lucide="eraser"></i></span>
+            <span class="gis-dock-label">ล้างขอบเขตแปลง</span>
+          </button>
         </div>
 
         <div id="gis-draw-toolbar" class="gis-draw-bar hidden">
@@ -762,11 +777,11 @@
 
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:16px;">
             <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">📅 วันที่พ่นสาร</label>
+              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="calendar"></i> วันที่พ่นสาร</label>
               <input type="date" id="ops-spray-date" class="form-control" onchange="recalcSprayBuilder()" required />
             </div>
             <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">🌱 ระยะของต้นทุเรียน</label>
+              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="sprout"></i> ระยะของต้นทุเรียน</label>
               <select id="ops-spray-stage" class="form-control">
                 <option value="บำรุงชุดใบอ่อน">บำรุงชุดใบอ่อน</option>
                 <option value="ใบเพสลาด / สะสมอาหาร" selected>ใบเพสลาด / สะสมอาหาร</option>
@@ -777,19 +792,19 @@
               </select>
             </div>
             <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">🌳 เลือกสวนที่พ่น</label>
+              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="trees"></i> เลือกสวนที่พ่น</label>
               <select id="ops-spray-orchard" class="form-control" onchange="renderSprayPlotCheckboxes()"></select>
             </div>
           </div>
 
           <div class="form-group">
-            <label style="font-size:0.86rem;">🧩 ติ๊กเลือกแปลงย่อยที่จะพ่น (หากเลือกหลายแปลง ระบบจะปันส่วนต้นทุนตามพื้นที่ไร่ให้อัตโนมัติ)</label>
-            <div id="ops-spray-plots-box" style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--slate-50); border-radius:12px; border:1.5px solid var(--slate-200);"></div>
+            <label style="font-size:0.86rem;"><i data-lucide="layers"></i> ติ๊กเลือกแปลงย่อยที่จะพ่น (หากเลือกหลายแปลง ระบบจะปันส่วนต้นทุนตามพื้นที่ไร่ให้อัตโนมัติ)</label>
+            <div id="ops-spray-plots-box" style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--bg-subtle); border-radius:12px; border:1px solid var(--border-subtle);"></div>
           </div>
 
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:18px; align-items:end;">
             <div>
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">🛢️ ขนาดถังผสมหลัก</label>
+              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก</label>
               <div class="segmented-control">
                 <button type="button" id="ops-tank-200-btn" class="segmented-btn" onclick="setSprayTankSize(200)">ถัง 200 ลิตร</button>
                 <button type="button" id="ops-tank-1000-btn" class="segmented-btn active" onclick="setSprayTankSize(1000)">ถัง 1,000 ลิตร</button>
@@ -947,35 +962,35 @@
             <div class="chart-card-header"><i data-lucide="droplets"></i> บันทึกการให้น้ำและชั่วโมงเดินปั๊มน้ำ</div>
 
             <div class="form-group">
-              <label>📅 วันที่ให้น้ำ</label>
+              <label><i data-lucide="calendar"></i> วันที่ให้น้ำ</label>
               <input type="date" id="irr-date" class="form-control" required />
             </div>
 
             <div class="form-group">
-              <label>🌳 เลือกสวน / แปลงที่ให้น้ำ</label>
+              <label><i data-lucide="trees"></i> เลือกสวน / แปลงที่ให้น้ำ</label>
               <select id="irr-plot-select" class="form-control" onchange="renderValveQuickChips()" required></select>
             </div>
 
             <div class="form-group">
-              <label>🚰 โซนวาล์วที่เปิด</label>
+              <label><i data-lucide="gauge"></i> โซนวาล์วที่เปิด</label>
               <div id="irr-valve-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
               <input type="text" id="irr-valve-input" class="form-control" placeholder="เช่น วาล์ว 1, วาล์ว 2 หรือ ทุกวาล์ว" />
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
               <div>
-                <label>⏱️ เวลาเปิดน้ำ (ชั่วโมง)</label>
+                <label><i data-lucide="clock"></i> เวลาเปิดน้ำ (ชั่วโมง)</label>
                 <input type="number" id="irr-duration" class="form-control" min="0.1" step="0.1" value="1.5" required />
               </div>
               <div>
-                <label>⚙️ ชั่วโมงปั๊มทำงาน (ชม.)</label>
+                <label><i data-lucide="settings"></i> ชั่วโมงปั๊มทำงาน (ชม.)</label>
                 <input type="number" id="irr-pump-hours" class="form-control" min="0.1" step="0.1" value="1.5" />
               </div>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
               <div>
-                <label>🏞️ แหล่งน้ำที่ใช้</label>
+                <label><i data-lucide="waves"></i> แหล่งน้ำที่ใช้</label>
                 <select id="irr-source" class="form-control">
                   <option value="สระเก็บน้ำในสวน">สระเก็บน้ำในสวน</option>
                   <option value="บ่อบาดาล">บ่อบาดาล</option>
@@ -984,13 +999,13 @@
                 </select>
               </div>
               <div>
-                <label>⛽ ค่าไฟ/ค่าน้ำมันปั๊ม (บาท)</label>
+                <label><i data-lucide="fuel"></i> ค่าไฟ/ค่าน้ำมันปั๊ม (บาท)</label>
                 <input type="number" id="irr-energy-cost" class="form-control" min="0" step="1" placeholder="0 (ถ้าต้องการลงบัญชี)" />
               </div>
             </div>
 
             <div class="form-group">
-              <label>📝 หมายเหตุ</label>
+              <label><i data-lucide="file-text"></i> หมายเหตุ</label>
               <input type="text" id="irr-note" class="form-control" placeholder="เช่น ให้น้ำกระตุ้นตาดอก, ไล่น้ำหลังใส่ปุ๋ยทางดิน..." />
             </div>
 
@@ -1049,22 +1064,22 @@
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
               <div>
-                <label>📅 วันที่ทำงาน</label>
+                <label><i data-lucide="calendar"></i> วันที่ทำงาน</label>
                 <input type="date" id="wl-date" class="form-control" required />
               </div>
               <div>
-                <label>👷 เลือกคนงาน</label>
+                <label><i data-lucide="hard-hat"></i> เลือกคนงาน</label>
                 <select id="wl-worker" class="form-control" onchange="onWorkLogInputChange()" required></select>
               </div>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
               <div>
-                <label>🌳 สวน / แปลงที่เข้าทำงาน</label>
+                <label><i data-lucide="trees"></i> สวน / แปลงที่เข้าทำงาน</label>
                 <select id="wl-plot" class="form-control"></select>
               </div>
               <div>
-                <label>🛠️ ประเภทงาน</label>
+                <label><i data-lucide="wrench"></i> ประเภทงาน</label>
                 <select id="wl-task" class="form-control">
                   <option value="ตัดหญ้าในแปลง">ตัดหญ้าในแปลง</option>
                   <option value="พ่นยาและปุ๋ยทางใบ">พ่นยาและปุ๋ยทางใบ</option>
@@ -1077,7 +1092,7 @@
             </div>
 
             <div class="form-group">
-              <label>⚖️ รูปแบบการคิดค่าแรงในครั้งนี้</label>
+              <label><i data-lucide="scale"></i> รูปแบบการคิดค่าแรงในครั้งนี้</label>
               <select id="wl-paymode" class="form-control" onchange="onWorkLogInputChange()">
                 <option value="attendance">เช็กชื่อรายวัน / คิดโอที</option>
                 <option value="piece_tank">เหมาพ่นยาตามจำนวนถัง (บาท/ถัง)</option>
@@ -1112,13 +1127,13 @@
               </div>
             </div>
 
-            <div style="background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-weight:700; color:var(--emerald-800);">ยอดค่าแรงรายการนี้:</span>
-              <strong id="wl-amount-preview" style="font-size:1.15rem; color:var(--emerald-800);">฿0.00</strong>
+            <div style="background:var(--bg-gradient-mint); border:1px solid var(--border-accent); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:700; color:var(--text-income);">ยอดค่าแรงรายการนี้:</span>
+              <strong id="wl-amount-preview" style="font-size:1.15rem; color:var(--text-income);">฿0.00</strong>
             </div>
 
             <div class="form-group">
-              <label>📝 หมายเหตุ</label>
+              <label><i data-lucide="file-text"></i> หมายเหตุ</label>
               <input type="text" id="wl-note" class="form-control" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..." />
             </div>
 
@@ -1128,25 +1143,25 @@
           <!-- กล่องบันทึกเบิกเงินล่วงหน้า -->
           <form onsubmit="submitAdvanceForm(event)" class="card kpi-card-rose">
             <div class="chart-card-header"><i data-lucide="wallet"></i> บันทึกคนงานเบิกเงินล่วงหน้า</div>
-            <p style="font-size:0.84rem; color:var(--slate-600); margin-top:-10px; margin-bottom:14px;">ยอดเบิกล่วงหน้าจะถูกนำไปหักออกจากค่าแรงให้อัตโนมัติเมื่อกดสรุปจ่ายเงินงวด</p>
+            <p style="font-size:0.84rem; color:var(--text-secondary); margin-top:-10px; margin-bottom:14px;">ยอดเบิกล่วงหน้าจะถูกนำไปหักออกจากค่าแรงให้อัตโนมัติเมื่อกดสรุปจ่ายเงินงวด</p>
 
             <div class="form-group">
-              <label>📅 วันที่เบิกเงิน</label>
+              <label><i data-lucide="calendar"></i> วันที่เบิกเงิน</label>
               <input type="date" id="adv-date" class="form-control" required />
             </div>
 
             <div class="form-group">
-              <label>👷 คนงานที่เบิก</label>
+              <label><i data-lucide="hard-hat"></i> คนงานที่เบิก</label>
               <select id="adv-worker" class="form-control" required></select>
             </div>
 
             <div class="form-group">
-              <label>💵 จำนวนเงินที่เบิก (บาท)</label>
+              <label><i data-lucide="banknote"></i> จำนวนเงินที่เบิก (บาท)</label>
               <input type="number" id="adv-amount" class="form-control" min="1" step="any" placeholder="0.00" required />
             </div>
 
             <div class="form-group">
-              <label>📝 เหตุผล / รายการเบิก</label>
+              <label><i data-lucide="file-text"></i> เหตุผล / รายการเบิก</label>
               <input type="text" id="adv-reason" class="form-control" placeholder="เช่น เบิกค่ากับข้าว, เบิกล่วงหน้ารายสัปดาห์..." />
             </div>
 
@@ -1367,18 +1382,18 @@
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:14px; margin-bottom:18px;">
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">📅 วันที่ตัดทุเรียน</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="calendar"></i> วันที่ตัดทุเรียน</label>
             <div class="date-input-wrapper">
               <input type="date" id="harv-date" class="form-control" onchange="onHarvestDateChange()" required />
-              <span class="thai-date-badge" id="harv-date-thai-badge">📅 วันนี้</span>
+              <span class="thai-date-badge" id="harv-date-thai-badge"><i data-lucide="calendar"></i> วันนี้</span>
             </div>
           </div>
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">🌳 สวน / แปลงที่ตัด</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="trees"></i> สวน / แปลงที่ตัด</label>
             <select id="harv-plot" class="form-control" onchange="onHarvestPlotChange()" required></select>
           </div>
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">👑 สายพันธุ์ทุเรียน</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="award"></i> สายพันธุ์ทุเรียน</label>
             <select id="harv-variety" class="form-control">
               <option value="หมอนทอง">หมอนทอง</option>
               <option value="กระดุม">กระดุม</option>
@@ -1389,11 +1404,11 @@
             </select>
           </div>
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">🔢 มีดที่ / รอบตัดที่</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="hash"></i> มีดที่ / รอบตัดที่</label>
             <input type="number" id="harv-round" class="form-control" min="1" value="1" />
           </div>
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">🏢 ชื่อล้ง / ผู้รับซื้อ</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="building-2"></i> ชื่อล้ง / ผู้รับซื้อ</label>
             <input type="text" id="harv-buyer" class="form-control" placeholder="เช่น ล้งเจ๊พรส่งออก, ขายหน้าสวน..." />
           </div>
         </div>
@@ -1422,11 +1437,11 @@
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:14px;">
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">💸 หักค่าจ้างทีมตัดเหมาในรอบนี้ (บาท — ถ้ามี)</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="banknote"></i> หักค่าจ้างทีมตัดเหมาในรอบนี้ (บาท — ถ้ามี)</label>
             <input type="number" id="harv-cost" class="form-control" min="0" step="any" placeholder="0.00" oninput="recalcHarvestLive()" />
           </div>
           <div>
-            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">📝 หมายเหตุใบชั่ง / เลขทะเบียนรถ</label>
+            <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="file-text"></i> หมายเหตุใบชั่ง / เลขทะเบียนรถ</label>
             <input type="text" id="harv-note" class="form-control" placeholder="เช่น เปอร์เซ็นต์แป้ง 34%, เงินโอนครบ..." />
           </div>
         </div>
@@ -1437,13 +1452,13 @@
         </label>
 
         <button type="submit" id="harv-submit-btn" class="btn btn-primary" style="width:100%; height:54px; font-size:1.05rem;">
-          💾 บันทึกผลผลิตและส่งยอดรายรับเข้าสมุดบัญชี
+          <i data-lucide="save"></i> บันทึกผลผลิตและส่งยอดรายรับเข้าสมุดบัญชี
         </button>
       </form>
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <div class="chart-card-header" style="margin-bottom:0;">📖 ประวัติการตัดทุเรียนและการขายแยกเกรด</div>
+          <div class="chart-card-header" style="margin-bottom:0;"><i data-lucide="book-open"></i> ประวัติการตัดทุเรียนและการขายแยกเกรด</div>
           <div style="display:flex; align-items:center; gap:8px;">
             <label style="font-size:0.84rem; font-weight:700; white-space:nowrap;">กรองตามแปลง:</label>
             <select id="harv-filter-scope" class="form-control" style="height:40px; min-width:210px;" onchange="onHarvestFilterChange()"></select>
@@ -1487,39 +1502,39 @@
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
               <div class="form-group" style="margin-bottom:0;">
-                <label>💧 ความชื้นดิน 15 ซม. (%)</label>
+                <label><i data-lucide="droplets"></i> ความชื้นดิน 15 ซม. (%)</label>
                 <input type="number" id="input-soil-15" class="form-control" value="42.5" min="0" max="100" step="0.1" oninput="runAgroAnalysis()" />
               </div>
               <div class="form-group" style="margin-bottom:0;">
-                <label>💧 ความชื้นดิน 30 ซม. (%)</label>
+                <label><i data-lucide="droplets"></i> ความชื้นดิน 30 ซม. (%)</label>
                 <input type="number" id="input-soil-30" class="form-control" value="55.0" min="0" max="100" step="0.1" oninput="runAgroAnalysis()" />
               </div>
             </div>
 
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
               <div class="form-group" style="margin-bottom:0;">
-                <label>🧪 ค่ากรด-ด่างดิน</label>
+                <label><i data-lucide="flask-conical"></i> ค่ากรด-ด่างดิน</label>
                 <input type="number" id="input-soil-ph" class="form-control" value="6.2" min="0" max="14" step="0.1" oninput="runAgroAnalysis()" />
               </div>
               <div class="form-group" style="margin-bottom:0;">
-                <label>⚡ ความเค็มดิน</label>
+                <label><i data-lucide="zap"></i> ความเค็มดิน</label>
                 <input type="number" id="input-soil-ec" class="form-control" value="1.2" min="0" max="10" step="0.1" oninput="runAgroAnalysis()" />
               </div>
             </div>
 
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
               <div class="form-group" style="margin-bottom:0;">
-                <label>🌡️ อุณหภูมิอากาศ (องศาเซลเซียส)</label>
+                <label><i data-lucide="thermometer"></i> อุณหภูมิอากาศ (องศาเซลเซียส)</label>
                 <input type="number" id="input-air-temp" class="form-control" value="31.5" step="0.1" oninput="runAgroAnalysis()" />
               </div>
               <div class="form-group" style="margin-bottom:0;">
-                <label>☁️ ความชื้นสัมพัทธ์ (%)</label>
+                <label><i data-lucide="cloud"></i> ความชื้นสัมพัทธ์ (%)</label>
                 <input type="number" id="input-air-hum" class="form-control" value="75" min="0" max="100" oninput="runAgroAnalysis()" />
               </div>
             </div>
 
             <div class="form-group" style="margin-bottom:0;">
-              <label>🌧️ ปริมาณน้ำฝนสะสม 24 ชม. (มม.)</label>
+              <label><i data-lucide="cloud-rain"></i> ปริมาณน้ำฝนสะสม 24 ชม. (มม.)</label>
               <input type="number" id="input-rain" class="form-control" value="0" min="0" step="0.1" oninput="runAgroAnalysis()" />
             </div>
 
@@ -1530,57 +1545,57 @@
         <div class="card">
           <div class="chart-card-header" style="display:flex; justify-content:space-between; align-items:center;">
             <span><i data-lucide="trending-up"></i> กราฟแนวโน้มความชื้นดิน 15 ซม. / 30 ซม.</span>
-            <span style="font-size:0.8rem; font-weight:800; color:var(--emerald-700); background:var(--emerald-100); padding:4px 10px; border-radius:12px;">อัปเดตอัตโนมัติ</span>
+            <span style="font-size:0.8rem; font-weight:800; color:var(--badge-emerald-fg); background:var(--badge-emerald-bg); padding:4px 10px; border-radius:12px;">อัปเดตอัตโนมัติ</span>
           </div>
 
           <div class="svg-chart-container">
             <svg width="100%" height="220" viewBox="0 0 500 200" preserveAspectRatio="none" id="agro-svg-chart">
-              <line x1="0" y1="40" x2="500" y2="40" stroke="#e2e8f0" stroke-width="1"/>
-              <line x1="0" y1="100" x2="500" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-              <line x1="0" y1="160" x2="500" y2="160" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="0" y1="40" x2="500" y2="40" stroke="var(--border-subtle)" stroke-width="1"/>
+              <line x1="0" y1="100" x2="500" y2="100" stroke="var(--border-subtle)" stroke-width="1"/>
+              <line x1="0" y1="160" x2="500" y2="160" stroke="var(--border-subtle)" stroke-width="1"/>
               <path d="M 20 60 Q 100 140, 200 150 T 350 80 T 480 65" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round" id="path-soil-15"/>
-              <path d="M 20 80 Q 100 110, 200 120 T 350 90 T 480 75" fill="none" stroke="#059669" stroke-width="3.5" stroke-dasharray="6 4" stroke-linecap="round" id="path-soil-30"/>
+              <path d="M 20 80 Q 100 110, 200 120 T 350 90 T 480 75" fill="none" stroke="#10b981" stroke-width="3.5" stroke-dasharray="6 4" stroke-linecap="round" id="path-soil-30"/>
               <circle cx="200" cy="150" r="7" fill="#2563eb" stroke="white" stroke-width="2" style="cursor:pointer" onclick="showSensorTooltip('วันทำสารแพคโคล', '15 ซม.: 18% งดน้ำ', '30 ซม.: 32% ดินแห้งเร่งดอก')"/>
               <circle cx="480" cy="65" r="8" fill="#2563eb" stroke="white" stroke-width="2.5" style="cursor:pointer" id="chart-point-current"/>
             </svg>
           </div>
 
-          <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:700; color:var(--slate-600); margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-top:10px;">
             <span>ก่อนทำสาร 7 วัน</span><span>วันทำสาร</span><span>หลังทำสาร 15 วัน</span><span>ค่าตรวจวัดปัจจุบัน</span>
           </div>
 
-          <div id="sensor-tt-box" style="margin-top:14px; padding:12px 14px; background:var(--blue-50); border:1px solid var(--blue-200); border-radius:10px; font-size:0.88rem; color:var(--blue-800); font-weight:600;">
-            💡 <strong>แนวโน้มการดูดซึมน้ำ</strong>: จุดสีน้ำเงินขวาสุดจะปรับระดับตามค่าความชื้นดิน 15 ซม. ที่คุณป้อนทันที
+          <div id="sensor-tt-box" style="margin-top:14px; padding:12px 14px; background:var(--badge-blue-bg); border:1px solid var(--badge-blue-bd); border-radius:10px; font-size:0.88rem; color:var(--badge-blue-fg); font-weight:600;">
+            <i data-lucide="lightbulb"></i> <strong>แนวโน้มการดูดซึมน้ำ</strong>: จุดสีน้ำเงินขวาสุดจะปรับระดับตามค่าความชื้นดิน 15 ซม. ที่คุณป้อนทันที
           </div>
         </div>
       </div>
 
       <div class="kpi-grid" style="margin-top:20px;">
-        <div class="card" style="border-left: 5px solid var(--blue-500)">
+        <div class="card kpi-card-blue">
           <div class="kpi-label">ความชื้นดินชั้นบน 15 ซม.</div>
-          <div class="kpi-value" id="kpi-soil-15" style="color:var(--blue-700)">42.5%</div>
-          <div class="kpi-trend" id="trend-soil-15">🟢 ดินมีความชื้นปานกลาง</div>
+          <div class="kpi-value" id="kpi-soil-15" style="color:var(--badge-blue-fg)">42.5%</div>
+          <div class="kpi-trend" id="trend-soil-15"><span class="status-pill-dot dot-normal"></span> ดินมีความชื้นปานกลาง</div>
         </div>
-        <div class="card" style="border-left: 5px solid var(--emerald-500)">
+        <div class="card kpi-card-emerald">
           <div class="kpi-label">ความชื้นดินชั้นราก 30 ซม.</div>
-          <div class="kpi-value" id="kpi-soil-30" style="color:var(--emerald-700)">55.0%</div>
-          <div class="kpi-trend" id="trend-soil-30">🟢 อยู่ในเกณฑ์เหมาะสม</div>
+          <div class="kpi-value" id="kpi-soil-30" style="color:var(--text-income)">55.0%</div>
+          <div class="kpi-trend" id="trend-soil-30"><span class="status-pill-dot dot-normal"></span> อยู่ในเกณฑ์เหมาะสม</div>
         </div>
-        <div class="card" style="border-left: 5px solid var(--amber-500)">
+        <div class="card">
           <div class="kpi-label">ค่าความกรด-ด่างดิน</div>
           <div class="kpi-value" id="kpi-soil-ph">6.2</div>
-          <div class="kpi-trend" id="trend-soil-ph">🟢 เหมาะสมต่อทุเรียนดีเยี่ยม</div>
+          <div class="kpi-trend" id="trend-soil-ph"><span class="status-pill-dot dot-normal"></span> เหมาะสมต่อทุเรียนดีเยี่ยม</div>
         </div>
-        <div class="card" style="border-left: 5px solid var(--purple-500)">
+        <div class="card">
           <div class="kpi-label">ค่าความเค็มดิน</div>
           <div class="kpi-value" id="kpi-soil-ec">1.2</div>
-          <div class="kpi-trend" id="trend-soil-ec">🟢 ไม่เค็ม ปลอดภัยต่อราก</div>
+          <div class="kpi-trend" id="trend-soil-ec"><span class="status-pill-dot dot-normal"></span> ไม่เค็ม ปลอดภัยต่อราก</div>
         </div>
       </div>
 
-      <div class="card" style="margin-top:20px; border: 1.5px solid var(--emerald-200); background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);">
-        <div class="chart-card-header" style="color:var(--emerald-800);">
-          🧑‍🌾 คำแนะนำการดูแลแปลงตามค่าที่ตรวจวัดได้
+      <div class="card" style="margin-top:20px; border: 1px solid var(--border-accent); background: var(--bg-gradient-mint);">
+        <div class="chart-card-header" style="color:var(--text-income);">
+          <i data-lucide="user-check"></i> คำแนะนำการดูแลแปลงตามค่าที่ตรวจวัดได้
         </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:12px;" id="expert-advisory-board"></div>
       </div>
@@ -1612,12 +1627,12 @@
             <div>
               <label>เลือกระยะการเจริญเติบโตของทุเรียน</label>
               <select id="calc-stage" class="form-control" onchange="calculateNutrients()">
-                <option value="หางปลา">🌱 ระยะแตกยอด / ใบหางปลา</option>
-                <option value="ใบกาง">🍃 ระยะใบอ่อนกางขยาย</option>
-                <option value="ใบเพสลาด">🌿 ระยะใบเพสลาด</option>
-                <option value="สะสมอาหาร" selected>🌸 ระยะสะสมอาหารเตรียมออกดอก</option>
-                <option value="ดอกบาน">🌺 ระยะดอกบาน / หางแย้ถอดหมวก</option>
-                <option value="ขยายพู">🍈 ระยะขยายพู / สร้างเนื้อ</option>
+                <option value="หางปลา">ระยะแตกยอด / ใบหางปลา</option>
+                <option value="ใบกาง">ระยะใบอ่อนกางขยาย</option>
+                <option value="ใบเพสลาด">ระยะใบเพสลาด</option>
+                <option value="สะสมอาหาร" selected>ระยะสะสมอาหารเตรียมออกดอก</option>
+                <option value="ดอกบาน">ระยะดอกบาน / หางแย้ถอดหมวก</option>
+                <option value="ขยายพู">ระยะขยายพู / สร้างเนื้อ</option>
               </select>
             </div>
             <div>
@@ -1625,75 +1640,75 @@
               <input type="number" id="calc-trees" class="form-control" value="1000" min="200" step="200" oninput="calculateNutrients()" />
             </div>
             <div>
-              <label>🌳 สวนและแปลงเป้าหมาย</label>
+              <label><i data-lucide="trees"></i> สวนและแปลงเป้าหมาย</label>
               <select id="calc-plot" class="form-control"></select>
             </div>
           </div>
 
-          <div style="background:var(--emerald-50); border:1.5px solid var(--emerald-200); padding:18px; border-radius:14px; margin-top:16px;">
-            <div style="font-size:0.95rem; font-weight:800; color:var(--emerald-800); margin-bottom:12px;" id="rec-header-title">📋 สูตรปุ๋ยและสารป้องกันที่แนะนำ (สำหรับถัง 1,000 ลิตร):</div>
+          <div style="background:var(--bg-gradient-mint); border:1px solid var(--border-accent); padding:18px; border-radius:14px; margin-top:16px;">
+            <div style="font-size:0.95rem; font-weight:800; color:var(--text-income); margin-bottom:12px;" id="rec-header-title"><i data-lucide="clipboard-list"></i> สูตรปุ๋ยและสารป้องกันที่แนะนำ (สำหรับถัง 1,000 ลิตร):</div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
-              <div style="background:white; padding:14px; border-radius:10px; border:1px solid var(--emerald-200); display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="background:var(--bg-surface); backdrop-filter:blur(16px); padding:14px; border-radius:12px; border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
                 <div>
-                  <div style="font-size:0.78rem; color:var(--slate-600); font-weight:700">ปุ๋ยทางดินหลัก</div>
-                  <div style="font-size:1.05rem; font-weight:800; color:var(--emerald-800); margin-top:2px;" id="rec-npk">8-24-24 หรือ 9-25-25</div>
-                  <div style="font-size:0.8rem; color:var(--slate-600); margin-top:4px;" id="rec-npk-sub">อัตรา 800 กรัม / ต้น</div>
+                  <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700">ปุ๋ยทางดินหลัก</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:var(--text-income); margin-top:2px;" id="rec-npk">8-24-24 หรือ 9-25-25</div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;" id="rec-npk-sub">อัตรา 800 กรัม / ต้น</div>
                 </div>
-                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--slate-200); font-size:0.82rem; font-weight:800; color:var(--rose-700);" id="rec-npk-cost">ประมาณ ฿1,600.00</div>
+                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border-subtle); font-size:0.82rem; font-weight:800; color:var(--text-expense);" id="rec-npk-cost">ประมาณ ฿1,600.00</div>
               </div>
 
-              <div style="background:white; padding:14px; border-radius:10px; border:1px solid var(--emerald-200); display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="background:var(--bg-surface); backdrop-filter:blur(16px); padding:14px; border-radius:12px; border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
                 <div>
-                  <div style="font-size:0.78rem; color:var(--slate-600); font-weight:700">ธาตุอาหารรอง-เสริม</div>
-                  <div style="font-size:1.05rem; font-weight:800; color:var(--emerald-800); margin-top:2px;" id="rec-camg">แคลเซียม-โบรอน + ซิงค์</div>
-                  <div style="font-size:0.8rem; color:var(--slate-600); margin-top:4px;" id="rec-camg-sub">อัตรา 1.0 ลิตร / ถัง 1,000 ลิตร</div>
+                  <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700">ธาตุอาหารรอง-เสริม</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:var(--text-income); margin-top:2px;" id="rec-camg">แคลเซียม-โบรอน + ซิงค์</div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;" id="rec-camg-sub">อัตรา 1.0 ลิตร / ถัง 1,000 ลิตร</div>
                 </div>
-                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--slate-200); font-size:0.82rem; font-weight:800; color:var(--rose-700);" id="rec-camg-cost">ประมาณ ฿390.00</div>
+                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border-subtle); font-size:0.82rem; font-weight:800; color:var(--text-expense);" id="rec-camg-cost">ประมาณ ฿390.00</div>
               </div>
 
-              <div style="background:white; padding:14px; border-radius:10px; border:1px solid var(--emerald-200); display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="background:var(--bg-surface); backdrop-filter:blur(16px); padding:14px; border-radius:12px; border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
                 <div>
-                  <div style="font-size:0.78rem; color:var(--slate-600); font-weight:700">ปุ๋ยทางใบ / ฮอร์โมน</div>
-                  <div style="font-size:1.05rem; font-weight:800; color:var(--emerald-800); margin-top:2px;" id="rec-znb">สะสมอาหาร 0-52-34 + ซอร์บิทอล</div>
-                  <div style="font-size:0.8rem; color:var(--slate-600); margin-top:4px;" id="rec-znb-sub">อัตรา 5.0 กก. / ถัง 1,000 ลิตร</div>
+                  <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700">ปุ๋ยทางใบ / ฮอร์โมน</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:var(--text-income); margin-top:2px;" id="rec-znb">สะสมอาหาร 0-52-34 + ซอร์บิทอล</div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;" id="rec-znb-sub">อัตรา 5.0 กก. / ถัง 1,000 ลิตร</div>
                 </div>
-                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--slate-200); font-size:0.82rem; font-weight:800; color:var(--rose-700);" id="rec-znb-cost">ประมาณ ฿771.00</div>
+                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border-subtle); font-size:0.82rem; font-weight:800; color:var(--text-expense);" id="rec-znb-cost">ประมาณ ฿771.00</div>
               </div>
 
-              <div style="background:white; padding:14px; border-radius:10px; border:1px solid var(--emerald-200); display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="background:var(--bg-surface); backdrop-filter:blur(16px); padding:14px; border-radius:12px; border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
                 <div>
-                  <div style="font-size:0.78rem; color:var(--slate-600); font-weight:700">การป้องกันโรคและแมลง</div>
-                  <div style="font-size:1.05rem; font-weight:800; color:var(--rose-700); margin-top:2px;" id="rec-pest">ป้องกันราสีชมพู & ไฟทอปธอรา</div>
-                  <div style="font-size:0.8rem; color:var(--slate-600); margin-top:4px;" id="rec-pest-sub">พ่นฟอสอีทิล-อะลูมิเนียม 1.5 กก.</div>
+                  <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700">การป้องกันโรคและแมลง</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:var(--text-expense); margin-top:2px;" id="rec-pest">ป้องกันราสีชมพู & ไฟทอปธอรา</div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;" id="rec-pest-sub">พ่นฟอสอีทิล-อะลูมิเนียม 1.5 กก.</div>
                 </div>
-                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--slate-200); font-size:0.82rem; font-weight:800; color:var(--rose-700);" id="rec-pest-cost">ประมาณ ฿650.00</div>
+                <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border-subtle); font-size:0.82rem; font-weight:800; color:var(--text-expense);" id="rec-pest-cost">ประมาณ ฿650.00</div>
               </div>
             </div>
 
-            <div style="background:white; border:1.5px solid var(--emerald-500); border-radius:12px; padding:16px; margin-top:16px; box-shadow:var(--shadow-sm);">
+            <div style="background:var(--bg-surface); backdrop-filter:blur(16px); border:1px solid var(--border-accent); border-radius:12px; padding:16px; margin-top:16px; box-shadow:var(--shadow-sm);">
               <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; align-items:end;">
                 <div>
-                  <label style="font-size:0.86rem; font-weight:800; color:var(--slate-800); display:block; margin-bottom:4px;">💵 ยอดค่าใช้จ่ายรวม (บาท — แก้ไขได้)</label>
-                  <input type="number" id="calc-total-cost" class="form-control" min="0" step="0.01" value="3411.00" style="font-size:1.25rem; font-weight:800; color:var(--rose-700); height:50px;" />
+                  <label style="font-size:0.86rem; font-weight:800; color:var(--text-primary); display:block; margin-bottom:4px;"><i data-lucide="banknote"></i> ยอดค่าใช้จ่ายรวม (บาท — แก้ไขได้)</label>
+                  <input type="number" id="calc-total-cost" class="form-control" min="0" step="0.01" value="3411.00" style="font-size:1.25rem; font-weight:800; color:var(--text-expense); height:50px;" />
                 </div>
                 <div>
-                  <label style="font-size:0.86rem; font-weight:800; color:var(--slate-800); display:block; margin-bottom:4px;">📝 หมายเหตุ / ร้านค้า (ไม่บังคับ)</label>
+                  <label style="font-size:0.86rem; font-weight:800; color:var(--text-primary); display:block; margin-bottom:4px;"><i data-lucide="file-text"></i> หมายเหตุ / ร้านค้า (ไม่บังคับ)</label>
                   <input type="text" id="calc-note" class="form-control" style="height:50px;" placeholder="เช่น ซื้อร้านเกษตรใกล้สวน, พ่นรอบที่ 1" />
                 </div>
               </div>
 
-              <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.88rem; font-weight:700; color:var(--slate-700); cursor:pointer;">
+              <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.88rem; font-weight:700; color:var(--text-secondary); cursor:pointer;">
                 <input type="checkbox" id="calc-also-save-field" checked style="width:18px; height:18px; accent-color:var(--emerald-600);" />
                 บันทึกสูตรนี้ลงประวัติงานแปลงควบคู่กับสมุดบัญชีพร้อมกัน
               </label>
 
               <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-top:14px;">
                 <button type="button" id="btn-calc-save-ledger" class="btn btn-primary" style="height:52px; font-size:1rem; width:100%;" onclick="saveCalcExpenseToLedgerAndSheet()">
-                  💰 บันทึกเข้าสมุดบัญชีและซิงค์สำรอง
+                  <i data-lucide="wallet"></i> บันทึกเข้าสมุดบัญชีและซิงค์สำรอง
                 </button>
                 <button type="button" class="btn btn-outline" style="height:52px; width:100%;" onclick="saveAgronomyRecommendation()">
-                  📋 บันทึกเฉพาะสูตรลงงานแปลง
+                  <i data-lucide="clipboard-check"></i> บันทึกเฉพาะสูตรลงงานแปลง
                 </button>
               </div>
             </div>
@@ -1701,7 +1716,7 @@
         </div>
 
         <div class="card">
-          <div class="chart-card-header">🧪 2. คำนวณการปรับค่ากรด-ด่างของน้ำพ่นยา และปริมาณน้ำต่อต้น</div>
+          <div class="chart-card-header"><i data-lucide="flask-conical"></i> 2. คำนวณการปรับค่ากรด-ด่างของน้ำพ่นยา และปริมาณน้ำต่อต้น</div>
 
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px;" class="form-group">
             <div>
@@ -1739,30 +1754,30 @@
 
         <form id="field-form" onsubmit="saveLog(event)" class="card">
           <div class="form-group">
-            <label>📅 วันที่ปฏิบัติงาน</label>
+            <label><i data-lucide="calendar"></i> วันที่ปฏิบัติงาน</label>
             <div class="date-input-wrapper">
               <input type="date" id="log-date" class="form-control" onchange="calculateFlowerDates(); updateAllThaiDateBadges();" required />
-              <span class="thai-date-badge" id="log-date-thai-badge">📅 วันนี้</span>
+              <span class="thai-date-badge" id="log-date-thai-badge"><i data-lucide="calendar"></i> วันนี้</span>
             </div>
           </div>
 
           <div class="form-group">
-            <label>🌳 เลือกสวนและแปลง</label>
+            <label><i data-lucide="trees"></i> เลือกสวนและแปลง</label>
             <select id="log-plot" class="form-control" required></select>
           </div>
 
           <div class="form-group">
-            <label>⚙️ ประเภทกิจกรรม</label>
+            <label><i data-lucide="settings"></i> ประเภทกิจกรรม</label>
             <select id="log-activity" class="form-control" onchange="onActivityChange()" required>
-              <option value="🌸 ราดสาร / ทำสารแพคโคล">🌸 ราดสาร / ทำสารแพคโคลบิวทราโซล</option>
-              <option value="🧪 พ่นยา / สารเคมี">🧪 พ่นยา / ปุ๋ยทางใบ / ฮอร์โมน</option>
-              <option value="🌿 ใส่ปุ๋ยทางดิน">🌿 ใส่ปุ๋ยทางดิน</option>
-              <option value="✂️ ตัดหญ้าในสวน">✂️ ตัดหญ้าในสวน</option>
-              <option value="🌾 พ่นยาฆ่าหญ้า">🌾 พ่นยาฆ่าหญ้า</option>
-              <option value="🧹 เก็บกิ่งไม้ / ตกแต่งกิ่ง">🧹 เก็บกิ่งไม้ / แต่งกิ่ง</option>
-              <option value="💧 ต่อท่อน้ำ / ซ่อมระบบน้ำ">💧 ต่อท่อน้ำ / ซ่อมระบบน้ำ</option>
-              <option value="🍈 โยงลูก / แต่งดอก / แต่งผล">🍈 โยงลูก / แต่งดอก / คัดผล</option>
-              <option value="อื่นๆ (ระบุเพิ่มเติม)">🔧 กิจกรรมอื่นๆ (ระบุเอง)</option>
+              <option value="ราดสาร / ทำสารแพคโคล">ราดสาร / ทำสารแพคโคลบิวทราโซล</option>
+              <option value="พ่นยา / สารเคมี">พ่นยา / ปุ๋ยทางใบ / ฮอร์โมน</option>
+              <option value="ใส่ปุ๋ยทางดิน">ใส่ปุ๋ยทางดิน</option>
+              <option value="ตัดหญ้าในสวน">ตัดหญ้าในสวน</option>
+              <option value="พ่นยาฆ่าหญ้า">พ่นยาฆ่าหญ้า</option>
+              <option value="เก็บกิ่งไม้ / ตกแต่งกิ่ง">เก็บกิ่งไม้ / แต่งกิ่ง</option>
+              <option value="ต่อท่อน้ำ / ซ่อมระบบน้ำ">ต่อท่อน้ำ / ซ่อมระบบน้ำ</option>
+              <option value="โยงลูก / แต่งดอก / แต่งผล">โยงลูก / แต่งดอก / คัดผล</option>
+              <option value="อื่นๆ (ระบุเพิ่มเติม)">กิจกรรมอื่นๆ (ระบุเอง)</option>
             </select>
 
             <div id="custom-activity-box" class="custom-input-box hidden" style="margin-top:10px;">
@@ -1770,14 +1785,14 @@
             </div>
           </div>
 
-          <div id="chemical-induction-section" class="form-group" style="background:var(--emerald-50); border:1.5px solid var(--emerald-200); padding:16px; border-radius:var(--radius-lg);">
-            <label style="color:var(--emerald-800); font-weight:800;">
-              🌸 คำนวณคาดการณ์พัฒนาการทุเรียน 10 ระยะ
+          <div id="chemical-induction-section" class="form-group" style="background:var(--bg-gradient-mint); border:1px solid var(--border-accent); padding:16px; border-radius:var(--radius-lg);">
+            <label style="color:var(--text-income); font-weight:800;">
+              <i data-lucide="sparkles"></i> คำนวณคาดการณ์พัฒนาการทุเรียน 10 ระยะ
             </label>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-top:12px;">
               <div>
-                <label style="font-size:0.82rem;">👑 สายพันธุ์ทุเรียน</label>
+                <label style="font-size:0.82rem;"><i data-lucide="award"></i> สายพันธุ์ทุเรียน</label>
                 <select id="induction-variety-select" class="form-control" style="height:44px;" onchange="syncVariety('form')">
                   <option value="monthong" selected>หมอนทอง (120 วัน)</option>
                   <option value="kradoom">กระดุมทอง (90 วัน)</option>
@@ -1792,42 +1807,42 @@
             </div>
 
             <div style="margin-top:16px;">
-              <div style="font-size:0.88rem; font-weight:800; color:var(--emerald-800); margin-bottom:8px;">📅 ตารางคาดการณ์พัฒนาการทั้ง 10 ระยะ:</div>
+              <div style="font-size:0.88rem; font-weight:800; color:var(--text-income); margin-bottom:8px;"><i data-lucide="calendar-days"></i> ตารางคาดการณ์พัฒนาการทั้ง 10 ระยะ:</div>
               <div id="form-10-stage-grid" class="stage-10-grid"></div>
             </div>
           </div>
 
           <div id="spray-section" class="form-group hidden">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-              <label style="color:var(--emerald-800); margin-bottom:0">🧪 สูตรผสมพ่นยา (ต่อน้ำ 200 ลิตร)</label>
+              <label style="color:var(--text-income); margin-bottom:0"><i data-lucide="flask-conical"></i> สูตรผสมพ่นยา (ต่อน้ำ 200 ลิตร)</label>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:0.86rem; font-weight:700; color:var(--slate-700)">จำนวนถังที่พ่น:</span>
+                <span style="font-size:0.86rem; font-weight:700; color:var(--text-secondary)">จำนวนถังที่พ่น:</span>
                 <input type="number" id="tank-count" class="form-control" style="width:85px; height:42px; text-align:center" value="1" min="1" />
-                <span style="font-size:0.86rem; font-weight:700; color:var(--slate-600)">ถัง</span>
+                <span style="font-size:0.86rem; font-weight:700; color:var(--text-muted)">ถัง</span>
               </div>
             </div>
 
             <div class="itemized-box">
               <div id="spray-items-container"></div>
-              <button type="button" class="btn btn-outline" style="width:100%; height:46px; margin-top:6px; border:2px dashed var(--emerald-500); color:var(--emerald-700);" onclick="addSprayItem()">
-                ➕ เพิ่มรายการยา / ปุ๋ยทางใบ
+              <button type="button" class="btn btn-outline" style="width:100%; height:46px; margin-top:6px; border:1px dashed var(--emerald-500); color:var(--text-income);" onclick="addSprayItem()">
+                <i data-lucide="plus"></i> เพิ่มรายการยา / ปุ๋ยทางใบ
               </button>
             </div>
           </div>
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;" class="form-group">
             <div>
-              <label>💵 ค่าแรงงาน (บาท)</label>
+              <label><i data-lucide="banknote"></i> ค่าแรงงาน (บาท)</label>
               <input type="number" id="log-cost-labour" class="form-control" placeholder="0.00" value="0" />
             </div>
             <div>
-              <label>⛽ ค่าวัสดุ/สารเคมี (บาท)</label>
+              <label><i data-lucide="fuel"></i> ค่าวัสดุ/สารเคมี (บาท)</label>
               <input type="number" id="log-cost-mat" class="form-control" placeholder="0.00" value="0" />
             </div>
           </div>
 
           <div class="form-group">
-            <label>📝 หมายเหตุ / รายละเอียดเพิ่มเติม</label>
+            <label><i data-lucide="file-text"></i> หมายเหตุ / รายละเอียดเพิ่มเติม</label>
             <input type="text" id="log-note" class="form-control" placeholder="เช่น ดินชื้นปานกลาง, งดน้ำหลังราดสาร..." />
           </div>
 
@@ -1858,42 +1873,42 @@
 
         <form id="plant-form" onsubmit="savePlantSurvey(event)" class="card">
           <div class="form-group">
-            <label>📅 วันที่สำรวจ</label>
+            <label><i data-lucide="calendar"></i> วันที่สำรวจ</label>
             <div class="date-input-wrapper">
               <input type="date" id="plant-date" class="form-control" onchange="updateAllThaiDateBadges()" required />
-              <span class="thai-date-badge" id="plant-date-thai-badge">📅 วันนี้</span>
+              <span class="thai-date-badge" id="plant-date-thai-badge"><i data-lucide="calendar"></i> วันนี้</span>
             </div>
           </div>
 
           <div class="form-group">
-            <label>🌳 เลือกสวนและแปลงที่สำรวจ</label>
+            <label><i data-lucide="trees"></i> เลือกสวนและแปลงที่สำรวจ</label>
             <select id="plant-plot" class="form-control" required></select>
           </div>
 
           <div class="form-group">
-            <label>🌱 ระยะการเจริญเติบโตของต้น</label>
+            <label><i data-lucide="sprout"></i> ระยะการเจริญเติบโตของต้น</label>
             <select id="plant-stage" class="form-control" onchange="checkCustomOption('plant-stage', 'custom-stage-box')" required>
-              <optgroup label="🍃 ระยะชุดใบ">
-                <option value="🍃 ใบหางตระกวด">🍃 ใบหางตระกวด / แทงยอดอ่อน</option>
-                <option value="🍃 ใบอ่อนสีทอง">🍃 ใบอ่อนสีทอง / ใบหางปลา</option>
-                <option value="🍃 ใบเพสลาด" selected>🍃 ใบเพสลาด</option>
-                <option value="🍃 ใบแก่เขียวเข้ม">🍃 ใบแก่เขียวเข้มพร้อมสะสมอาหาร</option>
-                <option value="🍃 พักยอด">🍃 พักยอด</option>
+              <optgroup label="ระยะชุดใบ">
+                <option value="ใบหางตระกวด">ใบหางตระกวด / แทงยอดอ่อน</option>
+                <option value="ใบอ่อนสีทอง">ใบอ่อนสีทอง / ใบหางปลา</option>
+                <option value="ใบเพสลาด" selected>ใบเพสลาด</option>
+                <option value="ใบแก่เขียวเข้ม">ใบแก่เขียวเข้มพร้อมสะสมอาหาร</option>
+                <option value="พักยอด">พักยอด</option>
               </optgroup>
-              <optgroup label="🌸 ระยะดอก">
-                <option value="🌸 ระยะไข่ปลา / ตาพู">🌸 ระยะไข่ปลา / ตาพู</option>
-                <option value="🌸 ระยะเหง้าเฮ้ง / หัวกำไล">🌸 ระยะเหง้าเฮ้ง / หัวกำไล</option>
-                <option value="🌸 ระยะมะเขือพวง">🌸 ระยะมะเขือพวง</option>
-                <option value="🌸 ระยะหัวฉีด">🌸 ระยะหัวฉีด</option>
-                <option value="🌸 ระยะดอกบาน">🌸 ระยะดอกบาน</option>
+              <optgroup label="ระยะดอก">
+                <option value="ระยะไข่ปลา / ตาพู">ระยะไข่ปลา / ตาพู</option>
+                <option value="ระยะเหง้าเฮ้ง / หัวกำไล">ระยะเหง้าเฮ้ง / หัวกำไล</option>
+                <option value="ระยะมะเขือพวง">ระยะมะเขือพวง</option>
+                <option value="ระยะหัวฉีด">ระยะหัวฉีด</option>
+                <option value="ระยะดอกบาน">ระยะดอกบาน</option>
               </optgroup>
-              <optgroup label="🍈 ระยะติดผล">
-                <option value="🍈 หางแย้ถอดหมวก">🍈 หางแย้ถอดหมวก</option>
-                <option value="🍈 ระยะกระปุก (30-45 วัน)">🍈 ระยะกระปุก (30-45 วัน)</option>
-                <option value="🍈 ขยายพู / สร้างเนื้อ (60-90 วัน)">🍈 ขยายพู / สร้างเนื้อ (60-90 วัน)</option>
-                <option value="🍈 ผลแก่พร้อมเก็บเกี่ยว">🍈 ผลแก่พร้อมเก็บเกี่ยว</option>
+              <optgroup label="ระยะติดผล">
+                <option value="หางแย้ถอดหมวก">หางแย้ถอดหมวก</option>
+                <option value="ระยะกระปุก (30-45 วัน)">ระยะกระปุก (30-45 วัน)</option>
+                <option value="ขยายพู / สร้างเนื้อ (60-90 วัน)">ขยายพู / สร้างเนื้อ (60-90 วัน)</option>
+                <option value="ผลแก่พร้อมเก็บเกี่ยว">ผลแก่พร้อมเก็บเกี่ยว</option>
               </optgroup>
-              <option value="อื่นๆ (ระบุเพิ่มเติม)">❓ ระยะอื่นๆ (ระบุเอง)</option>
+              <option value="อื่นๆ (ระบุเพิ่มเติม)">ระยะอื่นๆ (ระบุเอง)</option>
             </select>
             <div id="custom-stage-box" class="custom-input-box hidden" style="margin-top:10px;">
               <input type="text" id="custom-stage-text" class="form-control" placeholder="ระบุระยะพัฒนาการ..." />
@@ -1901,13 +1916,13 @@
           </div>
 
           <div class="form-group">
-            <label>🍃 สภาพใบและทรงพุ่ม</label>
+            <label><i data-lucide="leaf"></i> สภาพใบและทรงพุ่ม</label>
             <select id="plant-leaf-condition" class="form-control" onchange="checkCustomOption('plant-leaf-condition', 'custom-leaf-box')" required>
               <option value="เขียวเข้มมันเงา สมบูรณ์ดี">เขียวเข้มมันเงา สมบูรณ์ดี</option>
               <option value="ใบเขียวซีด ขาดธาตุอาหาร">ใบเขียวซีด ขาดธาตุอาหาร</option>
               <option value="ขอบใบไหม้ / ใบติดส้ม">ขอบใบไหม้ / ใบติดส้ม</option>
               <option value="ใบร่วงพุ่มโทรม">ใบร่วงพุ่มโทรม</option>
-              <option value="อื่นๆ (ระบุเพิ่มเติม)">❓ สภาพใบอื่นๆ (ระบุเอง)</option>
+              <option value="อื่นๆ (ระบุเพิ่มเติม)">สภาพใบอื่นๆ (ระบุเอง)</option>
             </select>
             <div id="custom-leaf-box" class="custom-input-box hidden" style="margin-top:10px;">
               <input type="text" id="custom-leaf-text" class="form-control" placeholder="ระบุสภาพใบ..." />
@@ -1915,7 +1930,7 @@
           </div>
 
           <div class="form-group">
-            <label>🐛 ศัตรูพืชและโรคทางใบที่พบ</label>
+            <label><i data-lucide="bug"></i> ศัตรูพืชและโรคทางใบที่พบ</label>
             <select id="plant-pest" class="form-control" onchange="checkCustomOption('plant-pest', 'custom-pest-box')" required>
               <option value="ไม่พบศัตรูพืชระบาด">ไม่พบศัตรูพืชระบาด</option>
               <option value="พบเพลี้ยไก่แจ้">พบเพลี้ยไก่แจ้</option>
@@ -1923,7 +1938,7 @@
               <option value="พบไรแดง">พบไรแดง</option>
               <option value="พบโรคใบติด / แอนแทรคโนส">พบโรคใบติด / แอนแทรคโนส</option>
               <option value="พบโรคราแป้ง / ราดำ">พบโรคราแป้ง / ราดำ</option>
-              <option value="อื่นๆ (ระบุเพิ่มเติม)">❓ โรคหรือแมลงอื่นๆ (ระบุเอง)</option>
+              <option value="อื่นๆ (ระบุเพิ่มเติม)">โรคหรือแมลงอื่นๆ (ระบุเอง)</option>
             </select>
             <div id="custom-pest-box" class="custom-input-box hidden" style="margin-top:10px;">
               <input type="text" id="custom-pest-text" class="form-control" placeholder="ระบุโรคหรือแมลงที่พบ..." />
@@ -1931,13 +1946,13 @@
           </div>
 
           <div class="form-group">
-            <label>🪵 สภาพลำต้นและโรครากเน่าโคนเน่า</label>
+            <label><i data-lucide="shield-alert"></i> สภาพลำต้นและโรครากเน่าโคนเน่า</label>
             <select id="plant-trunk" class="form-control" onchange="checkCustomOption('plant-trunk', 'custom-trunk-box')" required>
               <option value="ลำต้นปกติ ไร้แผลเน่า">ลำต้นปกติ ไร้แผลเน่า</option>
               <option value="พบแผลน้ำเยิ้มไฟทอปธอรา">พบแผลน้ำเยิ้มไฟทอปธอรา</option>
               <option value="แผลไฟทอปธอราแห้งสมานดีแล้ว">แผลไฟทอปธอราแห้งสมานดีแล้ว</option>
               <option value="พบมอดเจาะลำต้น">พบมอดเจาะลำต้น</option>
-              <option value="อื่นๆ (ระบุเพิ่มเติม)">❓ อาการลำต้นอื่นๆ (ระบุเอง)</option>
+              <option value="อื่นๆ (ระบุเพิ่มเติม)">อาการลำต้นอื่นๆ (ระบุเอง)</option>
             </select>
             <div id="custom-trunk-box" class="custom-input-box hidden" style="margin-top:10px;">
               <input type="text" id="custom-trunk-text" class="form-control" placeholder="ระบุอาการลำต้น..." />
@@ -1945,28 +1960,28 @@
           </div>
 
           <div class="form-group">
-            <label>⭐ คะแนนความสมบูรณ์ต้นโดยรวม</label>
+            <label><i data-lucide="star"></i> คะแนนความสมบูรณ์ต้นโดยรวม</label>
             <div class="segmented-control">
-              <button type="button" class="segmented-btn" onclick="selectVigour(this, 1)">1★ โทรม</button>
-              <button type="button" class="segmented-btn" onclick="selectVigour(this, 2)">2★ พอใช้</button>
-              <button type="button" class="segmented-btn" onclick="selectVigour(this, 3)">3★ ดี</button>
-              <button type="button" class="segmented-btn active" onclick="selectVigour(this, 4)">4★ ดีมาก</button>
-              <button type="button" class="segmented-btn" onclick="selectVigour(this, 5)">5★ ดีเยี่ยม</button>
+              <button type="button" class="segmented-btn" onclick="selectVigour(this, 1)">ระดับ 1 โทรม</button>
+              <button type="button" class="segmented-btn" onclick="selectVigour(this, 2)">ระดับ 2 พอใช้</button>
+              <button type="button" class="segmented-btn" onclick="selectVigour(this, 3)">ระดับ 3 ดี</button>
+              <button type="button" class="segmented-btn active" onclick="selectVigour(this, 4)">ระดับ 4 ดีมาก</button>
+              <button type="button" class="segmented-btn" onclick="selectVigour(this, 5)">ระดับ 5 ดีเยี่ยม</button>
             </div>
           </div>
 
           <div class="form-group">
-            <label>💬 บันทึกอาการเพิ่มเติม</label>
+            <label><i data-lucide="message-square"></i> บันทึกอาการเพิ่มเติม</label>
             <input type="text" id="plant-custom-notes" class="form-control" placeholder="เช่น ต้นโซนทิศใต้เริ่มแตกยอดอ่อน, รากฝอยเดินดี..." />
           </div>
 
           <div class="form-group">
-            <label>📝 แนวทางการดูแลรักษา</label>
+            <label><i data-lucide="file-text"></i> แนวทางการดูแลรักษา</label>
             <input type="text" id="plant-recommendation" class="form-control" placeholder="เช่น พ่นป้องกันเพลี้ยไก่แจ้ + เสริมซิงค์และแมกนีเซียม" value="ฉีดป้องกันเพลี้ยไก่แจ้ + พ่นซิงค์คีเลตบำรุงใบเพสลาด" />
           </div>
 
           <div style="margin-top:24px;">
-            <button type="submit" class="btn btn-primary" style="width:100%; height:52px; font-size:1.02rem;">💾 บันทึกผลการสำรวจต้น</button>
+            <button type="submit" class="btn btn-primary" style="width:100%; height:52px; font-size:1.02rem;"><i data-lucide="save"></i> บันทึกผลการสำรวจต้น</button>
           </div>
         </form>
       </div>
@@ -2230,10 +2245,10 @@
         </div>
       </div>
 
-      <div id="drilldown-card" class="card hidden" style="margin-bottom:24px; border-color:var(--emerald-500); background:var(--emerald-50);">
+      <div id="drilldown-card" class="card hidden" style="margin-bottom:24px; border-color:var(--border-accent); background:var(--bg-gradient-mint);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h3 id="drill-title" style="font-size:1.05rem; font-weight:800; color:var(--emerald-800)">🔍 รายละเอียดรายการในหมวดหมู่</h3>
-          <button class="btn btn-outline" style="height:36px; padding:0 12px; font-size:0.82rem;" onclick="document.getElementById('drilldown-card').classList.add('hidden')">✕ ปิดหน้าต่าง</button>
+          <h3 id="drill-title" style="font-size:1.05rem; font-weight:800; color:var(--text-income)"><i data-lucide="search"></i> รายละเอียดรายการในหมวดหมู่</h3>
+          <button class="btn btn-outline" style="height:36px; padding:0 12px; font-size:0.82rem;" onclick="document.getElementById('drilldown-card').classList.add('hidden')"><i data-lucide="x"></i> ปิดหน้าต่าง</button>
         </div>
         <div class="table-container">
           <table class="table-responsive-card">
@@ -2261,35 +2276,35 @@
   <!-- ป็อปอัปเพิ่ม/แก้ไขสวน -->
   <div id="orchard-modal" class="auth-overlay hidden" onclick="closeOrchardModal(event)">
     <form onsubmit="saveOrchardForm(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closeOrchardModal()">✕</button>
-      <div class="auth-title" id="orchard-modal-title" style="text-align:left; margin-bottom:14px;">➕ เพิ่มสวนใหม่</div>
+      <button type="button" class="modal-close-btn" onclick="closeOrchardModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="orchard-modal-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="plus-circle"></i> เพิ่มสวนใหม่</div>
       <input type="hidden" id="orc-id" />
 
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;" class="form-group">
         <div>
-          <label>🏡 ชื่อสวน (ตั้งชื่อเองได้อิสระ)</label>
+          <label><i data-lucide="trees"></i> ชื่อสวน (ตั้งชื่อเองได้อิสระ)</label>
           <input type="text" id="orc-name" class="form-control" placeholder="เช่น สวนทุเรียนเขาสอยดาว" required />
         </div>
         <div>
-          <label>📍 ที่ตั้ง / ตำบล / จังหวัด</label>
+          <label><i data-lucide="map-pin"></i> ที่ตั้ง / ตำบล / จังหวัด</label>
           <input type="text" id="orc-address" class="form-control" placeholder="เช่น ต.คมบาง อ.เมือง จ.จันทบุรี" />
         </div>
       </div>
 
       <div class="form-group">
-        <label>📐 ขนาดพื้นที่รวมของสวน (ไร่ - งาน - ตารางวา)</label>
+        <label><i data-lucide="ruler"></i> ขนาดพื้นที่รวมของสวน (ไร่ - งาน - ตารางวา)</label>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
           <input type="number" id="orc-rai" class="form-control" min="0" placeholder="ไร่" oninput="updateOrchardAreaPreview()" />
           <input type="number" id="orc-ngan" class="form-control" min="0" max="3" placeholder="งาน" oninput="updateOrchardAreaPreview()" />
           <input type="number" id="orc-wah" class="form-control" min="0" step="any" placeholder="ตารางวา" oninput="updateOrchardAreaPreview()" />
         </div>
-        <div id="orc-area-preview" style="font-size:0.8rem; color:var(--emerald-700); font-weight:700; margin-top:4px;"></div>
+        <div id="orc-area-preview" style="font-size:0.8rem; color:var(--text-income); font-weight:700; margin-top:4px;"></div>
       </div>
 
       <div class="form-group">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-          <label style="margin-bottom:0;">🛰️ ปักหมุดพิกัดหลักของสวนบนแผนที่ดาวเทียม (ใช้ดึงพยากรณ์อากาศประจำสวน)</label>
-          <button type="button" class="btn btn-outline" style="height:34px; padding:0 12px; font-size:0.8rem;" onclick="useMyLocation()">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
+          <label style="margin-bottom:0;"><i data-lucide="satellite"></i> ปักหมุดพิกัดหลักของสวนบนแผนที่ดาวเทียม (ใช้ดึงพยากรณ์อากาศประจำสวน)</label>
+          <button type="button" class="btn btn-outline" style="height:34px; padding:0 12px; font-size:0.8rem;" onclick="useMyLocation()"><i data-lucide="navigation"></i> ใช้ตำแหน่งปัจจุบันของฉัน</button>
         </div>
         <div id="orc-map"></div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
@@ -2299,12 +2314,12 @@
       </div>
 
       <div class="form-group" style="margin-bottom:16px;">
-        <label>📝 หมายเหตุประจำสวน</label>
+        <label><i data-lucide="file-text"></i> หมายเหตุประจำสวน</label>
         <input type="text" id="orc-note" class="form-control" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)..." />
       </div>
 
       <div class="modal-actions-row">
-        <button type="submit" id="orc-save-btn" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกข้อมูลสวน</button>
+        <button type="submit" id="orc-save-btn" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกข้อมูลสวน</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeOrchardModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2313,17 +2328,17 @@
   <!-- ป็อปอัปเพิ่ม/แก้ไขแปลงย่อย -->
   <div id="plot-modal" class="auth-overlay hidden" onclick="closePlotModal(event)">
     <form onsubmit="savePlotForm(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closePlotModal()">✕</button>
-      <div class="auth-title" id="plot-modal-title" style="text-align:left; margin-bottom:14px;">➕ เพิ่มแปลง / โซนย่อย</div>
+      <button type="button" class="modal-close-btn" onclick="closePlotModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="plot-modal-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="plus-circle"></i> เพิ่มแปลง / โซนย่อย</div>
       <input type="hidden" id="plt-id" />
 
       <div class="modal-grid-2 form-group">
         <div>
-          <label>🏡 สังกัดสวน</label>
+          <label><i data-lucide="trees"></i> สังกัดสวน</label>
           <select id="plt-orchard" class="form-control" required></select>
         </div>
         <div>
-          <label>🧩 ชื่อแปลง / โซนย่อย (ตั้งเองได้อิสระ)</label>
+          <label><i data-lucide="layers"></i> ชื่อแปลง / โซนย่อย (ตั้งเองได้อิสระ)</label>
           <input type="text" id="plt-name" class="form-control" placeholder="เช่น แปลงเนินหน้าบ้าน, โซน A" required />
         </div>
       </div>
@@ -2346,46 +2361,46 @@
 
       <div class="modal-grid-2 form-group">
         <div>
-          <label>👑 สายพันธุ์หลักในแปลง</label>
+          <label><i data-lucide="award"></i> สายพันธุ์หลักในแปลง</label>
           <select id="plt-variety" class="form-control" onchange="onPlotSelectChange('plt-variety', 'plt-variety-other')"></select>
           <input type="text" id="plt-variety-other" class="form-control hidden" style="margin-top:6px;" placeholder="ระบุชื่อสายพันธุ์เอง..." />
         </div>
         <div>
-          <label>🌱 อายุต้นเฉลี่ย (ปี)</label>
+          <label><i data-lucide="sprout"></i> อายุต้นเฉลี่ย (ปี)</label>
           <input type="number" step="0.5" min="0" id="plt-age" class="form-control" placeholder="เช่น 6" />
         </div>
       </div>
 
       <div class="modal-grid-2 form-group">
         <div>
-          <label>💧 ระบบให้น้ำ</label>
+          <label><i data-lucide="droplets"></i> ระบบให้น้ำ</label>
           <select id="plt-irrigation" class="form-control" onchange="onPlotSelectChange('plt-irrigation', 'plt-irrigation-other')"></select>
           <input type="text" id="plt-irrigation-other" class="form-control hidden" style="margin-top:6px;" placeholder="ระบุระบบน้ำเอง..." />
         </div>
         <div>
-          <label>🚰 จำนวนโซนวาล์วน้ำ (วาล์ว)</label>
+          <label><i data-lucide="gauge"></i> จำนวนโซนวาล์วน้ำ (วาล์ว)</label>
           <input type="number" min="0" step="1" id="plt-valves" class="form-control" placeholder="เช่น 4" />
         </div>
       </div>
 
       <div class="modal-grid-2 form-group" style="margin-bottom:16px;">
         <div>
-          <label>🩺 สถานะการดูแลแปลง</label>
+          <label><i data-lucide="activity"></i> สถานะการดูแลแปลง</label>
           <select id="plt-health-status" class="form-control">
-            <option value="auto">🤖 ประเมินอัตโนมัติจากข้อมูลสวน</option>
-            <option value="normal">🟢 ปกติ</option>
-            <option value="attention">🟡 ต้องดูแลพิเศษ</option>
-            <option value="critical">🔴 เฝ้าระวังด่วน</option>
+            <option value="auto">ประเมินอัตโนมัติจากข้อมูลสวน</option>
+            <option value="normal">ปกติ</option>
+            <option value="attention">ต้องดูแลพิเศษ</option>
+            <option value="critical">เฝ้าระวังด่วน</option>
           </select>
         </div>
         <div>
-          <label>📝 หมายเหตุประจำแปลง</label>
+          <label><i data-lucide="file-text"></i> หมายเหตุประจำแปลง</label>
           <input type="text" id="plt-note" class="form-control" placeholder="เช่น ดินร่วนปนลูกรัง ระบายน้ำดี..." />
         </div>
       </div>
 
       <div class="modal-actions-row">
-        <button type="submit" id="plt-save-btn" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกแปลงย่อย</button>
+        <button type="submit" id="plt-save-btn" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกแปลงย่อย</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closePlotModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2394,8 +2409,8 @@
   <!-- ป็อปอัปสร้างผังระยะปลูกอัตโนมัติบนแผนที่ดาวเทียม -->
   <div id="gis-grid-modal" class="auth-overlay hidden" onclick="closeGridGeneratorModal(event)">
     <form onsubmit="executeGridGenerator(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closeGridGeneratorModal()">✕</button>
-      <div class="auth-title" style="text-align:left; margin-bottom:4px;">⚡ สร้างผังระยะปลูกอัตโนมัติภายในขอบเขตแปลง</div>
+      <button type="button" class="modal-close-btn" onclick="closeGridGeneratorModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" style="text-align:left; margin-bottom:4px;"><i data-lucide="grid-3x3"></i> สร้างผังระยะปลูกอัตโนมัติภายในขอบเขตแปลง</div>
       <div style="font-size:0.86rem; color:var(--emerald-800); font-weight:700; margin-bottom:14px;">แปลงเป้าหมาย: <span id="grid-plot-name"></span></div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;" class="form-group">
@@ -2460,7 +2475,7 @@
       <div id="grid-preview-count" style="padding:12px 14px; background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; font-weight:800; color:var(--emerald-800); margin-bottom:16px;"></div>
 
       <div style="display:flex; gap:10px;">
-        <button type="submit" id="grid-submit-btn" class="btn btn-primary" style="flex:1; height:50px;">⚡ สร้างจุดพิกัดต้นไม้อัตโนมัติ</button>
+        <button type="submit" id="grid-submit-btn" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="grid-3x3"></i> สร้างจุดพิกัดต้นไม้อัตโนมัติ</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeGridGeneratorModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2469,8 +2484,8 @@
   <!-- ป็อปอัปเพิ่ม/แก้ไขข้อมูลรายต้น -->
   <div id="gis-tree-modal" class="auth-overlay hidden" onclick="closeTreeEditModal(event)">
     <form onsubmit="saveTreeEditForm(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closeTreeEditModal()">✕</button>
-      <div class="auth-title" id="tree-modal-title" style="text-align:left; margin-bottom:14px;">✏️ แก้ไขข้อมูลรายต้น</div>
+      <button type="button" class="modal-close-btn" onclick="closeTreeEditModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="tree-modal-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="pencil"></i> แก้ไขข้อมูลรายต้น</div>
       <input type="hidden" id="tree-edit-id" />
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
@@ -2550,7 +2565,7 @@
       </div>
 
       <div style="display:flex; gap:10px;">
-        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกข้อมูลต้นไม้</button>
+        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกข้อมูลต้นไม้</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeTreeEditModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2559,15 +2574,15 @@
   <!-- ป็อปอัปซื้อปุ๋ย/สารเคมีเข้าคลัง -->
   <div id="inv-purchase-modal" class="auth-overlay hidden" onclick="closePurchaseModal(event)">
     <form onsubmit="submitPurchaseForm(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closePurchaseModal()">✕</button>
-      <div class="auth-title" style="text-align:left; margin-bottom:14px;">📦 ซื้อปุ๋ยและสารเคมีรับเข้าคลัง</div>
+      <button type="button" class="modal-close-btn" onclick="closePurchaseModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="package-plus"></i> ซื้อปุ๋ยและสารเคมีรับเข้าคลัง</div>
 
       <div class="form-group">
         <label>เลือกรายการในคลัง หรือสร้างสินค้าใหม่</label>
         <select id="pur-item-select" class="form-control" onchange="onPurchaseItemSelectChange()"></select>
       </div>
 
-      <div id="pur-new-item-fields" style="background:var(--slate-50); border:1.5px solid var(--slate-200); border-radius:14px; padding:14px; margin-bottom:16px;">
+      <div id="pur-new-item-fields" style="background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:14px; padding:14px; margin-bottom:16px;">
         <div style="display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:10px;">
           <div>
             <label style="font-size:0.82rem; font-weight:700;">ชื่อการค้า / ชื่อปุ๋ยหรือยา</label>
@@ -2606,7 +2621,7 @@
         </div>
 
         <details id="pur-optional-box" class="optional-details-box">
-          <summary>⚙️ ตัวเลือกเพิ่มเติม: หน่วยนับ / ขนาดบรรจุ / สารสามัญ (ไม่บังคับ — เว้นว่างได้)</summary>
+          <summary><i data-lucide="settings-2"></i> ตัวเลือกเพิ่มเติม: หน่วยนับ / ขนาดบรรจุ / สารสามัญ (ไม่บังคับ — เว้นว่างได้)</summary>
           <div style="margin-top:12px;">
             <div class="modal-grid-3" style="margin-bottom:10px;">
               <div>
@@ -2654,7 +2669,7 @@
 
       <div class="modal-grid-3 form-group">
         <div>
-          <label>📅 วันที่ซื้อ</label>
+          <label><i data-lucide="calendar"></i> วันที่ซื้อ</label>
           <input type="date" id="pur-date" class="form-control" required />
         </div>
         <div>
@@ -2691,7 +2706,7 @@
       </div>
 
       <div class="modal-actions-row">
-        <button type="submit" id="pur-submit-btn" class="btn btn-primary" style="flex:1; min-height:50px;">💾 รับเข้าคลังและคำนวณต้นทุนเฉลี่ย</button>
+        <button type="submit" id="pur-submit-btn" class="btn btn-primary" style="flex:1; min-height:50px;"><i data-lucide="save"></i> รับเข้าคลังและคำนวณต้นทุนเฉลี่ย</button>
         <button type="button" class="btn btn-outline" style="min-height:50px;" onclick="closePurchaseModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2700,8 +2715,8 @@
   <!-- ป็อปอัปแก้ไขรายการคลัง / ปรับปรุงยอดสต็อก -->
   <div id="inv-item-modal" class="auth-overlay hidden" onclick="closeInventoryItemModal(event)">
     <form onsubmit="saveInventoryItemForm(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closeInventoryItemModal()">✕</button>
-      <div class="auth-title" id="inv-edit-title" style="text-align:left; margin-bottom:14px;">✏️ แก้ไขรายการในคลัง</div>
+      <button type="button" class="modal-close-btn" onclick="closeInventoryItemModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="inv-edit-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="pencil"></i> แก้ไขรายการในคลัง</div>
       <input type="hidden" id="inv-edit-id" />
 
       <div class="modal-grid-2 form-group">
@@ -2757,7 +2772,7 @@
       </div>
 
       <details id="inv-edit-optional-box" class="optional-details-box" style="margin-bottom:14px;">
-        <summary>⚙️ ตัวเลือกเพิ่มเติม: หน่วยนับ / ขนาดบรรจุ / จุดเตือน (ไม่บังคับ)</summary>
+        <summary><i data-lucide="settings-2"></i> ตัวเลือกเพิ่มเติม: หน่วยนับ / ขนาดบรรจุ / จุดเตือน (ไม่บังคับ)</summary>
         <div style="margin-top:12px;">
           <div class="modal-grid-3 form-group">
             <div>
@@ -2797,7 +2812,7 @@
       </details>
 
       <div class="modal-actions-row">
-        <button type="submit" class="btn btn-primary" style="flex:1; min-height:50px;">💾 บันทึกรายการคลัง</button>
+        <button type="submit" class="btn btn-primary" style="flex:1; min-height:50px;"><i data-lucide="save"></i> บันทึกรายการคลัง</button>
         <button type="button" class="btn btn-outline" style="min-height:50px;" onclick="closeInventoryItemModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2806,8 +2821,8 @@
   <!-- ป็อปอัปเพิ่ม/แก้ไขคนงาน -->
   <div id="wf-worker-modal" class="auth-overlay hidden" onclick="closeWorkerModal(event)">
     <form onsubmit="saveWorkerForm(event)" class="auth-card erp-modal-card" style="max-width:520px;" onclick="event.stopPropagation()">
-      <button type="button" class="modal-close-btn" onclick="closeWorkerModal()">✕</button>
-      <div class="auth-title" id="wf-modal-title" style="text-align:left; margin-bottom:14px;">➕ เพิ่มคนงานใหม่</div>
+      <button type="button" class="modal-close-btn" onclick="closeWorkerModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="wf-modal-title" style="text-align:left; margin-bottom:14px;"><i data-lucide="user-plus"></i> เพิ่มคนงานใหม่</div>
       <input type="hidden" id="wf-edit-id" />
 
       <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;" class="form-group">
@@ -2853,7 +2868,7 @@
       </div>
 
       <div style="display:flex; gap:10px;">
-        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;">💾 บันทึกข้อมูลคนงาน</button>
+        <button type="submit" class="btn btn-primary" style="flex:1; height:50px;"><i data-lucide="save"></i> บันทึกข้อมูลคนงาน</button>
         <button type="button" class="btn btn-outline" style="height:50px;" onclick="closeWorkerModal()">ยกเลิก</button>
       </div>
     </form>
@@ -2993,17 +3008,17 @@
   <div id="sheets-modal" class="auth-overlay hidden" onclick="closeSheetsModal(event)">
     <div class="auth-card" style="max-width:560px;" onclick="event.stopPropagation()">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <div class="auth-title" style="margin-bottom:0; text-align:left;">📊 ระบบสำรองข้อมูลตารางออนไลน์</div>
-        <button type="button" class="btn btn-outline" style="height:36px; width:36px; padding:0;" onclick="closeSheetsModal()">✕</button>
+        <div class="auth-title" style="margin-bottom:0; text-align:left;"><i data-lucide="sheet"></i> ระบบสำรองข้อมูลตารางออนไลน์</div>
+        <button type="button" class="modal-close-btn" style="position:static;" onclick="closeSheetsModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
       </div>
       <div class="auth-subtitle" style="text-align:left; margin-bottom:16px;">
         สำรองข้อมูลสมุดบัญชี งานแปลง และผลสำรวจต้นขึ้นแผ่นงานออนไลน์อัตโนมัติควบคู่กับฐานข้อมูลหลัก
       </div>
 
-      <div style="background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; padding:14px; margin-bottom:16px;">
-        <div style="font-size:0.86rem; font-weight:800; color:var(--emerald-800); margin-bottom:6px;" id="sheets-modal-status">🔄 กำลังตรวจสอบการเชื่อมต่อ...</div>
+      <div style="background:var(--bg-gradient-mint); border:1px solid var(--border-accent); border-radius:12px; padding:14px; margin-bottom:16px;">
+        <div style="font-size:0.86rem; font-weight:800; color:var(--text-income); margin-bottom:6px;" id="sheets-modal-status"><i data-lucide="refresh-cw"></i> กำลังตรวจสอบการเชื่อมต่อ...</div>
         <a id="sheets-direct-link" href="https://docs.google.com/spreadsheets/d/1Z5VJksCIxIYji6FrmG2faT4M27yXbnlg-rbP3e9koOY/edit" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%; height:44px; text-decoration:none; margin-top:6px;">
-          🔗 เปิดสมุดบัญชีสำรองออนไลน์ของฉัน
+          <i data-lucide="external-link"></i> เปิดสมุดบัญชีสำรองออนไลน์ของฉัน
         </a>
       </div>
 
@@ -3013,20 +3028,20 @@
       </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:16px;">
-        <button type="button" class="btn btn-primary" onclick="saveSheetsWebhook()">💾 บันทึกลิงก์เชื่อมต่อ</button>
-        <button type="button" class="btn btn-outline" onclick="flushAllToGoogleSheet()">🔄 ซิงค์ข้อมูลทั้งหมดทันที</button>
+        <button type="button" class="btn btn-primary" onclick="saveSheetsWebhook()"><i data-lucide="save"></i> บันทึกลิงก์เชื่อมต่อ</button>
+        <button type="button" class="btn btn-outline" onclick="flushAllToGoogleSheet()"><i data-lucide="refresh-cw"></i> ซิงค์ข้อมูลทั้งหมดทันที</button>
       </div>
 
-      <div style="background:var(--slate-50); border:1.5px solid var(--slate-200); border-radius:12px; padding:14px;">
-        <div style="font-size:0.86rem; font-weight:800; color:var(--slate-800); margin-bottom:6px;">📌 วิธีตั้งค่าลิงก์ซิงค์อัตโนมัติ (ทำครั้งเดียว):</div>
-        <ol style="font-size:0.82rem; color:var(--slate-700); padding-left:18px; line-height:1.65;">
+      <div style="background:var(--bg-subtle); border:1px solid var(--border-subtle); border-radius:12px; padding:14px;">
+        <div style="font-size:0.86rem; font-weight:800; color:var(--text-primary); margin-bottom:6px;"><i data-lucide="pin"></i> วิธีตั้งค่าลิงก์ซิงค์อัตโนมัติ (ทำครั้งเดียว):</div>
+        <ol style="font-size:0.82rem; color:var(--text-secondary); padding-left:18px; line-height:1.65;">
           <li>กดปุ่มเปิดสมุดบัญชีสำรองออนไลน์ด้านบน</li>
-          <li>ไปที่เมนู <strong>ส่วนขยาย ➔ สคริปต์แอป</strong></li>
+          <li>ไปที่เมนู <strong>ส่วนขยาย <i data-lucide="arrow-right"></i> สคริปต์แอป</strong></li>
           <li>กดปุ่มคัดลอกโค้ดด้านล่างไปวางทับโค้ดเดิมแล้วกดบันทึก</li>
-          <li>กด <strong>ทำให้ใช้งานได้ ➔ รายการใหม่ ➔ เว็บแอป</strong> เลือกสิทธิ์เป็น <strong>ทุกคน</strong> แล้วนำลิงก์มาวางด้านบน</li>
+          <li>กด <strong>ทำให้ใช้งานได้ <i data-lucide="arrow-right"></i> รายการใหม่ <i data-lucide="arrow-right"></i> เว็บแอป</strong> เลือกสิทธิ์เป็น <strong>ทุกคน</strong> แล้วนำลิงก์มาวางด้านบน</li>
         </ol>
         <button type="button" class="btn btn-outline" style="width:100%; height:40px; margin-top:10px; font-size:0.85rem;" onclick="copyAppsScriptCode()">
-          📋 คัดลอกโค้ดเชื่อมต่อตารางสำรอง
+          <i data-lucide="copy"></i> คัดลอกโค้ดเชื่อมต่อตารางสำรอง
         </button>
       </div>
     </div>
@@ -3038,20 +3053,20 @@
     <span id="toast-text">บันทึกข้อมูลสำเร็จ!</span>
   </div>
 
-  <!-- สคริปต์ระบบ AgriDash Durian Pro v4.0 -->
+  <!-- สคริปต์ระบบ AgriDash Durian Pro v5.0 -->
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
-  <script src="js/lib/calc.js?v=4.5"></script>
-  <script src="js/storage.js?v=4.5"></script>
-  <script src="js/data.js?v=4.5"></script>
-  <script src="js/modules/orchards.js?v=4.5"></script>
-  <script src="js/modules/dashboard.js?v=4.5"></script>
-  <script src="js/modules/gis.js?v=4.5"></script>
-  <script src="js/modules/operations.js?v=4.5"></script>
-  <script src="js/modules/workforce.js?v=4.5"></script>
-  <script src="js/modules/harvest.js?v=4.5"></script>
-  <script src="js/modules/ledger.js?v=4.5"></script>
-  <script src="js/app.js?v=4.5"></script>
+  <script src="js/lib/calc.js?v=5.0"></script>
+  <script src="js/storage.js?v=5.0"></script>
+  <script src="js/data.js?v=5.0"></script>
+  <script src="js/modules/orchards.js?v=5.0"></script>
+  <script src="js/modules/dashboard.js?v=5.0"></script>
+  <script src="js/modules/gis.js?v=5.0"></script>
+  <script src="js/modules/operations.js?v=5.0"></script>
+  <script src="js/modules/workforce.js?v=5.0"></script>
+  <script src="js/modules/harvest.js?v=5.0"></script>
+  <script src="js/modules/ledger.js?v=5.0"></script>
+  <script src="js/app.js?v=5.0"></script>
 </body>
 </html>

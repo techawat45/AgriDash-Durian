@@ -99,12 +99,13 @@ const AGRI_HARVEST = (() => {
       box.className = 'phi-banner clear';
       box.style.marginBottom = '18px';
       box.innerHTML = `
-        <div style="font-size:1.35rem;line-height:1.1;">✅</div>
+        <div style="display:flex;align-items:center;color:var(--text-income);"><i data-lucide="check-circle-2" style="width:24px;height:24px;"></i></div>
         <div style="flex:1;">
           <div style="font-weight:800;font-size:0.95rem;">ระยะปลอดภัยผ่านเกณฑ์ พร้อมตัดเก็บเกี่ยวผลผลิต</div>
           <div style="font-size:0.84rem;opacity:0.9;">ไม่พบประวัติพ่นสารเคมีที่ยังติดระยะเว้นเก็บเกี่ยวในแปลงและวันที่เลือก</div>
         </div>
       `;
+      if (typeof renderLucideIcons === 'function') renderLucideIcons();
       return;
     }
 
@@ -116,12 +117,13 @@ const AGRI_HARVEST = (() => {
     box.className = 'weather-alert-card danger';
     box.style.marginBottom = '18px';
     box.innerHTML = `
-      <div style="font-size:1.6rem;line-height:1.1;">🛡️</div>
+      <div style="display:flex;align-items:center;color:var(--text-expense);"><i data-lucide="shield-alert" style="width:26px;height:26px;"></i></div>
       <div style="flex:1;">
         <div style="font-weight:800;font-size:0.98rem;">แจ้งเตือนระยะปลอดภัยก่อนเก็บเกี่ยว: ห้ามตัดก่อนวันที่ ${O.esc(untilTxt)}</div>
         <div style="font-size:0.86rem;margin-top:3px;">แปลงนี้มีบันทึกพ่น <strong>${O.esc(chemNames)}</strong> เมื่อวันที่ ${O.esc(spDateTxt)} เสี่ยงสารตกค้างในเนื้อทุเรียน</div>
       </div>
     `;
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   function renderGradeRows() {
@@ -204,7 +206,7 @@ const AGRI_HARVEST = (() => {
     if (conflicts.length) {
       const latest = [...conflicts].sort((a, b) => String(b.phiUntil).localeCompare(String(a.phiUntil)))[0];
       const untilTxt = typeof formatDateSlashThai === 'function' ? formatDateSlashThai(latest.phiUntil) : latest.phiUntil;
-      if (!confirm(`⚠️ แปลงนี้ยังติดระยะปลอดภัยหลังพ่นสารเคมีจนถึงวันที่ ${untilTxt}\nยืนยันต้องการบันทึกการตัดผลผลิตในวันนี้หรือไม่?`)) {
+      if (!confirm(`แจ้งเตือน: แปลงนี้ยังติดระยะปลอดภัยหลังพ่นสารเคมีจนถึงวันที่ ${untilTxt}\nยืนยันต้องการบันทึกการตัดผลผลิตในวันนี้หรือไม่?`)) {
         return;
       }
     }
@@ -330,11 +332,12 @@ const AGRI_HARVEST = (() => {
           <td data-label="เฉลี่ย/กก." style="text-align:right;font-weight:700;">${formatMoney(h.avgPricePerKg)}</td>
           <td data-label="รายได้รวม" style="text-align:right;font-weight:800;color:var(--emerald-700);font-size:1rem;">+${formatMoney(h.grossRevenue)}</td>
           <td data-label="จัดการ" style="text-align:center;">
-            <button type="button" class="btn-icon danger" title="ลบรายการและย้อนยอดสมุดบัญชี" onclick="removeHarvestRecord('${O.esc(h.id)}')">🗑️</button>
+            <button type="button" class="btn-icon danger" title="ลบรายการและย้อนยอดสมุดบัญชี" onclick="removeHarvestRecord('${O.esc(h.id)}')"><i data-lucide="trash-2"></i></button>
           </td>
         </tr>
       `;
     }).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   async function removeHarvestRecord(id) {

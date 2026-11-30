@@ -32,7 +32,7 @@ const AGRI_WORKFORCE = (() => {
   // ====== 1. ทะเบียนคนงาน ======
   function openWorkerModal(workerId) {
     const w = workerId ? (AGRI_DATA.state.workers || []).find((x) => x.id === workerId) : null;
-    $('wf-modal-title').innerText = w ? '✏️ แก้ไขข้อมูลคนงาน' : '➕ เพิ่มคนงานใหม่';
+    $('wf-modal-title').innerHTML = w ? '<i data-lucide="pencil"></i> แก้ไขข้อมูลคนงาน' : '<i data-lucide="user-plus"></i> เพิ่มคนงานใหม่';
     $('wf-edit-id').value = w ? w.id : '';
     $('wf-edit-name').value = w ? w.name : '';
     $('wf-edit-nick').value = w ? (w.nickname || '') : '';
@@ -43,6 +43,7 @@ const AGRI_WORKFORCE = (() => {
     $('wf-edit-role').value = w ? (w.role || '') : '';
     onWorkerTypeSelectChange();
     $('wf-worker-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   function closeWorkerModal(e) {
@@ -124,20 +125,21 @@ const AGRI_WORKFORCE = (() => {
           <td data-label="เบิกค้างหัก" style="color:${unsettled > 0 ? 'var(--rose-600)' : 'var(--slate-500)'};font-weight:700;">${unsettled > 0 ? formatMoney(unsettled) : '-'}</td>
           <td data-label="เบอร์โทร / หน้าที่">${O.esc([w.role, w.phone].filter(Boolean).join(' · ') || '-')}</td>
           <td data-label="จัดการ" style="white-space:nowrap;">
-            <button type="button" class="btn-icon" title="แก้ไข" onclick="openWorkerModal('${O.esc(w.id)}')">✏️</button>
-            <button type="button" class="btn-icon" title="${w.active === false ? 'เปิดใช้งาน' : 'พักงาน'}" onclick="toggleWorkerActive('${O.esc(w.id)}')">${w.active === false ? '▶️' : '⏸️'}</button>
-            <button type="button" class="btn-icon danger" title="ลบ" onclick="deleteWorker('${O.esc(w.id)}')">🗑️</button>
+            <button type="button" class="btn-icon" title="แก้ไข" onclick="openWorkerModal('${O.esc(w.id)}')"><i data-lucide="pencil"></i></button>
+            <button type="button" class="btn-icon" title="${w.active === false ? 'เปิดใช้งาน' : 'พักงาน'}" onclick="toggleWorkerActive('${O.esc(w.id)}')"><i data-lucide="${w.active === false ? 'play' : 'pause'}"></i></button>
+            <button type="button" class="btn-icon danger" title="ลบ" onclick="deleteWorker('${O.esc(w.id)}')"><i data-lucide="trash-2"></i></button>
           </td>
         </tr>
       `;
     }).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   // ====== 2. บันทึกการทำงานรายวัน / เหมาจ่าย และเบิกเงินล่วงหน้า ======
   function refreshSelectors() {
     const activeWorkers = (AGRI_DATA.state.workers || []).filter((w) => w.active !== false);
     const workerOpts = activeWorkers.length
-      ? activeWorkers.map((w) => `<option value="${O.esc(w.id)}">👷 ${O.esc(w.name)} (${O.esc(TYPE_LABELS[w.workerType] || '')})</option>`).join('')
+      ? activeWorkers.map((w) => `<option value="${O.esc(w.id)}">${O.esc(w.name)} (${O.esc(TYPE_LABELS[w.workerType] || '')})</option>`).join('')
       : `<option value="">— กรุณาเพิ่มคนงานก่อน —</option>`;
 
     ['wl-worker', 'adv-worker'].forEach((id) => {
@@ -310,7 +312,7 @@ const AGRI_WORKFORCE = (() => {
           <td data-label="ค่าแรง" style="text-align:right;font-weight:800;">${formatMoney(l.amount)}</td>
           <td data-label="สถานะ">${l.paid ? '<span class="badge-income">จ่ายแล้ว</span>' : '<span class="badge-guest">รอสรุปจ่าย</span>'}</td>
           <td data-label="จัดการ" style="text-align:center;">
-            ${l.paid ? '-' : `<button type="button" class="btn-icon danger" onclick="deleteWorkLog('${O.esc(l.id)}')">🗑️</button>`}
+            ${l.paid ? '-' : `<button type="button" class="btn-icon danger" onclick="deleteWorkLog('${O.esc(l.id)}')" title="ลบ"><i data-lucide="trash-2"></i></button>`}
           </td>
         </tr>
       `).join('') : `<tr><td colspan="8" style="text-align:center;padding:22px;color:var(--slate-500);">ยังไม่มีประวัติการเช็กชื่อหรือบันทึกงาน</td></tr>`;
@@ -327,11 +329,12 @@ const AGRI_WORKFORCE = (() => {
           <td data-label="จำนวนเงิน" style="text-align:right;font-weight:800;color:var(--rose-600);">${formatMoney(a.amount)}</td>
           <td data-label="สถานะ">${a.settled ? '<span class="badge-income">หักแล้ว</span>' : '<span class="badge-expense">ค้างหัก</span>'}</td>
           <td data-label="จัดการ" style="text-align:center;">
-            ${a.settled ? '-' : `<button type="button" class="btn-icon danger" onclick="deleteAdvance('${O.esc(a.id)}')">🗑️</button>`}
+            ${a.settled ? '-' : `<button type="button" class="btn-icon danger" onclick="deleteAdvance('${O.esc(a.id)}')" title="ลบ"><i data-lucide="trash-2"></i></button>`}
           </td>
         </tr>
       `).join('') : `<tr><td colspan="6" style="text-align:center;padding:18px;color:var(--slate-500);">ยังไม่มีรายการเบิกเงินล่วงหน้า</td></tr>`;
     }
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   // ====== 3. สรุปงวดจ่ายเงินเดือนและค่าแรง ======
@@ -381,7 +384,7 @@ const AGRI_WORKFORCE = (() => {
             <td data-label="เบิกคงเหลือยกไป" style="text-align:right;font-size:0.82rem;color:var(--slate-500);">${calc.unsettledLeft > 0 ? formatMoney(calc.unsettledLeft) : '-'}</td>
             <td data-label="ยืนยันจ่าย" style="text-align:center;">
               <button type="button" class="btn ${canPay ? 'btn-primary' : 'btn-outline'}" style="height:38px;padding:0 12px;font-size:0.84rem;" ${canPay ? '' : 'disabled'} onclick="confirmPayWorker('${O.esc(w.id)}')">
-                💰 ยืนยันจ่ายและลงบัญชี
+                <i data-lucide="banknote"></i> ยืนยันจ่ายและลงบัญชี
               </button>
             </td>
           </tr>
@@ -400,11 +403,12 @@ const AGRI_WORKFORCE = (() => {
           <td data-label="หักเบิกล่วงหน้า" style="text-align:right;color:var(--rose-600);">-${formatMoney(p.advanceDeducted)}</td>
           <td data-label="จ่ายจริงสุทธิ" style="text-align:right;font-weight:800;color:var(--emerald-800);">${formatMoney(p.netPaid)}</td>
           <td data-label="จัดการ" style="text-align:center;">
-            <button type="button" class="btn-icon danger" title="ยกเลิกใบจ่ายค่าแรงและย้อนบัญชี" onclick="cancelPayrollRecord('${O.esc(p.id)}')">🗑️</button>
+            <button type="button" class="btn-icon danger" title="ยกเลิกใบจ่ายค่าแรงและย้อนบัญชี" onclick="cancelPayrollRecord('${O.esc(p.id)}')"><i data-lucide="trash-2"></i></button>
           </td>
         </tr>
       `).join('') : `<tr><td colspan="6" style="text-align:center;padding:18px;color:var(--slate-500);">ยังไม่มีประวัติการจ่ายเงินเดือนหรือค่าแรง</td></tr>`;
     }
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
   async function confirmPayWorker(workerId) {

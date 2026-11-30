@@ -83,9 +83,10 @@ function updateAllThaiDateBadges() {
     const badge = document.getElementById(badgeId);
     if (input && badge) {
       if (!input.value) input.value = getTodayISO();
-      badge.innerText = '📅 วันที่: ' + formatDateSlashThai(input.value);
+      badge.innerHTML = '<i data-lucide="calendar"></i> วันที่: ' + escapeHtml(formatDateSlashThai(input.value));
     }
   });
+  renderLucideIcons();
 }
 
 function setDefaultTodayDates() {
@@ -206,22 +207,23 @@ function updateConnectionUI(health) {
     if (sessionStorage.getItem('agri_hide_offline_banner') !== '1') {
       bar.className = 'offline-banner';
       const userTag = (!isGuestMode && currentLoggedInEmail !== 'guest')
-        ? `👤 บัญชี: <strong>${escapeHtml(currentLoggedInEmail)}</strong>`
-        : '👤 โหมดผู้เยี่ยมชม';
+        ? `<i data-lucide="user"></i> บัญชี: <strong>${escapeHtml(currentLoggedInEmail)}</strong>`
+        : '<i data-lucide="user"></i> โหมดผู้เยี่ยมชม';
 
       bar.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; font-size:0.86rem; padding: 2px 0;">
-          <span>ℹ️ ${userTag} — ${isGhPages ? 'เปิดใช้งานโหมดข้อมูลในเครื่อง และพร้อมสำรองออนไลน์' : 'โหมดออฟไลน์ — ข้อมูลถูกจัดเก็บสำรองไว้ในเครื่อง'}</span>
-          <button type="button" onclick="dismissOfflineBanner()" style="background:rgba(0,0,0,0.08); border:none; border-radius:6px; color:inherit; font-weight:800; cursor:pointer; padding:3px 10px; font-size:0.82rem;" title="ปิดแถบแจ้งเตือนนี้">✕ ปิดแถบนี้</button>
+          <span><i data-lucide="info"></i> ${userTag} — ${isGhPages ? 'เปิดใช้งานโหมดข้อมูลในเครื่อง และพร้อมสำรองออนไลน์' : 'โหมดออฟไลน์ — ข้อมูลถูกจัดเก็บสำรองไว้ในเครื่อง'}</span>
+          <button type="button" onclick="dismissOfflineBanner()" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.16); border-radius:6px; color:inherit; font-weight:800; cursor:pointer; padding:3px 10px; font-size:0.82rem;" title="ปิดแถบแจ้งเตือนนี้"><i data-lucide="x"></i> ปิดแถบนี้</button>
         </div>
       `;
       bar.classList.remove('hidden');
+      renderLucideIcons();
     }
   } else {
     bar.classList.add('hidden');
     if (dot) dot.className = 'status-dot online';
     const mode = health.mode === 'mongodb_atlas' ? 'ฐานข้อมูลคลาวด์' : 'ฐานข้อมูลเครื่อง';
-    if (ct) { ct.innerText = '🟢 ' + mode; ct.style.display = 'block'; }
+    if (ct) { ct.innerText = mode; ct.style.display = 'block'; }
   }
 }
 
@@ -270,7 +272,7 @@ function updateAvatarUI(email, firstName, farmName) {
     if (menuLoginBtn) menuLoginBtn.style.display = 'flex';
     if (menuRegisterBtn) menuRegisterBtn.style.display = 'flex';
     if (menuSwitchBtn) menuSwitchBtn.style.display = 'flex';
-    if (menuLogoutBtn) menuLogoutBtn.innerText = '🧹 ล้างแคชผู้เยี่ยมชม';
+    if (menuLogoutBtn) menuLogoutBtn.innerHTML = '<i data-lucide="eraser"></i> ล้างแคชผู้เยี่ยมชม';
 
     if (mobAuthTitle) mobAuthTitle.innerText = 'เข้าสู่ระบบ';
     if (mobAuthSub) mobAuthSub.innerText = 'เชื่อมต่อบัญชีจริงคลาวด์';
@@ -278,11 +280,11 @@ function updateAvatarUI(email, firstName, farmName) {
     const cleanEmail = email.toLowerCase();
     const displayName = firstName || farmName || cleanEmail.split('@')[0];
     if (disp) disp.innerText = cleanEmail;
-    if (menuTitle) menuTitle.innerText = farmName ? `🏡 ${farmName}` : `👤 ${displayName}`;
+    if (menuTitle) menuTitle.innerHTML = farmName ? `<i data-lucide="trees"></i> ${escapeHtml(farmName)}` : `<i data-lucide="user"></i> ${escapeHtml(displayName)}`;
     if (loginHeaderBtn) loginHeaderBtn.style.display = 'none';
     if (statusBadge) {
       statusBadge.className = 'badge-member';
-      statusBadge.innerText = `✅ ${displayName}`;
+      statusBadge.innerHTML = `<i data-lucide="badge-check"></i> ${escapeHtml(displayName)}`;
     }
     if (av) {
       av.classList.remove('avatar-guest');
@@ -293,11 +295,12 @@ function updateAvatarUI(email, firstName, farmName) {
     if (menuLoginBtn) menuLoginBtn.style.display = 'none';
     if (menuRegisterBtn) menuRegisterBtn.style.display = 'none';
     if (menuSwitchBtn) menuSwitchBtn.style.display = 'flex';
-    if (menuLogoutBtn) menuLogoutBtn.innerText = '🚪 ออกจากระบบ';
+    if (menuLogoutBtn) menuLogoutBtn.innerHTML = '<i data-lucide="log-out"></i> ออกจากระบบ';
 
     if (mobAuthTitle) mobAuthTitle.innerText = 'สลับผู้ใช้งาน / ออกจากระบบ';
     if (mobAuthSub) mobAuthSub.innerText = `บัญชี: ${cleanEmail}`;
   }
+  renderLucideIcons();
 }
 
 // ====== AUTHENTICATION & MULTI-USER SWITCH ======
@@ -318,12 +321,13 @@ function renderSavedAccounts() {
     const label = escapeHtml(acc.firstName || acc.email);
     return `
       <div class="saved-account-chip ${isCurrent ? 'active' : ''}" onclick="quickSwitchTo('${escapeHtml(acc.email)}')" title="คลิกเพื่อสลับไปยังบัญชีนี้">
-        <span>👤 ${label}</span>
-        <span style="font-size:0.75rem; color:var(--slate-500);">(${escapeHtml(acc.email)})</span>
-        ${isCurrent ? '<span style="font-size:0.72rem; color:var(--emerald-700); font-weight:800;">[ปัจจุบัน]</span>' : ''}
+        <span><i data-lucide="user"></i> ${label}</span>
+        <span style="font-size:0.75rem; color:var(--text-muted);">(${escapeHtml(acc.email)})</span>
+        ${isCurrent ? '<span style="font-size:0.72rem; color:var(--text-income); font-weight:800;">[ปัจจุบัน]</span>' : ''}
       </div>
     `;
   }).join('');
+  renderLucideIcons();
 }
 
 function quickSwitchTo(email) {
@@ -347,12 +351,13 @@ function openLoginModal() {
   const tl = document.getElementById('auth-toggle-link');
   if (ti) ti.innerText = 'ลงชื่อเข้าใช้งานระบบสวนทุเรียน';
   if (sub) sub.innerText = 'เข้าสู่ระบบเพื่อซิงค์ข้อมูลสวนและสมุดบัญชีกับฐานข้อมูลคลาวด์ MongoDB Atlas';
-  if (mb) mb.innerText = '🔐 เข้าสู่ระบบ';
+  if (mb) mb.innerHTML = '<i data-lucide="log-in"></i> เข้าสู่ระบบ';
   if (tt) tt.innerText = 'ยังไม่มีบัญชีใช่หรือไม่?';
   if (tl) tl.innerText = 'สมัครสมาชิกใหม่';
   renderSavedAccounts();
   document.getElementById('signout-menu')?.classList.add('hidden');
   document.getElementById('auth-modal')?.classList.remove('hidden');
+  renderLucideIcons();
 }
 
 function openRegisterModal() {
@@ -367,11 +372,12 @@ function openRegisterModal() {
   if (savedSec) savedSec.style.display = 'none';
   if (ti) ti.innerText = 'ลงทะเบียนบัญชีสวนทุเรียนใหม่';
   if (sub) sub.innerText = 'สร้างบัญชีเพื่อจัดเก็บประวัติแปลงและบัญชีรายรับ-รายจ่ายของคุณบนคลาวด์';
-  if (mb) mb.innerText = '📝 ยืนยันการสมัครสมาชิก';
+  if (mb) mb.innerHTML = '<i data-lucide="user-plus"></i> ยืนยันการสมัครสมาชิก';
   if (tt) tt.innerText = 'มีบัญชีผู้ใช้งานอยู่แล้ว?';
   if (tl) tl.innerText = 'เข้าสู่ระบบ';
   document.getElementById('signout-menu')?.classList.add('hidden');
   document.getElementById('auth-modal')?.classList.remove('hidden');
+  renderLucideIcons();
 }
 
 function promptSwitchUser() {
@@ -379,8 +385,9 @@ function promptSwitchUser() {
   openLoginModal();
   const ti = document.getElementById('auth-modal-title');
   const sub = document.getElementById('auth-modal-sub');
-  if (ti) ti.innerText = '🔄 สลับบัญชีผู้ใช้งาน';
+  if (ti) ti.innerHTML = '<i data-lucide="refresh-cw"></i> สลับบัญชีผู้ใช้งาน';
   if (sub) sub.innerText = 'เลือกบัญชีที่เคยบันทึกไว้ หรือกรอกอีเมลใหม่เพื่อสลับบัญชี';
+  renderLucideIcons();
 }
 
 function closeAuthModal(event) {
@@ -548,10 +555,11 @@ function renderFieldLogs() {
       <td data-label="กิจกรรม"><span class="badge-op">${escapeHtml(log.activity || '')}</span></td>
       <td data-label="รายละเอียด" style="font-size:0.88rem;color:var(--text-secondary)">${escapeHtml(log.detail || '-')}</td>
       <td data-label="ค่าใช้จ่าย" style="text-align:right;font-weight:800;color:var(--text-primary)">฿${cost.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-      <td data-label="จัดการ" style="text-align:center"><button class="btn-icon danger" onclick="deleteFieldLog('${escapeHtml(log.id || '')}')" title="ลบรายการ">🗑️</button></td>
+      <td data-label="จัดการ" style="text-align:center"><button class="btn-icon danger" onclick="deleteFieldLog('${escapeHtml(log.id || '')}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button></td>
     `;
     tbody.appendChild(tr);
   });
+  renderLucideIcons();
 }
 
 function renderPlantSurveys() {
@@ -570,13 +578,14 @@ function renderPlantSurveys() {
       <td data-label="วันที่สำรวจ" style="font-weight:700;white-space:nowrap;">${escapeHtml(formatDateSlashThai(sv.date))}</td>
       <td data-label="สวน / แปลง" style="font-weight:800">${escapeHtml(plotLabel)}</td>
       <td data-label="ระยะ"><span class="badge-stage">${escapeHtml(sv.stage || '')}</span></td>
-      <td data-label="สภาพใบ/ศัตรูพืช" style="font-size:0.88rem;color:var(--slate-700)">${escapeHtml(sv.leafPest || '')}</td>
-      <td data-label="สภาพลำต้น" style="font-size:0.88rem;font-weight:800;color:${danger ? 'var(--rose-700)' : 'var(--emerald-700)'}">${escapeHtml(sv.trunk || '')}</td>
+      <td data-label="สภาพใบ/ศัตรูพืช" style="font-size:0.88rem;color:var(--text-secondary)">${escapeHtml(sv.leafPest || '')}</td>
+      <td data-label="สภาพลำต้น" style="font-size:0.88rem;font-weight:800;color:${danger ? 'var(--text-expense)' : 'var(--text-income)'}">${escapeHtml(sv.trunk || '')}</td>
       <td data-label="คำแนะนำ" style="font-size:0.88rem">${escapeHtml(sv.recommendation || '')}</td>
-      <td data-label="จัดการ" style="text-align:center"><button class="btn-icon danger" onclick="deletePlantSurvey('${escapeHtml(sv.id || '')}')" title="ลบรายการ">🗑️</button></td>
+      <td data-label="จัดการ" style="text-align:center"><button class="btn-icon danger" onclick="deletePlantSurvey('${escapeHtml(sv.id || '')}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button></td>
     `;
     tbody.appendChild(tr);
   });
+  renderLucideIcons();
 }
 
 function extractEntryPlot(entry) {
@@ -627,7 +636,7 @@ function saveFieldLog(e) {
   let actVal = document.getElementById('log-activity')?.value || '';
   if (actVal.includes('อื่นๆ')) {
     const c = document.getElementById('custom-activity-text')?.value;
-    if (c) actVal = '🔧 ' + c;
+    if (c) actVal = c;
   }
   if (!dateVal || !target.label || !actVal) {
     showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
@@ -649,7 +658,7 @@ function saveFieldLog(e) {
     else if (variety === 'kanyao') { hd = 130; vl = 'ก้านยาว'; }
     const tf = formatDateThai(addDays(new Date(dateVal), days));
     const th = formatDateThai(addDays(new Date(dateVal), days + 60 + hd));
-    detailText = `พันธุ์: ${vl} | สารออกฤทธิ์ ${days} วัน ➔ คาดการณ์ออกดอก: ${tf} | เก็บเกี่ยว: ${th}${note ? ' | ' + note : ''}`;
+    detailText = `พันธุ์: ${vl} | สารออกฤทธิ์ ${days} วัน -> คาดการณ์ออกดอก: ${tf} | เก็บเกี่ยว: ${th}${note ? ' | ' + note : ''}`;
   } else if (actVal.includes('พ่นยา')) {
     const tanks = document.getElementById('tank-count')?.value || 1;
     const items = sprayItems.filter(i => i.name.trim());
@@ -688,7 +697,7 @@ function savePlantSurvey(e) {
     return;
   }
   let sv = document.getElementById('plant-stage')?.value || '';
-  if (sv.includes('อื่นๆ')) { const c = document.getElementById('custom-stage-text')?.value; if (c) sv = '🌱 ' + c; }
+  if (sv.includes('อื่นๆ')) { const c = document.getElementById('custom-stage-text')?.value; if (c) sv = c; }
   let lf = document.getElementById('plant-leaf-condition')?.value || '';
   if (lf.includes('อื่นๆ')) { const c = document.getElementById('custom-leaf-text')?.value; if (c) lf = c; }
   let pest = document.getElementById('plant-pest')?.value || '';
@@ -794,7 +803,7 @@ function saveAgronomyRecommendation() {
     orchardId: target.orchardId,
     plotId: target.plotId,
     plot: target.label,
-    activity: '🌾 สูตรปุ๋ยและยา (' + stage + ')',
+    activity: 'สูตรปุ๋ยและยา (' + stage + ')',
     detail: `ถัง ${tank} ลิตร | ปุ๋ยทางดิน: ${npk} | การป้องกัน: ${pest}`,
     cost: estCost
   };
@@ -856,7 +865,7 @@ async function saveCalcExpenseToLedgerAndSheet() {
     orchardId: target.orchardId,
     plotId: target.plotId,
     plot: target.label,
-    activity: `🌾 คำนวณปุ๋ยและสารเคมี (${stage})`,
+    activity: `คำนวณปุ๋ยและสารเคมี (${stage})`,
     detail: `ถัง ${tankLiters.toLocaleString('th-TH')} ลิตร | ${npk} | ${znb} | ${pest}${note ? ' | ' + note : ''}`,
     cost: totalCost
   } : null;
@@ -884,13 +893,13 @@ async function saveCalcExpenseToLedgerAndSheet() {
     setSyncIndicator('synced', res.sheetSynced ? 'ซิงค์คลาวด์ + สำรองแล้ว' : 'บันทึกเข้าสมุดบัญชีแล้ว');
     refreshSheetsStatus();
     if (res.mongoSaved && res.sheetSynced) {
-      showToast(`✅ บันทึก ${formatCurrency(totalCost)} ลงสมุดบัญชีคลาวด์และแผ่นงานสำรองแล้ว!`, 'success');
+      showToast(`บันทึก ${formatCurrency(totalCost)} ลงสมุดบัญชีคลาวด์และแผ่นงานสำรองแล้ว!`, 'success');
     } else if (res.mongoSaved) {
-      showToast(`✅ บันทึก ${formatCurrency(totalCost)} ลงสมุดบัญชีคลาวด์แล้ว`, 'success');
+      showToast(`บันทึก ${formatCurrency(totalCost)} ลงสมุดบัญชีคลาวด์แล้ว`, 'success');
     } else if (res.sheetSynced) {
-      showToast(`⚠️ คลาวด์ออฟไลน์ — ส่งสำรอง ${formatCurrency(totalCost)} เข้าแผ่นงานสำรองแล้ว!`, 'warning');
+      showToast(`คลาวด์ออฟไลน์ — ส่งสำรอง ${formatCurrency(totalCost)} เข้าแผ่นงานสำรองแล้ว!`, 'warning');
     } else {
-      showToast(`⚠️ บันทึกลงเครื่องแล้ว (${formatCurrency(totalCost)})`, 'warning');
+      showToast(`บันทึกลงเครื่องแล้ว (${formatCurrency(totalCost)})`, 'warning');
     }
 
     const noteEl = document.getElementById('calc-note');
@@ -900,8 +909,8 @@ async function saveCalcExpenseToLedgerAndSheet() {
     setSyncIndicator(directSynced ? 'synced' : 'error', directSynced ? 'สำรองออนไลน์แล้ว' : 'บันทึกในเครื่อง');
     showToast(
       directSynced
-        ? `⚠️ เซิร์ฟเวอร์ออฟไลน์ — ส่ง ${formatCurrency(totalCost)} เข้าแผ่นงานสำรองโดยตรงแล้ว!`
-        : `⚠️ บันทึก ${formatCurrency(totalCost)} ในเครื่องเรียบร้อย`,
+        ? `เซิร์ฟเวอร์ออฟไลน์ — ส่ง ${formatCurrency(totalCost)} เข้าแผ่นงานสำรองโดยตรงแล้ว!`
+        : `บันทึก ${formatCurrency(totalCost)} ในเครื่องเรียบร้อย`,
       'warning'
     );
   } finally {
@@ -967,7 +976,7 @@ function quickOpenIncome() {
   setAccType('income');
 }
 
-// ====== LUCIDE SVG ICONS + THEME SWITCHER (LIGHT DEFAULT / OLED DARK) ======
+// ====== LUCIDE SVG ICONS + THEME SWITCHER (OLED GLASSMORPHISM DEFAULT / LIGHT) ======
 let _lucideRaf = 0;
 function renderLucideIcons() {
   if (typeof window.lucide === 'undefined' || typeof window.lucide.createIcons !== 'function') return;
@@ -980,16 +989,16 @@ function renderLucideIcons() {
 window.renderLucideIcons = renderLucideIcons;
 
 function applyThemeMode(theme) {
-  const next = theme === 'dark' ? 'dark' : 'light';
+  const next = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
-  try { localStorage.setItem('agri_theme', next); } catch (e) {}
+  try { localStorage.setItem('agri_theme_v5', next); } catch (e) {}
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#000000' : '#059669');
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#0A0E17' : '#f8fafc');
   const iconName = next === 'dark' ? 'sun' : 'moon';
   const btn = document.getElementById('theme-toggle-btn');
   if (btn) {
     btn.innerHTML = `<i data-lucide="${iconName}"></i>`;
-    btn.title = next === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืดถนอมสายตา';
+    btn.title = next === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืดถนอมสายตา (OLED Glassmorphism)';
   }
   const mobIcon = document.getElementById('mob-sheet-theme-icon');
   const mobLbl = document.getElementById('mob-sheet-theme-label');
@@ -1055,7 +1064,7 @@ function renderPurchaseItems() {
           <span class="purchase-field-label">รายการที่ ${i + 1}: ชื่อสินค้า / ปุ๋ย / ยา / อุปกรณ์</span>
           <input type="text" list="agri-product-suggestions" class="form-control" placeholder="พิมพ์หรือเลือกชื่อปุ๋ย/ยา..." value="${escapeHtml(item.name)}" onchange="updatePurchaseItem(${i}, 'name', this.value)" />
         </div>
-        <button type="button" class="btn btn-outline" style="height:44px;width:42px;padding:0;margin-top:18px;color:var(--rose-600);border-color:var(--rose-200);border-radius:10px;" onclick="removePurchaseItem(${i})" title="ลบรายการนี้">✕</button>
+        <button type="button" class="btn btn-outline" style="height:44px;width:42px;padding:0;margin-top:18px;color:var(--rose-600);border-color:var(--rose-200);border-radius:10px;" onclick="removePurchaseItem(${i})" title="ลบรายการนี้"><i data-lucide="x"></i></button>
       </div>
       <div class="purchase-row-bottom">
         <div>
@@ -1075,12 +1084,13 @@ function renderPurchaseItems() {
       </div>
       <div class="purchase-subtotal-bar">
         <span>รวมเป็นเงินรายการนี้</span>
-        <strong style="color:var(--rose-700);font-size:0.95rem;" id="purchase-sub-${i}">${formatCurrency(subTotal)}</strong>
+        <strong style="color:var(--text-expense);font-size:0.95rem;" id="purchase-sub-${i}">${formatCurrency(subTotal)}</strong>
       </div>
     `;
     c.appendChild(card);
   });
   calculateTotalPurchaseAmount();
+  renderLucideIcons();
 }
 
 function addPurchaseItem() {
@@ -1139,7 +1149,7 @@ function renderSprayRecipe() {
           <span class="purchase-field-label">ชื่อยา / ปุ๋ยทางใบ</span>
           <input type="text" list="agri-product-suggestions" class="form-control" placeholder="ระบุชื่อยาหรือปุ๋ย..." value="${escapeHtml(item.name)}" onchange="updateSprayItem(${i}, 'name', this.value)" />
         </div>
-        <button type="button" class="btn btn-outline" style="height:44px;width:42px;padding:0;margin-top:18px;color:var(--rose-600);border-color:var(--rose-200);border-radius:10px;" onclick="removeSprayItem(${i})">✕</button>
+        <button type="button" class="btn btn-outline" style="height:44px;width:42px;padding:0;margin-top:18px;color:var(--rose-600);border-color:var(--rose-200);border-radius:10px;" onclick="removeSprayItem(${i})"><i data-lucide="x"></i></button>
       </div>
       <div class="spray-row-bottom">
         <div>
@@ -1157,6 +1167,7 @@ function renderSprayRecipe() {
     `;
     c.appendChild(card);
   });
+  renderLucideIcons();
 }
 
 function addSprayItem() {
@@ -1180,7 +1191,7 @@ function updateSprayItem(i, f, v) {
 function switchPredictorMode(mode) {
   currentPredictorModeLocal = mode;
   calculateFlowerDates();
-  showToast(mode === 'flower' ? '🌸 สลับเป็นโหมดคาดการณ์ดอกและผล 10 ระยะ' : '🍃 สลับเป็นโหมดคาดการณ์ชุดใบใหม่ 6 ระยะ', 'success');
+  showToast(mode === 'flower' ? 'สลับเป็นโหมดคาดการณ์ดอกและผล 10 ระยะ' : 'สลับเป็นโหมดคาดการณ์ชุดใบใหม่ 6 ระยะ', 'success');
 }
 
 function syncVariety(src) {
@@ -1205,8 +1216,8 @@ function savePredictorPlan() {
     id: 'field-' + Date.now(),
     date: dv,
     plot: 'ทุกสวนรวมกัน',
-    activity: '🌸 วางแผนทำสารออกดอก',
-    detail: `พันธุ์: ${vl} | สารออกฤทธิ์ ${days} วัน ➔ คาดการณ์ออกดอก: ${tf} | เก็บเกี่ยว: ${th}`,
+    activity: 'วางแผนทำสารออกดอก',
+    detail: `พันธุ์: ${vl} | สารออกฤทธิ์ ${days} วัน -> คาดการณ์ออกดอก: ${tf} | เก็บเกี่ยว: ${th}`,
     cost: 0
   };
   fieldLogs.unshift(log);
@@ -1246,16 +1257,16 @@ function calculateFlowerDates() {
     else if (variety === 'kanyao') { harvestDays = 130; varietyLabel = 'ก้านยาว'; }
 
     const stages = [
-      { num: 'ระยะที่ 1', name: '🧪 วันราดสาร/พ่นทำสาร', date: appDate, desc: 'เริ่มกระตุ้นตาดอก (' + varietyLabel + ')', highlight: false },
-      { num: 'ระยะที่ 2', name: '🌸 แทงตาดอกไข่ปลา', date: addDays(appDate, activeDays), desc: activeDays + ' วันหลังทำสาร', highlight: true },
-      { num: 'ระยะที่ 3', name: '🍡 ระยะมะเขือพวง', date: addDays(appDate, activeDays + 15), desc: '+15 วัน หลังแทงตาพู', highlight: false },
-      { num: 'ระยะที่ 4', name: '🏮 ระยะหัวฉีด', date: addDays(appDate, activeDays + 40), desc: '+25 วัน หลังมะเขือพวง', highlight: false },
-      { num: 'ระยะที่ 5', name: '🌺 ระยะดอกบาน', date: addDays(appDate, activeDays + 60), desc: '+20 วัน หลังหัวฉีด', highlight: true },
-      { num: 'ระยะที่ 6', name: '🎓 หางแย้ถอดหมวก', date: addDays(appDate, activeDays + 67), desc: '+7 วัน หลังดอกบาน', highlight: false },
-      { num: 'ระยะที่ 7', name: '🍈 ระยะกระปุก', date: addDays(appDate, activeDays + 60 + Math.round(42 * harvestDays / 120)), desc: 'ประมาณ ' + Math.round(42 * harvestDays / 120) + ' วัน หลังดอกบาน', highlight: false },
-      { num: 'ระยะที่ 8', name: '📦 ระยะขยายพู', date: addDays(appDate, activeDays + 60 + Math.round(62 * harvestDays / 120)), desc: 'ประมาณ ' + Math.round(62 * harvestDays / 120) + ' วัน หลังดอกบาน', highlight: false },
-      { num: 'ระยะที่ 9', name: '🍯 ระยะสร้างเนื้อและแป้ง', date: addDays(appDate, activeDays + 60 + Math.round(97 * harvestDays / 120)), desc: 'ประมาณ ' + Math.round(97 * harvestDays / 120) + ' วัน หลังดอกบาน', highlight: false },
-      { num: 'ระยะที่ 10', name: '🏆 ผลแก่พร้อมตัดเก็บเกี่ยว', date: addDays(appDate, activeDays + 60 + harvestDays), desc: '+' + harvestDays + ' วัน หลังดอกบาน (' + varietyLabel + ')', harvest: true }
+      { num: 'ระยะที่ 1', icon: 'flask-conical', name: 'วันราดสาร/พ่นทำสาร', date: appDate, desc: 'เริ่มกระตุ้นตาดอก (' + varietyLabel + ')', highlight: false },
+      { num: 'ระยะที่ 2', icon: 'sprout', name: 'แทงตาดอกไข่ปลา', date: addDays(appDate, activeDays), desc: activeDays + ' วันหลังทำสาร', highlight: true },
+      { num: 'ระยะที่ 3', icon: 'circle-dot', name: 'ระยะมะเขือพวง', date: addDays(appDate, activeDays + 15), desc: '+15 วัน หลังแทงตาพู', highlight: false },
+      { num: 'ระยะที่ 4', icon: 'sparkles', name: 'ระยะหัวฉีด', date: addDays(appDate, activeDays + 40), desc: '+25 วัน หลังมะเขือพวง', highlight: false },
+      { num: 'ระยะที่ 5', icon: 'flower-2', name: 'ระยะดอกบาน', date: addDays(appDate, activeDays + 60), desc: '+20 วัน หลังหัวฉีด', highlight: true },
+      { num: 'ระยะที่ 6', icon: 'shield-check', name: 'หางแย้ถอดหมวก', date: addDays(appDate, activeDays + 67), desc: '+7 วัน หลังดอกบาน', highlight: false },
+      { num: 'ระยะที่ 7', icon: 'circle', name: 'ระยะกระปุก', date: addDays(appDate, activeDays + 60 + Math.round(42 * harvestDays / 120)), desc: 'ประมาณ ' + Math.round(42 * harvestDays / 120) + ' วัน หลังดอกบาน', highlight: false },
+      { num: 'ระยะที่ 8', icon: 'package', name: 'ระยะขยายพู', date: addDays(appDate, activeDays + 60 + Math.round(62 * harvestDays / 120)), desc: 'ประมาณ ' + Math.round(62 * harvestDays / 120) + ' วัน หลังดอกบาน', highlight: false },
+      { num: 'ระยะที่ 9', icon: 'layers', name: 'ระยะสร้างเนื้อและแป้ง', date: addDays(appDate, activeDays + 60 + Math.round(97 * harvestDays / 120)), desc: 'ประมาณ ' + Math.round(97 * harvestDays / 120) + ' วัน หลังดอกบาน', highlight: false },
+      { num: 'ระยะที่ 10', icon: 'award', name: 'ผลแก่พร้อมตัดเก็บเกี่ยว', date: addDays(appDate, activeDays + 60 + harvestDays), desc: '+' + harvestDays + ' วัน หลังดอกบาน (' + varietyLabel + ')', harvest: true }
     ];
 
     let gridHTML = '';
@@ -1264,7 +1275,7 @@ function calculateFlowerDates() {
       gridHTML += `
         <div class="${cardClass}">
           <div class="stage-num">${st.num}</div>
-          <div class="stage-name">${st.name}</div>
+          <div class="stage-name"><i data-lucide="${st.icon}"></i> ${st.name}</div>
           <div class="stage-date">${formatDateThai(st.date)}</div>
           <div class="stage-desc">${st.desc}</div>
         </div>
@@ -1275,14 +1286,15 @@ function calculateFlowerDates() {
     const dashGrid = document.getElementById('dash-10-stage-grid');
     if (formGrid) formGrid.innerHTML = gridHTML;
     if (dashGrid) dashGrid.innerHTML = gridHTML;
+    renderLucideIcons();
   } else {
     const leafStages = [
-      { num: 'ระยะที่ 1', name: '🌱 แทงยอดอ่อน / ใบหางตระกวด', date: appDate, desc: 'เริ่มแตกยอดอ่อนใหม่ (วันที่ 1)', highlight: true },
-      { num: 'ระยะที่ 2', name: '🍃 ระยะใบหางปลา', date: addDays(appDate, 7), desc: '+7 วัน (พ่นป้องกันเพลี้ยไก่แจ้)', highlight: false },
-      { num: 'ระยะที่ 3', name: '🍃 ระยะใบอ่อนกางขยาย', date: addDays(appDate, 16), desc: '+9 วัน (พ่นปุ๋ยทางใบ + แคลเซียมโบรอน)', highlight: false },
-      { num: 'ระยะที่ 4', name: '🌿 ระยะใบเพสลาดอ่อน', date: addDays(appDate, 28), desc: '+12 วัน (ใบเริ่มเข้าสีเขียวอ่อน)', highlight: true },
-      { num: 'ระยะที่ 5', name: '🌿 ระยะใบเพสลาดแก่', date: addDays(appDate, 40), desc: '+12 วัน (ใส่ปุ๋ยทางดินสะสมอาหาร)', highlight: false },
-      { num: 'ระยะที่ 6', name: '🌳 ใบแก่เขียวเข้มสมบูรณ์', date: addDays(appDate, 55), desc: '+15 วัน (ใบแก่เต็มที่ พร้อมทำสาร)', harvest: true }
+      { num: 'ระยะที่ 1', icon: 'sprout', name: 'แทงยอดอ่อน / ใบหางตระกวด', date: appDate, desc: 'เริ่มแตกยอดอ่อนใหม่ (วันที่ 1)', highlight: true },
+      { num: 'ระยะที่ 2', icon: 'leaf', name: 'ระยะใบหางปลา', date: addDays(appDate, 7), desc: '+7 วัน (พ่นป้องกันเพลี้ยไก่แจ้)', highlight: false },
+      { num: 'ระยะที่ 3', icon: 'leaf', name: 'ระยะใบอ่อนกางขยาย', date: addDays(appDate, 16), desc: '+9 วัน (พ่นปุ๋ยทางใบ + แคลเซียมโบรอน)', highlight: false },
+      { num: 'ระยะที่ 4', icon: 'tree-deciduous', name: 'ระยะใบเพสลาดอ่อน', date: addDays(appDate, 28), desc: '+12 วัน (ใบเริ่มเข้าสีเขียวอ่อน)', highlight: true },
+      { num: 'ระยะที่ 5', icon: 'tree-deciduous', name: 'ระยะใบเพสลาดแก่', date: addDays(appDate, 40), desc: '+12 วัน (ใส่ปุ๋ยทางดินสะสมอาหาร)', highlight: false },
+      { num: 'ระยะที่ 6', icon: 'trees', name: 'ใบแก่เขียวเข้มสมบูรณ์', date: addDays(appDate, 55), desc: '+15 วัน (ใบแก่เต็มที่ พร้อมทำสาร)', harvest: true }
     ];
 
     let gridHTML = '';
@@ -1291,7 +1303,7 @@ function calculateFlowerDates() {
       gridHTML += `
         <div class="${cardClass}">
           <div class="stage-num">${st.num}</div>
-          <div class="stage-name">${st.name}</div>
+          <div class="stage-name"><i data-lucide="${st.icon}"></i> ${st.name}</div>
           <div class="stage-date">${formatDateThai(st.date)}</div>
           <div class="stage-desc">${st.desc}</div>
         </div>
@@ -1302,6 +1314,7 @@ function calculateFlowerDates() {
     const dashGrid = document.getElementById('dash-10-stage-grid');
     if (formGrid) formGrid.innerHTML = gridHTML;
     if (dashGrid) dashGrid.innerHTML = gridHTML;
+    renderLucideIcons();
   }
 }
 
@@ -1312,7 +1325,8 @@ function calculateNutrients() {
 
   const headerTitle = document.getElementById('rec-header-title');
   if (headerTitle) {
-    headerTitle.innerText = `📋 สูตรปุ๋ยและสารป้องกันที่แนะนำ (สำหรับถัง ${tankLiters.toLocaleString('th-TH')} ลิตร):`;
+    headerTitle.innerHTML = `<i data-lucide="clipboard-list"></i> สูตรปุ๋ยและสารป้องกันที่แนะนำ (สำหรับถัง ${tankLiters.toLocaleString('th-TH')} ลิตร):`;
+    renderLucideIcons();
   }
 
   const recNpk = document.getElementById('rec-npk');
@@ -1413,15 +1427,16 @@ function calculateSprayWater() {
   let adjText = '';
   if (ph > 7.0) {
     const acidCc = ((ph - 6.2) * 200 * (tankLiters / 1000)).toFixed(0);
-    adjText = `💧 <strong>การปรับคุณภาพน้ำ</strong>: ค่า pH น้ำ ${ph} (เป็นด่าง) <br/>👉 แนะนำเติมสารปรับสภาพน้ำจำนวน <strong>${acidCc} ซีซี</strong> เพื่อลด pH มาอยู่ที่ <strong>5.5 - 6.5</strong> ก่อนผสมยา`;
+    adjText = `<i data-lucide="droplets"></i> <strong>การปรับคุณภาพน้ำ</strong>: ค่า pH น้ำ ${ph} (เป็นด่าง) <br/><i data-lucide="arrow-right"></i> แนะนำเติมสารปรับสภาพน้ำจำนวน <strong>${acidCc} ซีซี</strong> เพื่อลด pH มาอยู่ที่ <strong>5.5 - 6.5</strong> ก่อนผสมยา`;
   } else if (ph < 5.0) {
-    adjText = `💧 <strong>การปรับคุณภาพน้ำ</strong>: ค่า pH น้ำ ${ph} (เป็นกรดจัด) <br/>👉 แนะนำปรับค่า pH น้ำให้อยู่ที่ <strong>6.0</strong> ก่อนผสมสารเคมี`;
+    adjText = `<i data-lucide="droplets"></i> <strong>การปรับคุณภาพน้ำ</strong>: ค่า pH น้ำ ${ph} (เป็นกรดจัด) <br/><i data-lucide="arrow-right"></i> แนะนำปรับค่า pH น้ำให้อยู่ที่ <strong>6.0</strong> ก่อนผสมสารเคมี`;
   } else {
-    adjText = `💧 <strong>การปรับคุณภาพน้ำ</strong>: ค่า pH น้ำ ${ph} อยู่ในเกณฑ์เหมาะสมพร้อมผสมยาพ่น (5.5 - 6.5)`;
+    adjText = `<i data-lucide="droplets"></i> <strong>การปรับคุณภาพน้ำ</strong>: ค่า pH น้ำ ${ph} อยู่ในเกณฑ์เหมาะสมพร้อมผสมยาพ่น (5.5 - 6.5)`;
   }
 
   const treesCount = (tankLiters / 10).toFixed(0);
-  resultBox.innerHTML = `${adjText} <br/>💧 <strong>อัตราพ่นต่อต้น</strong>: ใช้น้ำเฉลี่ย <strong>10 ลิตร/ต้น</strong> (ถัง ${tankLiters.toLocaleString('th-TH')} ลิตร พ่นได้ประมาณ ${treesCount} ต้น)`;
+  resultBox.innerHTML = `${adjText} <br/><i data-lucide="droplets"></i> <strong>อัตราพ่นต่อต้น</strong>: ใช้น้ำเฉลี่ย <strong>10 ลิตร/ต้น</strong> (ถัง ${tankLiters.toLocaleString('th-TH')} ลิตร พ่นได้ประมาณ ${treesCount} ต้น)`;
+  renderLucideIcons();
 }
 
 function showChartTooltip(monthLabel, rev, exp) {
@@ -1429,9 +1444,10 @@ function showChartTooltip(monthLabel, rev, exp) {
   const dEl = document.getElementById('tt-details');
   const pEl = document.getElementById('tt-profit');
   const net = rev - exp;
-  if (mEl) mEl.innerText = '📍 ข้อมูล ' + monthLabel;
+  if (mEl) mEl.innerHTML = '<i data-lucide="map-pin"></i> ข้อมูล ' + escapeHtml(monthLabel);
   if (dEl) dEl.innerHTML = `รายรับ <strong>${formatCurrency(rev)}</strong> | รายจ่าย <strong>${formatCurrency(exp)}</strong>`;
   if (pEl) pEl.innerText = `กำไรสุทธิ +${formatCurrency(net)}`;
+  renderLucideIcons();
 }
 
 // ====== AGRO MEASUREMENTS & EXPERT ANALYSIS ======
@@ -1448,7 +1464,7 @@ function saveAgroMeasurements() {
     id: 'field-soil-' + Date.now(),
     date: dv,
     plot: 'ทุกสวนรวมกัน',
-    activity: '🔬 ตรวจวัดสภาพดินและอากาศ',
+    activity: 'ตรวจวัดสภาพดินและอากาศ',
     detail: `ความชื้น 15 ซม.: ${safeNum(m.soil15).toFixed(1)}% | 30 ซม.: ${safeNum(m.soil30).toFixed(1)}% | กรด-ด่าง: ${safeNum(m.ph).toFixed(1)} | ความเค็ม: ${safeNum(m.ec).toFixed(1)} | อุณหภูมิ: ${safeNum(m.temp).toFixed(1)} องศา`,
     cost: 0
   };
@@ -1495,28 +1511,28 @@ function runAgroAnalysis() {
   const tec = document.getElementById('trend-soil-ec');
 
   if (t15) {
-    if (soil15 < 20) { t15.innerHTML = '🔴 แห้งจัด! เสี่ยงรากฝอยขาดน้ำ'; t15.style.color = 'var(--rose-700)'; }
-    else if (soil15 <= 35) { t15.innerHTML = '🟢 แห้งพอดีสำหรับกักน้ำกระตุ้นดอก'; t15.style.color = 'var(--emerald-700)'; }
-    else if (soil15 <= 50) { t15.innerHTML = '🟢 ความชื้นเหมาะสม ให้น้ำปกติ'; t15.style.color = 'var(--blue-700)'; }
-    else { t15.innerHTML = '⚠️ ดินแฉะ ระวังแตกใบอ่อนทับตาดอก'; t15.style.color = 'var(--amber-700)'; }
+    if (soil15 < 20) { t15.innerHTML = '<span class="status-pill-dot dot-critical"></span> แห้งจัด! เสี่ยงรากฝอยขาดน้ำ'; t15.style.color = 'var(--text-expense)'; }
+    else if (soil15 <= 35) { t15.innerHTML = '<span class="status-pill-dot dot-normal"></span> แห้งพอดีสำหรับกักน้ำกระตุ้นดอก'; t15.style.color = 'var(--text-income)'; }
+    else if (soil15 <= 50) { t15.innerHTML = '<span class="status-pill-dot dot-normal"></span> ความชื้นเหมาะสม ให้น้ำปกติ'; t15.style.color = 'var(--badge-blue-fg)'; }
+    else { t15.innerHTML = '<span class="status-pill-dot dot-attention"></span> ดินแฉะ ระวังแตกใบอ่อนทับตาดอก'; t15.style.color = 'var(--text-warn)'; }
   }
 
   if (t30) {
-    if (soil30 < 25) { t30.innerHTML = '🔴 แห้งรุนแรง รากดูดปุ๋ยไม่ได้'; t30.style.color = 'var(--rose-700)'; }
-    else if (soil30 <= 65) { t30.innerHTML = '🟢 รากดูดซึมธาตุอาหารได้ดี'; t30.style.color = 'var(--emerald-700)'; }
-    else { t30.innerHTML = '🔴 ดินอิ่มน้ำ เสี่ยงโรครากเน่าโคนเน่า'; t30.style.color = 'var(--rose-700)'; }
+    if (soil30 < 25) { t30.innerHTML = '<span class="status-pill-dot dot-critical"></span> แห้งรุนแรง รากดูดปุ๋ยไม่ได้'; t30.style.color = 'var(--text-expense)'; }
+    else if (soil30 <= 65) { t30.innerHTML = '<span class="status-pill-dot dot-normal"></span> รากดูดซึมธาตุอาหารได้ดี'; t30.style.color = 'var(--text-income)'; }
+    else { t30.innerHTML = '<span class="status-pill-dot dot-critical"></span> ดินอิ่มน้ำ เสี่ยงโรครากเน่าโคนเน่า'; t30.style.color = 'var(--text-expense)'; }
   }
 
   if (tph) {
-    if (ph < 5.5) { tph.innerHTML = '🔴 ดินเป็นกรด แนะนำหว่านโดโลไมท์'; tph.style.color = 'var(--rose-700)'; }
-    else if (ph <= 6.5) { tph.innerHTML = '🟢 เหมาะสมต่อทุเรียนดีเยี่ยม (5.5-6.5)'; tph.style.color = 'var(--emerald-700)'; }
-    else { tph.innerHTML = '⚠️ ดินเป็นด่าง ระวังขาดธาตุจุลธาตุ'; tph.style.color = 'var(--amber-700)'; }
+    if (ph < 5.5) { tph.innerHTML = '<span class="status-pill-dot dot-critical"></span> ดินเป็นกรด แนะนำหว่านโดโลไมท์'; tph.style.color = 'var(--text-expense)'; }
+    else if (ph <= 6.5) { tph.innerHTML = '<span class="status-pill-dot dot-normal"></span> เหมาะสมต่อทุเรียนดีเยี่ยม (5.5-6.5)'; tph.style.color = 'var(--text-income)'; }
+    else { tph.innerHTML = '<span class="status-pill-dot dot-attention"></span> ดินเป็นด่าง ระวังขาดธาตุจุลธาตุ'; tph.style.color = 'var(--text-warn)'; }
   }
 
   if (tec) {
-    if (ec < 0.5) { tec.innerHTML = '⚠️ ปริมาณธาตุอาหารในดินต่ำ'; tec.style.color = 'var(--amber-700)'; }
-    else if (ec <= 1.8) { tec.innerHTML = '🟢 ความเข้มข้นปุ๋ยเหมาะสม ปลอดภัย'; tec.style.color = 'var(--emerald-700)'; }
-    else { tec.innerHTML = '🔴 ดินเค็ม เสี่ยงรากฝอยไหม้'; tec.style.color = 'var(--rose-700)'; }
+    if (ec < 0.5) { tec.innerHTML = '<span class="status-pill-dot dot-attention"></span> ปริมาณธาตุอาหารในดินต่ำ'; tec.style.color = 'var(--text-warn)'; }
+    else if (ec <= 1.8) { tec.innerHTML = '<span class="status-pill-dot dot-normal"></span> ความเข้มข้นปุ๋ยเหมาะสม ปลอดภัย'; tec.style.color = 'var(--text-income)'; }
+    else { tec.innerHTML = '<span class="status-pill-dot dot-critical"></span> ดินเค็ม เสี่ยงรากฝอยไหม้'; tec.style.color = 'var(--text-expense)'; }
   }
 
   const pointEl = document.getElementById('chart-point-current');
@@ -1526,19 +1542,22 @@ function runAgroAnalysis() {
   }
 
   let recWaterHtml = soil15 > 35 && currentPredictorModeLocal === 'flower'
-    ? `<div style="background:var(--rose-50);padding:14px;border-radius:10px;border:1.5px solid var(--rose-200);"><strong style="color:var(--rose-800)">💧 การจัดการน้ำ: แนะนำงดน้ำกระตุ้นตาดอก</strong><p style="font-size:0.86rem;color:var(--rose-700);margin-top:6px;">ความชื้นดินชั้นบนอยู่ที่ ${soil15.toFixed(1)}% ให้งดให้น้ำเพื่อให้ใบโศกและกระตุ้นการแทงตาดอก</p></div>`
-    : `<div style="background:var(--emerald-50);padding:14px;border-radius:10px;border:1.5px solid var(--emerald-200);"><strong style="color:var(--emerald-800)">💧 การจัดการน้ำ: รักษาความชื้นตามเกณฑ์ปกติ</strong><p style="font-size:0.86rem;color:var(--emerald-700);margin-top:6px;">ความชื้นดิน ${soil15.toFixed(1)}% อยู่ในเกณฑ์สมดุล ให้น้ำสม่ำเสมอเพื่อประคองตาดอกและใบ</p></div>`;
+    ? `<div style="background:var(--bg-gradient-rose);padding:14px;border-radius:12px;border:1px solid var(--badge-rose-bd);"><strong style="color:var(--text-expense)"><i data-lucide="droplets"></i> การจัดการน้ำ: แนะนำงดน้ำกระตุ้นตาดอก</strong><p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">ความชื้นดินชั้นบนอยู่ที่ ${soil15.toFixed(1)}% ให้งดให้น้ำเพื่อให้ใบโศกและกระตุ้นการแทงตาดอก</p></div>`
+    : `<div style="background:var(--bg-gradient-mint);padding:14px;border-radius:12px;border:1px solid var(--badge-emerald-bd);"><strong style="color:var(--text-income)"><i data-lucide="droplets"></i> การจัดการน้ำ: รักษาความชื้นตามเกณฑ์ปกติ</strong><p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">ความชื้นดิน ${soil15.toFixed(1)}% อยู่ในเกณฑ์สมดุล ให้น้ำสม่ำเสมอเพื่อประคองตาดอกและใบ</p></div>`;
 
   let recSoilHtml = ph < 5.5
-    ? `<div style="background:var(--rose-50);padding:14px;border-radius:10px;border:1.5px solid var(--rose-200);"><strong style="color:var(--rose-800)">🧪 การจัดการดิน: ดินเปรี้ยวจัด (ระดับ ${ph.toFixed(1)})</strong><p style="font-size:0.86rem;color:var(--rose-700);margin-top:6px;">แนะนำหว่านปูนโดโลไมท์ 2-3 กก./ต้น รอบทรงพุ่มเพื่อปรับสภาพดินและลดความเสี่ยงเชื้อราไฟทอปธอรา</p></div>`
-    : `<div style="background:var(--emerald-50);padding:14px;border-radius:10px;border:1.5px solid var(--emerald-200);"><strong style="color:var(--emerald-800)">🧪 การจัดการดิน: สภาพดินสมบูรณ์ดี (ระดับ ${ph.toFixed(1)})</strong><p style="font-size:0.86rem;color:var(--emerald-700);margin-top:6px;">ค่ากรด-ด่างและความเค็มดิน (${ec.toFixed(1)}) เหมาะสมต่อการดูดซึมปุ๋ยทางดิน</p></div>`;
+    ? `<div style="background:var(--bg-gradient-rose);padding:14px;border-radius:12px;border:1px solid var(--badge-rose-bd);"><strong style="color:var(--text-expense)"><i data-lucide="flask-conical"></i> การจัดการดิน: ดินเปรี้ยวจัด (ระดับ ${ph.toFixed(1)})</strong><p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">แนะนำหว่านปูนโดโลไมท์ 2-3 กก./ต้น รอบทรงพุ่มเพื่อปรับสภาพดินและลดความเสี่ยงเชื้อราไฟทอปธอรา</p></div>`
+    : `<div style="background:var(--bg-gradient-mint);padding:14px;border-radius:12px;border:1px solid var(--badge-emerald-bd);"><strong style="color:var(--text-income)"><i data-lucide="flask-conical"></i> การจัดการดิน: สภาพดินสมบูรณ์ดี (ระดับ ${ph.toFixed(1)})</strong><p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">ค่ากรด-ด่างและความเค็มดิน (${ec.toFixed(1)}) เหมาะสมต่อการดูดซึมปุ๋ยทางดิน</p></div>`;
 
   let recWeatherHtml = hum > 85 && rain > 5
-    ? `<div style="background:var(--rose-50);padding:14px;border-radius:10px;border:1.5px solid var(--rose-200);"><strong style="color:var(--rose-800)">🌦️ สภาพอากาศ: ความชื้นสูง เสี่ยงโรคเชื้อรา</strong><p style="font-size:0.86rem;color:var(--rose-700);margin-top:6px;">ความชื้น ${hum.toFixed(0)}% และฝนสะสม ${rain.toFixed(1)} มม. แนะนำฉีดพ่นสารป้องกันเชื้อราเมทาแลกซิลหรือฟอสอีทิล-อะลูมิเนียม</p></div>`
-    : `<div style="background:var(--emerald-50);padding:14px;border-radius:10px;border:1.5px solid var(--emerald-200);"><strong style="color:var(--emerald-800)">🌦️ สภาพอากาศ: ปลอดโปร่ง เหมาะแก่การพ่นยา</strong><p style="font-size:0.86rem;color:var(--emerald-700);margin-top:6px;">อุณหภูมิ ${temp.toFixed(1)} องศา ความชื้น ${hum.toFixed(0)}% สามารถให้ปุ๋ยและพ่นสารบำรุงทางใบได้ตามปกติ</p></div>`;
+    ? `<div style="background:var(--bg-gradient-rose);padding:14px;border-radius:12px;border:1px solid var(--badge-rose-bd);"><strong style="color:var(--text-expense)"><i data-lucide="cloud-rain"></i> สภาพอากาศ: ความชื้นสูง เสี่ยงโรคเชื้อรา</strong><p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">ความชื้น ${hum.toFixed(0)}% และฝนสะสม ${rain.toFixed(1)} มม. แนะนำฉีดพ่นสารป้องกันเชื้อราเมทาแลกซิลหรือฟอสอีทิล-อะลูมิเนียม</p></div>`
+    : `<div style="background:var(--bg-gradient-mint);padding:14px;border-radius:12px;border:1px solid var(--badge-emerald-bd);"><strong style="color:var(--text-income)"><i data-lucide="sun"></i> สภาพอากาศ: ปลอดโปร่ง เหมาะแก่การพ่นยา</strong><p style="font-size:0.86rem;color:var(--text-secondary);margin-top:6px;">อุณหภูมิ ${temp.toFixed(1)} องศา ความชื้น ${hum.toFixed(0)}% สามารถให้ปุ๋ยและพ่นสารบำรุงทางใบได้ตามปกติ</p></div>`;
 
   const advBoard = document.getElementById('expert-advisory-board');
-  if (advBoard) advBoard.innerHTML = recWaterHtml + recSoilHtml + recWeatherHtml;
+  if (advBoard) {
+    advBoard.innerHTML = recWaterHtml + recSoilHtml + recWeatherHtml;
+    renderLucideIcons();
+  }
 }
 
 function showSensorTooltip(title, d15, d30) {
@@ -1689,28 +1708,30 @@ async function refreshSheetsStatus() {
 
     if (cfg.configured) {
       if (pill) {
-        pill.innerText = `🟢 ซิงค์ Google Sheet สำรองอัตโนมัติ (ส่งแล้ว ${cfg.syncedCount} รายการ)`;
-        pill.style.background = 'var(--emerald-100)';
-        pill.style.color = 'var(--emerald-800)';
+        pill.innerHTML = `<span class="status-pill-dot dot-normal" style="margin-right:4px;"></span> ซิงค์ Google Sheet สำรองอัตโนมัติ (ส่งแล้ว ${cfg.syncedCount} รายการ)`;
+        pill.style.background = 'var(--badge-emerald-bg)';
+        pill.style.color = 'var(--badge-emerald-fg)';
       }
       if (modalStatus) {
-        modalStatus.innerText = `🟢 เชื่อมต่อ Google Sheet สำรองอัตโนมัติแล้ว (ซิงค์สำเร็จ ${cfg.syncedCount} รายการ)`;
+        modalStatus.innerHTML = `<span class="status-pill-dot dot-normal" style="margin-right:4px;"></span> เชื่อมต่อ Google Sheet สำรองอัตโนมัติแล้ว (ซิงค์สำเร็จ ${cfg.syncedCount} รายการ)`;
       }
     } else {
       const pendingText = cfg.pendingCount > 0 ? ` — ค้างส่ง ${cfg.pendingCount} รายการ` : '';
       if (pill) {
-        pill.innerText = `🟡 กดเพื่อเชื่อมต่อลิงก์ Google Sheet${pendingText}`;
-        pill.style.background = 'var(--amber-100)';
-        pill.style.color = 'var(--amber-800)';
+        pill.innerHTML = `<span class="status-pill-dot dot-attention" style="margin-right:4px;"></span> กดเพื่อเชื่อมต่อลิงก์ Google Sheet${escapeHtml(pendingText)}`;
+        pill.style.background = 'var(--badge-amber-bg)';
+        pill.style.color = 'var(--badge-amber-fg)';
       }
       if (modalStatus) {
-        modalStatus.innerText = `🟡 สร้างไฟล์ Google Sheet สำรองแล้ว${pendingText} (วางลิงก์ Apps Script ด้านล่างเพื่อเปิดซิงค์อัตโนมัติ)`;
+        modalStatus.innerHTML = `<span class="status-pill-dot dot-attention" style="margin-right:4px;"></span> สร้างไฟล์ Google Sheet สำรองแล้ว${escapeHtml(pendingText)} (วางลิงก์ Apps Script ด้านล่างเพื่อเปิดซิงค์อัตโนมัติ)`;
       }
     }
   } catch (e) {
     const localUrl = localStorage.getItem('agridash_sheets_webhook_url');
     if (pill) {
-      pill.innerText = localUrl ? '🟢 พร้อมซิงค์ Google Sheet (สำรอง)' : '⚠️ โหมดออฟไลน์ — ใช้แคชสำรอง';
+      pill.innerHTML = localUrl
+        ? '<span class="status-pill-dot dot-normal" style="margin-right:4px;"></span> พร้อมซิงค์ Google Sheet (สำรอง)'
+        : '<span class="status-pill-dot dot-attention" style="margin-right:4px;"></span> โหมดออฟไลน์ — ใช้แคชสำรอง';
     }
   }
 }
@@ -1752,7 +1773,7 @@ async function saveSheetsWebhook() {
 
 async function flushAllToGoogleSheet() {
   try {
-    showToast('🔄 กำลังซิงค์ข้อมูลทั้งหมดขึ้น Google Sheet...', 'success');
+    showToast('กำลังซิงค์ข้อมูลทั้งหมดขึ้น Google Sheet...', 'success');
     const r = await AGRI_STORAGE.authFetch('/api/sheets/flush', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1760,7 +1781,7 @@ async function flushAllToGoogleSheet() {
       signal: AbortSignal.timeout(20000)
     });
     const res = await AGRI_STORAGE.parseResponseSafely(r);
-    showToast('✅ ' + (res.message || 'ซิงค์สำเร็จ'), 'success');
+    showToast(res.message || 'ซิงค์สำเร็จ', 'success');
     refreshSheetsStatus();
   } catch (e) {
     // โหมดออฟไลน์ / GitHub Pages: ยิงสำรองตรงเข้า Apps Script จากเบราว์เซอร์
@@ -1779,10 +1800,10 @@ async function flushAllToGoogleSheet() {
         await fallbackDirectBrowserWebhook(null, null, survey);
         sentCount++;
       }
-      showToast(`✅ ส่งสำรอง ${sentCount} รายการทั้งหมดขึ้น Google Sheet สำเร็จ!`, 'success');
+      showToast(`ส่งสำรอง ${sentCount} รายการทั้งหมดขึ้น Google Sheet สำเร็จ!`, 'success');
       refreshSheetsStatus();
     } else {
-      showToast('⚠️ เซิร์ฟเวอร์ออฟไลน์ — บันทึกข้อมูลในเครื่องเรียบร้อย', 'warning');
+      showToast('เซิร์ฟเวอร์ออฟไลน์ — บันทึกข้อมูลในเครื่องเรียบร้อย', 'warning');
     }
   }
 }
@@ -1790,7 +1811,7 @@ async function flushAllToGoogleSheet() {
 async function copyAppsScriptCode() {
   try {
     await navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE);
-    showToast('📋 คัดลอกโค้ด Apps Script เรียบร้อย! นำไปวางใน Google Sheet ได้เลย', 'success');
+    showToast('คัดลอกโค้ด Apps Script เรียบร้อย! นำไปวางใน Google Sheet ได้เลย', 'success');
   } catch (e) {
     showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองอีกครั้ง', 'error');
   }
@@ -1812,7 +1833,7 @@ window.addEventListener('agri-auth-expired', () => {
 
 // ====== INITIALIZATION ON LOAD ======
 document.addEventListener('DOMContentLoaded', async () => {
-  applyThemeMode(document.documentElement.getAttribute('data-theme') || 'light');
+  applyThemeMode(document.documentElement.getAttribute('data-theme') || 'dark');
   setDefaultTodayDates();
   updateAccCategories();
   renderPurchaseItems();
