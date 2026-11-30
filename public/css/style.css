@@ -1,12 +1,14 @@
 /* ============================================================
-   AgriDash Durian Pro - Botanical Emerald & Forest Dark Design System v4.3
-   Display: Plus Jakarta Sans + Prompt | Body: IBM Plex Sans Thai
-   High-Contrast Outdoor Light Mode + Soothing Forest Dark Mode
+   AgriDash Durian Pro - OLED Glassmorphism Design System v5.6
+   Headings / Navbar: Prompt (500,600,700)
+   Body / UI / Tables: Inter + Noto Sans Thai (400,500,600,700)
+   KPI Numerals / Currency / Area: Inter (tabular-nums)
    ============================================================ */
 
 :root {
-  --font-display: 'Plus Jakarta Sans', 'Prompt', system-ui, -apple-system, sans-serif;
-  --font-sans: 'IBM Plex Sans Thai', 'Prompt', system-ui, -apple-system, sans-serif;
+  --font-display: 'Prompt', 'Noto Sans Thai', sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Thai', sans-serif;
+  --font-num: 'Inter', 'Noto Sans Thai', sans-serif;
 
   /* Core Neutral Palette (Warm Botanical Slate) */
   --slate-50: #f6f9f6;
@@ -190,12 +192,44 @@ html[data-theme="dark"] {
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3, h4, .brand, .kpi-value, .auth-title, .btn, .nav-btn {
+/* หัวข้อหลัก แบรนด์ เมนูนำทาง และชื่อการ์ด ใช้ฟอนต์ Prompt */
+h1, h2, h3, h4,
+.brand,
+.nav-btn,
+.mobile-nav-btn,
+.chart-card-header,
+.auth-title,
+.page-title h1,
+.kpi-tier-label {
   font-family: var(--font-display);
 }
+h1, h2, h3, h4,
+.page-title h1,
+.chart-card-header,
+.auth-title {
+  line-height: 1.38;
+}
 
-.kpi-value, td, th, .wx-hour-temp, .wx-day-temp, .tabular-nums {
+/* ตัวเลขสำคัญ ยอดเงิน ราคา และพื้นที่ใช้ฟอนต์ Inter + tabular-nums เรียงตรงหลัก */
+.kpi-value,
+.tabular-nums,
+td,
+th,
+input[type="number"],
+.wx-hour-temp,
+.wx-day-temp,
+#harv-sum-kg,
+#harv-sum-avg-price,
+#harv-sum-gross,
+#harv-sum-net,
+#pur-total-preview,
+#wl-amount-preview,
+#orc-area-preview,
+#plt-preview,
+#gis-plot-area-summary {
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .lucide {
@@ -241,11 +275,22 @@ body {
   display: flex;
   flex-direction: column;
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.65;
   font-weight: 400;
   position: relative;
   overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.leading-relaxed,
+p,
+.page-title p,
+.auth-subtitle,
+.urgent-alert-desc {
+  line-height: 1.65;
+}
+td, th {
+  line-height: 1.55;
 }
 
 /* Ambient Emerald & Cyan Glow behind Frosted Glass UI */
@@ -800,12 +845,15 @@ main {
   letter-spacing: 0.01em;
 }
 .kpi-value {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
   font-size: 2.05rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.9px;
+  letter-spacing: -0.025em;
   margin-top: 4px;
-  line-height: 1.12;
+  line-height: 1.2;
 }
 .kpi-icon {
   width: 42px; height: 42px;

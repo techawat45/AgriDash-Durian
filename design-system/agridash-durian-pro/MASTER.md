@@ -22,10 +22,11 @@
 | Primary Foreground | `#F8FAFC` | `#0D1F16` | `--text-primary` |
 | Muted Foreground | `#94A3B8` | `#5B7265` | `--text-muted` |
 
-## 2. Typography & Hierarchy
-- **Display & KPI Numerals:** `Plus Jakarta Sans` + `Prompt` (`font-variant-numeric: tabular-nums`)
-- **Thai Body & Tables:** `IBM Plex Sans Thai`
-- **KPI Card Hierarchy:** Large sharp balance/metric numeral (`1.85rem`–`2.05rem`), muted uppercase/label header, and a frosted **Pill Badge** (`.kpi-trend`) underneath indicating `+ / -` percentage or orchard status — zero thick opaque left borders.
+## 2. Typography & Hierarchy (Fastwork Style Pair)
+- **Headings / Navbar / Card Titles:** `'Prompt', 'Noto Sans Thai', sans-serif` (weights `500, 600, 700`, `line-height: 1.38`)
+- **Body / UI / Buttons / Tables:** `'Inter', 'Noto Sans Thai', sans-serif` (weights `400, 500, 600, 700`, `line-height: 1.65` / `leading-relaxed`)
+- **KPI Numerals / Prices / Rai-Ngan-Wah:** `'Inter'` with `tabular-nums` (`font-variant-numeric: tabular-nums`) for clean vertical digit alignment
+- **KPI Card Hierarchy:** Large sharp balance/metric numeral (`1.85rem`–`2.05rem`), muted label header, and a frosted **Pill Badge** (`.kpi-trend`) underneath indicating `+ / -` percentage or orchard status — zero thick opaque left borders.
 
 ## 3. Layout & Components
 - **Floating Glass Header:** Detached sticky rounded-2xl pill navbar (`border: 1px solid rgba(255,255,255,0.12)`, `backdrop-filter: blur(24px)`) with logo left, centered pill tabs, and cloud sync + auth controls right.

@@ -407,8 +407,8 @@ const AGRI_GIS = (() => {
       const plot = O.getPlot(t.plotId);
       const orchard = O.getOrchard(t.orchardId);
       m.bindPopup(`
-        <div style="min-width:190px;font-family:'Prompt',sans-serif;">
-          <div style="font-weight:800;font-size:0.96rem;color:#065f46;display:flex;align-items:center;gap:5px;"><i data-lucide="tree-deciduous"></i> ${O.esc(t.treeCode || t.id)}</div>
+        <div style="min-width:190px;font-family:'Inter','Noto Sans Thai',sans-serif;line-height:1.6;">
+          <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-weight:700;font-size:0.96rem;color:#065f46;display:flex;align-items:center;gap:5px;"><i data-lucide="tree-deciduous"></i> ${O.esc(t.treeCode || t.id)}</div>
           <div style="font-size:0.8rem;color:#475569;margin-bottom:6px;">${O.esc(orchard ? orchard.name : '')}${plot ? ' › ' + O.esc(plot.name) : ''}</div>
           <div style="font-size:0.82rem;line-height:1.55;">
             <strong>พันธุ์:</strong> ${O.esc(t.variety || '-')}<br>

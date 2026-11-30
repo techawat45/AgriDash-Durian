@@ -339,8 +339,12 @@ header {
   flex-wrap: wrap;
   gap: 10px 16px;
   margin-top: 6px;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
   font-size: 0.86rem;
   font-weight: 600;
+  line-height: 1.6;
   color: var(--text-muted);
 }
 .orchard-actions {
@@ -533,10 +537,12 @@ html[data-theme="dark"] #exec-kpi-profit {
   color: var(--text-muted);
 }
 .dash-mini-stat strong {
+  font-family: var(--font-num);
   font-size: 0.96rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .dash-card-tabs {
