@@ -1627,7 +1627,12 @@ html[data-theme="dark"] select.form-control optgroup {
     flex-shrink: 1;
     min-width: 0;
     overflow: hidden;
+  }
+  .brand > span {
+    display: block;
+    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .brand svg { width: 20px; height: 20px; }
   .sub-nav-tabs { width: 100%; max-width: 100%; }
@@ -1683,6 +1688,13 @@ html[data-theme="dark"] select.form-control optgroup {
     font-weight: 800; color: var(--text-muted); font-size: 0.78rem;
     flex-shrink: 0; margin-right: 12px; text-align: left;
   }
+  .table-responsive-card td[colspan] {
+    justify-content: center;
+    text-align: center;
+  }
+  .table-responsive-card td[colspan]::before {
+    display: none;
+  }
   .badge-stage, .badge-op, .badge-income, .badge-expense, .badge-muted {
     max-width: 100%;
     white-space: normal;
@@ -1708,9 +1720,15 @@ html[data-theme="dark"] select.form-control optgroup {
 }
 
 @media (max-width: 420px) {
+  header > div:last-child { gap: 3px !important; }
+  .brand { font-size: 0.78rem; letter-spacing: -0.4px; }
   .brand-pro {
     display: none;
   }
+  .btn-header-login { height: 30px; padding: 0 7px; font-size: 0.7rem; }
+  .btn-theme-toggle { width: 30px; height: 30px; }
+  #mobile-more-btn { width: 30px !important; height: 30px !important; }
+  .user-avatar { width: 30px; height: 30px; font-size: 0.72rem; }
   .btn-header-login svg,
   .btn-header-login .lucide {
     display: none;
