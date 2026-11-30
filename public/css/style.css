@@ -232,7 +232,7 @@ h1, h2, h3, h4, .brand, .kpi-value, .auth-title, .btn, .nav-btn {
   }
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 
 body {
   background-color: var(--bg-app);
@@ -244,7 +244,7 @@ body {
   line-height: 1.55;
   font-weight: 400;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -1415,6 +1415,23 @@ html[data-theme="dark"] select.form-control optgroup {
 }
 
 /* ============ RESPONSIVE BREAKPOINTS ============ */
+@media (max-width: 1380px) and (min-width: 901px) {
+  #user-status-pill,
+  #status-cloud-text {
+    display: none !important;
+  }
+  .sync-indicator {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  .nav-btn {
+    padding: 6px 7px;
+    font-size: 0.8rem;
+    gap: 5px;
+  }
+}
+
 @media (max-width: 1180px) and (min-width: 901px) {
   header {
     width: calc(100% - 20px);
@@ -1465,10 +1482,16 @@ html[data-theme="dark"] select.form-control optgroup {
 
 @media (max-width: 900px) {
   #mobile-more-btn { display: flex !important; }
-  main { padding: 16px 12px 104px 12px; overflow-x: hidden; }
+  main { padding: 16px 12px 104px 12px; overflow-x: clip; }
   .mobile-nav { display: grid !important; }
   .nav-links { display: none; }
-  .btn-desktop { display: none !important; }
+  .btn-desktop,
+  #status-dot,
+  #sync-indicator,
+  #user-status-pill,
+  #status-cloud-text {
+    display: none !important;
+  }
 }
 
 @media (max-width: 768px) {
@@ -1483,21 +1506,22 @@ html[data-theme="dark"] select.form-control optgroup {
     width: calc(100% - 16px);
     padding: 0 10px;
     gap: 6px;
-    height: 56px;
+    height: 54px;
     border-radius: 14px;
   }
   header > div:last-child {
-    gap: 5px !important;
+    gap: 4px !important;
     min-width: 0;
   }
   .brand {
-    font-size: 0.94rem;
+    font-size: 0.9rem;
     gap: 5px;
+    flex-shrink: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .brand svg { width: 22px; height: 22px; }
+  .brand svg { width: 20px; height: 20px; }
   .sub-nav-tabs { width: 100%; }
   .sub-tab-btn { flex: 1; justify-content: center; padding: 10px 12px; font-size: 0.88rem; }
   .toast { left: 16px; right: 16px; bottom: 84px; }
@@ -1532,12 +1556,13 @@ html[data-theme="dark"] select.form-control optgroup {
 }
 
 @media (max-width: 480px) {
-  .brand { font-size: 0.86rem; gap: 4px; }
-  .brand svg { width: 20px; height: 20px; }
-  .btn-header-login { height: 34px; padding: 0 8px; font-size: 0.74rem; border-radius: 9px; gap: 3px; }
-  .btn-theme-toggle { width: 34px; height: 34px; border-radius: 9px; }
-  #mobile-more-btn { width: 34px !important; height: 34px !important; border-radius: 9px !important; }
-  .user-avatar { width: 34px; height: 34px; font-size: 0.76rem; }
+  header { width: calc(100% - 12px); padding: 0 8px; gap: 4px; }
+  .brand { font-size: 0.8rem; gap: 4px; }
+  .brand svg { width: 18px; height: 18px; }
+  .btn-header-login { height: 32px; padding: 0 7px; font-size: 0.72rem; border-radius: 9px; gap: 3px; }
+  .btn-theme-toggle { width: 32px; height: 32px; border-radius: 9px; }
+  #mobile-more-btn { width: 32px !important; height: 32px !important; border-radius: 9px !important; }
+  .user-avatar { width: 32px; height: 32px; font-size: 0.74rem; }
 }
 
 @media (max-width: 420px) {
