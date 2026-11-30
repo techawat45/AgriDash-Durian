@@ -348,7 +348,8 @@ header {
   display: flex;
   align-items: center;
   justify-content: safe center;
-  gap: 3px;
+  gap: 4px;
+  padding: 0 4px;
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
@@ -463,6 +464,16 @@ header {
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
+}
+#status-cloud-text {
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 }
 .badge-guest {
   background: #fef3c7;
@@ -611,6 +622,11 @@ header {
   font-size: 0.78rem; font-weight: 700;
   padding: 4px 10px; border-radius: 99px;
   background: var(--bg-subtle); color: var(--text-secondary);
+  white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 .sync-indicator.syncing { background: var(--badge-blue-bg); color: var(--badge-blue-fg); }
 .sync-indicator.synced { background: var(--badge-emerald-bg); color: var(--badge-emerald-fg); }
@@ -674,6 +690,8 @@ main {
   border: 1px solid var(--border-subtle);
   margin-bottom: 22px;
   width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
   box-shadow: var(--shadow-sm);
 }
 .sub-tab-btn {
@@ -687,6 +705,8 @@ main {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: var(--transition);
 }
@@ -1415,15 +1435,25 @@ html[data-theme="dark"] select.form-control optgroup {
 }
 
 /* ============ RESPONSIVE BREAKPOINTS ============ */
-@media (max-width: 1380px) and (min-width: 901px) {
+@media (max-width: 1380px) and (min-width: 1025px) {
   #user-status-pill,
   #status-cloud-text {
     display: none !important;
   }
   .sync-indicator {
-    padding: 4px 8px;
-    font-size: 0.72rem;
-    white-space: nowrap;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    font-size: 0;
+    max-width: 34px;
+  }
+  .sync-indicator svg,
+  .sync-indicator .lucide {
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
   }
   .nav-btn {
     padding: 6px 7px;
@@ -1432,7 +1462,7 @@ html[data-theme="dark"] select.form-control optgroup {
   }
 }
 
-@media (max-width: 1180px) and (min-width: 901px) {
+@media (max-width: 1180px) and (min-width: 1025px) {
   header {
     width: calc(100% - 20px);
     padding: 0 12px;
@@ -1478,11 +1508,8 @@ html[data-theme="dark"] select.form-control optgroup {
   .accounting-layout-grid {
     grid-template-columns: 1fr;
   }
-}
-
-@media (max-width: 900px) {
   #mobile-more-btn { display: flex !important; }
-  main { padding: 16px 12px 104px 12px; overflow-x: clip; }
+  main { padding: 20px 16px 104px 16px; overflow-x: clip; }
   .mobile-nav { display: grid !important; }
   .nav-links { display: none; }
   .btn-desktop,
