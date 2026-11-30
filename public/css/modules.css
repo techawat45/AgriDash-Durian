@@ -3,68 +3,7 @@
    ยึดชุดตัวแปรสี โครงการ์ดขอบมน และเอกลักษณ์เดิมของ style.css 100%
    ============================================================ */
 
-/* ============ ส่วนหัวและแถบเมนูให้กระชับ รองรับครบ 7 โมดูลหลัก ============ */
-header {
-  padding: 0 14px;
-  gap: 8px;
-}
-
-.brand {
-  font-size: 1.02rem;
-}
-
-.nav-links {
-  gap: 2px;
-  justify-content: flex-start;
-}
-
-@media (min-width: 1320px) {
-  .nav-links {
-    justify-content: center;
-  }
-}
-
-.nav-btn {
-  padding: 6px 8px;
-  font-size: 0.81rem;
-  border-radius: 10px;
-}
-
-@media (max-width: 1320px) and (min-width: 769px) {
-  .brand {
-    font-size: 0.94rem;
-    gap: 6px;
-  }
-  .nav-btn {
-    padding: 6px 7px;
-    font-size: 0.78rem;
-  }
-  .sync-indicator {
-    padding: 3px 8px;
-    font-size: 0.72rem;
-  }
-  #status-cloud-text {
-    display: none !important;
-  }
-}
-
-@media (max-width: 1180px) and (min-width: 769px) {
-  header {
-    padding: 0 10px;
-    gap: 6px;
-  }
-  .brand {
-    font-size: 0.88rem;
-  }
-  .nav-btn {
-    padding: 5px 5px;
-    font-size: 0.73rem;
-  }
-  #user-status-pill,
-  #sync-indicator {
-    display: none !important;
-  }
-}
+/* ============ ส่วนหัวและแถบเมนู (ควบคุมเลย์เอาต์หลักจาก style.css เพื่อไม่ให้ทับซ้อนกัน) ============ */
 
 .hidden {
   display: none !important;
