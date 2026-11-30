@@ -170,8 +170,9 @@ function setSyncIndicator(state, text) {
   if (!el) return;
   el.style.display = 'inline-flex';
   el.className = 'sync-indicator btn-desktop ' + state;
+  el.title = text || '';
   const ico = state === 'syncing' ? 'refresh-cw' : (state === 'synced' ? 'check-circle-2' : 'alert-triangle');
-  el.innerHTML = `<i data-lucide="${ico}"></i> ${escapeHtml(text)}`;
+  el.innerHTML = `<i data-lucide="${ico}"></i><span class="sync-text">${escapeHtml(text)}</span>`;
   if (typeof renderLucideIcons === 'function') renderLucideIcons(el);
 }
 

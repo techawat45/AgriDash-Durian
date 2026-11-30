@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Prompt:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=5.4">
-  <link rel="stylesheet" href="css/modules.css?v=5.4">
+  <link rel="stylesheet" href="css/style.css?v=5.5">
+  <link rel="stylesheet" href="css/modules.css?v=5.5">
   <script>
     (function () {
       try {
@@ -181,7 +181,7 @@
       <button class="btn btn-outline" style="height:38px; width:38px; padding:0; display:none; align-items:center; justify-content:center; border-radius:10px;" id="mobile-more-btn" onclick="openMobileSheet()" aria-label="เมนูลัด" title="เมนูลัด">
         <i data-lucide="ellipsis"></i>
       </button>
-      <span id="sync-indicator" class="sync-indicator btn-desktop"><i data-lucide="check-circle-2"></i> ซิงค์แล้ว</span>
+      <span id="sync-indicator" class="sync-indicator btn-desktop" title="สถานะการซิงค์ข้อมูล"><i data-lucide="check-circle-2"></i><span class="sync-text">ซิงค์แล้ว</span></span>
       <span class="status-dot online btn-desktop" id="status-dot"></span>
       <div id="status-cloud-text" style="font-size:0.78rem; font-weight:700; color:var(--emerald-700); display:none;" class="btn-desktop"></div>
 
@@ -3067,6 +3067,6 @@
   <script src="js/modules/workforce.js?v=5.0"></script>
   <script src="js/modules/harvest.js?v=5.0"></script>
   <script src="js/modules/ledger.js?v=5.0"></script>
-  <script src="js/app.js?v=5.0"></script>
+  <script src="js/app.js?v=5.5"></script>
 </body>
 </html>
