@@ -1566,6 +1566,9 @@ html[data-theme="dark"] select.form-control optgroup {
 }
 
 @media (max-width: 420px) {
+  .brand-pro {
+    display: none;
+  }
   .btn-header-login svg,
   .btn-header-login .lucide {
     display: none;

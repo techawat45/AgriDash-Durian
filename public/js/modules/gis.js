@@ -51,6 +51,7 @@ const AGRI_GIS = (() => {
     }
 
     map = L.map(box, { zoomControl: true, preferCanvas: false }).setView([12.6096, 102.1045], 15);
+    map.attributionControl?.setPrefix('Leaflet');
 
     const sat = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
