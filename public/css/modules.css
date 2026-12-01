@@ -970,8 +970,10 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
 }
 .harvest-summary-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
@@ -982,9 +984,15 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
 /* ============ โมดูลที่ 7: แถวสรุปท้ายตารางสมุดบัญชีและตัวกรองละเอียด ============ */
 .ledger-filter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 10px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.ledger-filter-grid > * {
+  min-width: 0;
+  max-width: 100%;
 }
 .ledger-filter-grid label {
   display: block;
@@ -1184,9 +1192,11 @@ html[data-theme="light"] .ledger-foot-row td {
   .erp-modal-card {
     padding: 20px 14px calc(24px + env(safe-area-inset-bottom, 0px)) 14px;
     max-width: 100%;
+    overflow-x: hidden;
   }
   .modal-grid-2,
-  .modal-grid-3 {
+  .modal-grid-3,
+  .ledger-filter-grid {
     grid-template-columns: 1fr !important;
   }
   .modal-actions-row {
