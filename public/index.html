@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=7.4">
-  <link rel="stylesheet" href="css/modules.css?v=7.4">
+  <link rel="stylesheet" href="css/style.css?v=7.5">
+  <link rel="stylesheet" href="css/modules.css?v=7.5">
   <script>
     (function () {
       try {
@@ -151,23 +151,46 @@
     </div>
   </div>
 
-  <!-- แถบเมนูนำทางส่วนหัว (Floating Pill Navbar: ซ้าย shrink-0 | กลาง flex-1 min-w-0 | ขวา shrink-0) -->
+  <!-- แถบเมนูนำทางส่วนหัว (Floating Pill Navbar: ซ้าย shrink-0 | กลาง Priority+ Dropdown | ขวา shrink-0) -->
   <header class="floating-navbar gap-4">
     <div class="brand header-brand shrink-0 whitespace-nowrap" style="cursor:pointer" onclick="switchView('dashboard')">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
       <span>AgriDash Durian<span class="brand-pro"> Pro</span></span>
     </div>
 
-    <div class="nav-links flex-1 min-w-0 no-scrollbar" role="navigation" aria-label="เมนูหลัก">
-      <button class="nav-btn shrink-0 whitespace-nowrap active" id="nav-dashboard-btn" onclick="switchView('dashboard')"><i data-lucide="layout-dashboard"></i> ภาพรวม</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-bento-btn" onclick="switchView('bento')" title="ภาพรวม & รายงานสวน (Executive Bento Dashboard)"><i data-lucide="layout-grid"></i> รายงานภาพรวม</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-gis-btn" onclick="switchView('gis')"><i data-lucide="map"></i> แผนที่และต้นไม้</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-ops-btn" onclick="switchView('ops')"><i data-lucide="droplets"></i> ปฏิบัติการ</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-workforce-btn" onclick="switchView('workforce')"><i data-lucide="users"></i> แรงงาน</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-harvest-btn" onclick="switchView('harvest')"><i data-lucide="package-check"></i> ผลผลิต</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-accounting-btn" onclick="switchView('accounting')"><i data-lucide="wallet"></i> สมุดบัญชี</button>
-      <button class="nav-btn shrink-0 whitespace-nowrap" id="nav-orchards-btn" onclick="switchView('orchards')"><i data-lucide="trees"></i> สวนและแปลง</button>
-    </div>
+    <nav class="nav-center-outer flex-1 min-w-0" aria-label="เมนูหลัก">
+      <div class="nav-center-shell">
+        <div class="nav-links no-scrollbar" role="navigation">
+          <button type="button" class="nav-btn shrink-0 whitespace-nowrap active" id="nav-dashboard-btn" onclick="switchView('dashboard')"><i data-lucide="layout-dashboard"></i> ภาพรวม</button>
+          <button type="button" class="nav-btn shrink-0 whitespace-nowrap" id="nav-bento-btn" onclick="switchView('bento')" title="ภาพรวมและรายงานสวน (Executive Bento Dashboard)"><i data-lucide="layout-grid"></i> รายงานภาพรวม</button>
+          <button type="button" class="nav-btn shrink-0 whitespace-nowrap" id="nav-gis-btn" onclick="switchView('gis')"><i data-lucide="map"></i> แผนที่และต้นไม้</button>
+          <button type="button" class="nav-btn shrink-0 whitespace-nowrap" id="nav-ops-btn" onclick="switchView('ops')"><i data-lucide="droplets"></i> ปฏิบัติการ</button>
+          <button type="button" class="nav-btn shrink-0 whitespace-nowrap" id="nav-accounting-btn" onclick="switchView('accounting')"><i data-lucide="wallet"></i> สมุดบัญชี</button>
+          <button type="button" class="nav-btn nav-priority-secondary shrink-0 whitespace-nowrap" id="nav-workforce-btn" onclick="switchView('workforce')"><i data-lucide="users"></i> แรงงาน</button>
+          <button type="button" class="nav-btn nav-priority-secondary shrink-0 whitespace-nowrap" id="nav-harvest-btn" onclick="switchView('harvest')"><i data-lucide="package-check"></i> ผลผลิต</button>
+          <button type="button" class="nav-btn nav-priority-secondary shrink-0 whitespace-nowrap" id="nav-orchards-btn" onclick="switchView('orchards')"><i data-lucide="trees"></i> สวนและแปลง</button>
+        </div>
+
+        <div class="nav-overflow-wrap shrink-0" id="nav-overflow-wrap">
+          <button type="button" class="nav-btn nav-overflow-trigger shrink-0 whitespace-nowrap" id="nav-overflow-btn" onclick="toggleNavOverflowMenu(event)" aria-haspopup="true" aria-expanded="false">
+            <span id="nav-overflow-label">เพิ่มเติม</span>
+            <i data-lucide="chevron-down" class="overflow-chevron"></i>
+          </button>
+          <div id="nav-overflow-menu" class="nav-overflow-dropdown hidden" role="menu" onclick="event.stopPropagation()">
+            <div class="nav-overflow-caption">เมนูบริหารจัดการเพิ่มเติม</div>
+            <button type="button" class="nav-overflow-item" id="nav-overflow-workforce-btn" role="menuitem" onclick="switchViewFromOverflow('workforce')">
+              <i data-lucide="users"></i><span>แรงงานและค่าจ้าง</span>
+            </button>
+            <button type="button" class="nav-overflow-item" id="nav-overflow-harvest-btn" role="menuitem" onclick="switchViewFromOverflow('harvest')">
+              <i data-lucide="package-check"></i><span>ผลผลิตและการขาย</span>
+            </button>
+            <button type="button" class="nav-overflow-item" id="nav-overflow-orchards-btn" role="menuitem" onclick="switchViewFromOverflow('orchards')">
+              <i data-lucide="trees"></i><span>สวนและแปลง</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
 
     <div class="header-actions shrink-0 whitespace-nowrap">
       <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleThemeMode()" aria-label="สลับโหมดสีสว่างหรือมืด" title="สลับโหมดสีสว่าง/มืด"><i data-lucide="moon"></i></button>
@@ -182,7 +205,7 @@
       <button type="button" class="btn btn-outline nav-more-trigger" id="mobile-more-btn" onclick="openMobileSheet()" aria-label="เมนูหลักทั้งหมด" title="เมนูหลักทั้งหมด">
         <i data-lucide="menu"></i><span class="more-menu-label">เมนู</span>
       </button>
-      <span id="sync-indicator" class="sync-indicator btn-desktop shrink-0 whitespace-nowrap" title="สถานะการซิงค์ข้อมูล"><i data-lucide="check-circle-2"></i><span class="sync-text">ซิงค์แล้ว</span></span>
+      <span id="sync-indicator" class="sync-indicator btn-desktop shrink-0 whitespace-nowrap" title="สถานะการซิงค์ข้อมูล"><span class="sync-status-dot" aria-hidden="true"></span><span class="sync-short-text">ซิงค์แล้ว</span><span class="sync-full-text">ซิงค์คลาวด์แล้ว</span></span>
       <span class="status-dot online btn-desktop" id="status-dot"></span>
       <div id="status-cloud-text" style="font-size:0.78rem; font-weight:700; color:var(--emerald-700); display:none;" class="btn-desktop"></div>
 
@@ -3377,17 +3400,17 @@
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
-  <script src="js/lib/calc.js?v=5.0"></script>
-  <script src="js/storage.js?v=5.0"></script>
-  <script src="js/data.js?v=5.0"></script>
-  <script src="js/modules/orchards.js?v=5.0"></script>
-  <script src="js/modules/dashboard.js?v=5.0"></script>
-  <script src="js/modules/bento.js?v=6.4"></script>
-  <script src="js/modules/gis.js?v=7.4"></script>
-  <script src="js/modules/operations.js?v=5.0"></script>
-  <script src="js/modules/workforce.js?v=5.0"></script>
-  <script src="js/modules/harvest.js?v=5.0"></script>
-  <script src="js/modules/ledger.js?v=5.0"></script>
-  <script src="js/app.js?v=7.0"></script>
+  <script src="js/lib/calc.js?v=7.5"></script>
+  <script src="js/storage.js?v=7.5"></script>
+  <script src="js/data.js?v=7.5"></script>
+  <script src="js/modules/orchards.js?v=7.5"></script>
+  <script src="js/modules/dashboard.js?v=7.5"></script>
+  <script src="js/modules/bento.js?v=7.5"></script>
+  <script src="js/modules/gis.js?v=7.5"></script>
+  <script src="js/modules/operations.js?v=7.5"></script>
+  <script src="js/modules/workforce.js?v=7.5"></script>
+  <script src="js/modules/harvest.js?v=7.5"></script>
+  <script src="js/modules/ledger.js?v=7.5"></script>
+  <script src="js/app.js?v=7.5"></script>
 </body>
 </html>

@@ -169,11 +169,13 @@ function setSyncIndicator(state, text) {
   const el = document.getElementById('sync-indicator');
   if (!el) return;
   el.style.display = 'inline-flex';
-  el.className = 'sync-indicator btn-desktop ' + state;
+  el.className = 'sync-indicator btn-desktop shrink-0 whitespace-nowrap ' + state;
   el.title = text || '';
-  const ico = state === 'syncing' ? 'refresh-cw' : (state === 'synced' ? 'check-circle-2' : 'alert-triangle');
-  el.innerHTML = `<i data-lucide="${ico}"></i><span class="sync-text">${escapeHtml(text)}</span>`;
-  if (typeof renderLucideIcons === 'function') renderLucideIcons(el);
+  const fullText = text || 'ซิงค์คลาวด์แล้ว';
+  let shortText = 'ซิงค์แล้ว';
+  if (state === 'syncing') shortText = 'กำลังซิงค์';
+  else if (state === 'error') shortText = fullText.includes('ออฟไลน์') ? 'ออฟไลน์' : 'ในเครื่อง';
+  el.innerHTML = `<span class="sync-status-dot" aria-hidden="true"></span><span class="sync-short-text">${escapeHtml(shortText)}</span><span class="sync-full-text">${escapeHtml(fullText)}</span>`;
 }
 
 let toastTimer = null;
@@ -461,11 +463,45 @@ async function handleGuestMode(event) {
   await reloadUserWorkspace();
 }
 
+function toggleNavOverflowMenu(event) {
+  if (event) event.stopPropagation();
+  document.getElementById('signout-menu')?.classList.add('hidden');
+  const menu = document.getElementById('nav-overflow-menu');
+  const btn = document.getElementById('nav-overflow-btn');
+  if (!menu) return;
+  const willOpen = menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !willOpen);
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  if (willOpen && typeof renderLucideIcons === 'function') renderLucideIcons(menu);
+}
+
+function closeNavOverflowMenu() {
+  const menu = document.getElementById('nav-overflow-menu');
+  const btn = document.getElementById('nav-overflow-btn');
+  if (menu) menu.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function switchViewFromOverflow(viewName) {
+  closeNavOverflowMenu();
+  switchView(viewName);
+}
+
 function toggleSignOutMenu(event) {
   if (event) event.stopPropagation();
+  closeNavOverflowMenu();
   document.getElementById('signout-menu')?.classList.toggle('hidden');
 }
-document.addEventListener('click', () => document.getElementById('signout-menu')?.classList.add('hidden'));
+document.addEventListener('click', () => {
+  document.getElementById('signout-menu')?.classList.add('hidden');
+  closeNavOverflowMenu();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('signout-menu')?.classList.add('hidden');
+    closeNavOverflowMenu();
+  }
+});
 
 async function signOutUser() {
   document.getElementById('signout-menu')?.classList.add('hidden');
@@ -929,6 +965,7 @@ function switchView(viewName) {
   allViews.forEach(v => {
     document.getElementById('view-' + v)?.classList.add('hidden');
     document.getElementById('nav-' + v + '-btn')?.classList.remove('active');
+    document.getElementById('nav-overflow-' + v + '-btn')?.classList.remove('active');
     document.getElementById('mob-' + v + '-btn')?.classList.remove('active');
   });
 
@@ -939,6 +976,10 @@ function switchView(viewName) {
   if (viewName === 'finance') navKey = 'accounting';
 
   document.getElementById('nav-' + navKey + '-btn')?.classList.add('active');
+  document.getElementById('nav-overflow-' + navKey + '-btn')?.classList.add('active');
+  const isOverflowTab = ['workforce', 'harvest', 'orchards'].includes(navKey);
+  document.getElementById('nav-overflow-btn')?.classList.toggle('active', isOverflowTab);
+  closeNavOverflowMenu();
   document.getElementById('mob-' + (viewName === 'bento' ? 'dashboard' : navKey) + '-btn')?.classList.add('active');
 
   if (viewName === 'gis' && typeof onGisViewShown === 'function') onGisViewShown();
