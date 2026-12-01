@@ -417,7 +417,7 @@ const AGRI_GIS = (() => {
             <strong>วาล์วน้ำ:</strong> ${O.esc(t.valveZone || '-')} · อายุ ${C.num(t.age)} ปี
           </div>
           <div style="margin-top:8px;display:flex;gap:6px;">
-            <button type="button" onclick="openTreeEditModal('${O.esc(t.id)}')" style="flex:1;padding:5px 8px;border-radius:8px;border:1px solid #10b981;background:#ecfdf5;color:#065f46;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;"><i data-lucide="pencil"></i> แก้ไขต้นนี้</button>
+            <button type="button" class="btn-cta-primary" onclick="openTreeEditModal('${O.esc(t.id)}')" style="flex:1;padding:6px 10px;border-radius:10px;font-size:0.82rem;cursor:pointer;"><i data-lucide="pencil"></i> แก้ไขต้นนี้</button>
           </div>
         </div>
       `);
@@ -473,14 +473,12 @@ const AGRI_GIS = (() => {
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
-  // ====== เชื่อม 2 ทาง: คลิกหมุด → เลื่อนไฮไลต์แถวในตาราง / คลิกแถว → ซูมไปหาหมุดบนแผนที่ ======
+  // ====== เชื่อม 2 ทาง: คลิกหมุด → ไฮไลต์แถวในตาราง (ไม่เลื่อนหน้าจอ) / คลิกแถว → ซูมไปหาหมุดบนแผนที่ ======
   function highlightTreeRowFromMap(treeId) {
     selectedTreeId = treeId;
     document.querySelectorAll('#gis-tree-tbody tr').forEach((tr) => {
       tr.classList.toggle('gis-row-selected', tr.dataset.treeId === treeId);
     });
-    const row = document.querySelector(`#gis-tree-tbody tr[data-tree-id="${CSS.escape(treeId)}"]`);
-    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function focusTreeOnMap(treeId) {
