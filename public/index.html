@@ -1048,27 +1048,28 @@
             </div>
 
             <div class="ops-tank-selector-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:14px; margin-bottom:18px; align-items:end;">
-              <div class="ops-tank-presets-wrap">
-                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก (100–1,000 ลิตร · 500 ลิตร = ครึ่งถัง 1,000 ลิตร)</label>
-                <div class="tank-preset-grid" id="ops-tank-preset-grid">
-                  <button type="button" data-tank-preset="100" class="segmented-btn" onclick="setSprayTankSize(100)">100 ลิตร</button>
-                  <button type="button" data-tank-preset="200" class="segmented-btn" onclick="setSprayTankSize(200)">200 ลิตร</button>
-                  <button type="button" data-tank-preset="300" class="segmented-btn" onclick="setSprayTankSize(300)">300 ลิตร</button>
-                  <button type="button" data-tank-preset="400" class="segmented-btn" onclick="setSprayTankSize(400)">400 ลิตร</button>
-                  <button type="button" data-tank-preset="500" class="segmented-btn" onclick="setSprayTankSize(500)" title="ครึ่งถัง 1,000 ลิตร">500 ลิตร (ครึ่งถัง)</button>
-                  <button type="button" data-tank-preset="600" class="segmented-btn" onclick="setSprayTankSize(600)">600 ลิตร</button>
-                  <button type="button" data-tank-preset="700" class="segmented-btn" onclick="setSprayTankSize(700)">700 ลิตร</button>
-                  <button type="button" data-tank-preset="800" class="segmented-btn" onclick="setSprayTankSize(800)">800 ลิตร</button>
-                  <button type="button" data-tank-preset="900" class="segmented-btn" onclick="setSprayTankSize(900)">900 ลิตร</button>
-                  <button type="button" data-tank-preset="1000" id="ops-tank-1000-btn" class="segmented-btn active" onclick="setSprayTankSize(1000)">1,000 ลิตร</button>
-                </div>
+              <div>
+                <label for="ops-tank-preset" style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก (100–1,000 ลิตร)</label>
+                <select id="ops-tank-preset" class="form-control" onchange="setSprayTankSize(this.value)">
+                  <option value="100">ถัง 100 ลิตร</option>
+                  <option value="200">ถัง 200 ลิตร</option>
+                  <option value="300">ถัง 300 ลิตร</option>
+                  <option value="400">ถัง 400 ลิตร</option>
+                  <option value="500">ถัง 500 ลิตร</option>
+                  <option value="600">ถัง 600 ลิตร</option>
+                  <option value="700">ถัง 700 ลิตร</option>
+                  <option value="800">ถัง 800 ลิตร</option>
+                  <option value="900">ถัง 900 ลิตร</option>
+                  <option value="1000" selected>ถัง 1,000 ลิตร</option>
+                  <option value="custom">กำหนดปริมาตรเอง</option>
+                </select>
               </div>
               <div>
-                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">ปริมาตรถังจริง (ลิตร — กำหนดเองได้)</label>
+                <label for="ops-tank-size" style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">ปริมาตรถังจริง (ลิตร — กำหนดเองได้)</label>
                 <input type="number" id="ops-tank-size" class="form-control" value="1000" min="50" step="50" oninput="recalcSprayBuilder()" />
               </div>
               <div>
-                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">จำนวนถังที่ผสมพ่นในรอบนี้ (ถัง)</label>
+                <label for="ops-tank-count" style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;">จำนวนถังที่ผสมพ่นในรอบนี้ (ถัง)</label>
                 <input type="number" id="ops-tank-count" class="form-control" value="1" min="0.5" step="0.5" oninput="recalcSprayBuilder()" />
               </div>
             </div>

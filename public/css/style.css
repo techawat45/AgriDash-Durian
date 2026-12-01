@@ -2371,27 +2371,6 @@ html[data-theme="dark"] .fintech-status-badge {
 .fintech-step-dot.step-dot-7 { background: #F97316; box-shadow: 0 0 8px rgba(249, 115, 22, 0.75); }
 .fintech-step-dot.step-dot-8 { background: #EF4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.75); }
 
-.ops-tank-presets-wrap {
-  grid-column: 1 / -1;
-}
-.tank-preset-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 6px;
-  background: var(--bg-subtle);
-  padding: 6px;
-  border-radius: 14px;
-  border: 1px solid var(--border-input);
-}
-.tank-preset-grid .segmented-btn {
-  height: auto;
-  min-height: 38px;
-  padding: 6px 8px;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  white-space: normal;
-  line-height: 1.25;
-}
 .fintech-safety-bar {
   display: flex;
   flex-wrap: wrap;

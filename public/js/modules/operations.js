@@ -146,18 +146,27 @@ const AGRI_OPS = (() => {
   }
 
   // ====== 1. เครื่องคำนวณสูตรผสมถังพ่นยา 100–1,000 ลิตร ======
+  const TANK_PRESET_VALUES = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
+
   function syncTankPresetButtons(liters) {
+    const sel = $('ops-tank-preset');
+    if (!sel) return;
     const val = Number(liters);
-    document.querySelectorAll('[data-tank-preset]').forEach((btn) => {
-      const preset = Number(btn.getAttribute('data-tank-preset'));
-      btn.classList.toggle('active', preset === val);
-    });
+    sel.value = TANK_PRESET_VALUES.includes(val) ? String(val) : 'custom';
   }
 
   function setSprayTankSize(liters) {
     const inp = $('ops-tank-size');
-    if (inp) inp.value = liters;
-    syncTankPresetButtons(liters);
+    if (String(liters) === 'custom') {
+      if (inp) {
+        inp.focus();
+        if (typeof inp.select === 'function') inp.select();
+      }
+      return;
+    }
+    const numLiters = C.num(liters) || 1000;
+    if (inp) inp.value = numLiters;
+    syncTankPresetButtons(numLiters);
     recalcSprayBuilder();
   }
 
