@@ -275,32 +275,89 @@
     };
   }
 
-  // ====== 4. คลังปุ๋ย/สารเคมี และการคำนวณถังพ่นยา ======
+  // ====== 4. คลังปุ๋ย/สารเคมี และการคำนวณถังพ่นยา (ลำดับผสม 8 ขั้นตามลักษณะการละลาย) ======
   const MIX_ORDER_MAP = {
-    'ปรับสภาพน้ำ': { order: 1, stepName: 'ขั้นที่ 1 ปรับสภาพน้ำ' },
-    'WP': { order: 2, stepName: 'ขั้นที่ 2 สารผงกระจายตัวในน้ำ (WP)' },
-    'WG': { order: 2, stepName: 'ขั้นที่ 2 สารเม็ดกระจายตัวในน้ำ (WG)' },
-    'SG': { order: 2, stepName: 'ขั้นที่ 2 สารเกร็ดละลายน้ำ (SG)' },
-    'WP/WG': { order: 2, stepName: 'ขั้นที่ 2 สารชนิดผงหรือเม็ดละลายน้ำ' },
-    'ปุ๋ยเกร็ด/ผง': { order: 2, stepName: 'ขั้นที่ 2 ปุ๋ยเกร็ดและธาตุอาหารผง' },
-    'SC': { order: 3, stepName: 'ขั้นที่ 3 สารครีมข้นลอยตัว (SC)' },
-    'SL': { order: 3, stepName: 'ขั้นที่ 3 สารน้ำใสละลายน้ำ (SL)' },
-    'SC/SL': { order: 3, stepName: 'ขั้นที่ 3 สารชนิดครีมข้นและน้ำใส' },
-    'EC': { order: 4, stepName: 'ขั้นที่ 4 สารน้ำมันเข้มข้น (EC)' },
-    'OD': { order: 4, stepName: 'ขั้นที่ 4 สารน้ำมันกระจายตัว (OD)' },
-    'EC/OD': { order: 4, stepName: 'ขั้นที่ 4 สารชนิดน้ำมันเข้มข้น' },
-    'ธาตุอาหารน้ำ': { order: 5, stepName: 'ขั้นที่ 5 ธาตุอาหารน้ำ อะมิโน และฮอร์โมน' },
-    'ทั่วไป': { order: 5, stepName: 'ขั้นที่ 5 สารบำรุงทั่วไป' },
-    'สารจับใบ': { order: 6, stepName: 'ขั้นที่ 6 สารจับใบและแพร่กระจาย (ใส่ท้ายสุด)' }
+    // ขั้นที่ 1: สารปรับสภาพน้ำ (สารคงสภาพ / ปรับ pH น้ำ)
+    'ปรับสภาพน้ำ': { order: 1, stepName: 'ขั้นที่ 1/8 สารปรับสภาพน้ำ (คงสภาพ / ปรับ pH น้ำ)' },
+    'สารปรับสภาพน้ำ': { order: 1, stepName: 'ขั้นที่ 1/8 สารปรับสภาพน้ำ (คงสภาพ / ปรับ pH น้ำ)' },
+    'สารคงสภาพน้ำ': { order: 1, stepName: 'ขั้นที่ 1/8 สารปรับสภาพน้ำ (คงสภาพ / ปรับ pH น้ำ)' },
+    'ปรับ pH น้ำ': { order: 1, stepName: 'ขั้นที่ 1/8 สารปรับสภาพน้ำ (คงสภาพ / ปรับ pH น้ำ)' },
+
+    // ขั้นที่ 2: สารละลายคีเลต (สารคีเลต, สาหร่าย, อะมิโน, น้ำตาลทางด่วน)
+    'สารละลายคีเลต': { order: 2, stepName: 'ขั้นที่ 2/8 สารละลายคีเลต (คีเลต / สาหร่าย / อะมิโน / น้ำตาลทางด่วน)' },
+    'สารคีเลต': { order: 2, stepName: 'ขั้นที่ 2/8 สารละลายคีเลต (คีเลต)' },
+    'สาหร่าย': { order: 2, stepName: 'ขั้นที่ 2/8 สารละลายคีเลต (สาหร่าย)' },
+    'อะมิโน': { order: 2, stepName: 'ขั้นที่ 2/8 สารละลายคีเลต (อะมิโน)' },
+    'น้ำตาลทางด่วน': { order: 2, stepName: 'ขั้นที่ 2/8 สารละลายคีเลต (น้ำตาลทางด่วน)' },
+
+    // ขั้นที่ 3: สารแขวนลอย (WP, WG, DS, SP, SG, SC, CS, ZC)
+    'สารแขวนลอย': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย' },
+    'WP': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (WP)' },
+    'WG': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (WG)' },
+    'DS': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (DS)' },
+    'SP': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (SP)' },
+    'SG': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (SG)' },
+    'SC': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (SC)' },
+    'CS': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (CS)' },
+    'ZC': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (ZC)' },
+    'WP/WG': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (WP/WG)' },
+    'SC/SL': { order: 3, stepName: 'ขั้นที่ 3/8 สารแขวนลอย (SC)' },
+
+    // ขั้นที่ 4: สารละลาย (SL)
+    'สารละลาย': { order: 4, stepName: 'ขั้นที่ 4/8 สารละลาย (SL)' },
+    'SL': { order: 4, stepName: 'ขั้นที่ 4/8 สารละลาย (SL)' },
+
+    // ขั้นที่ 5: สารละลายมีประจุ (จุลธาตุ, ธาตุรอง, ธาตุหลัก)
+    'สารละลายมีประจุ': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (จุลธาตุ / ธาตุรอง / ธาตุหลัก)' },
+    'จุลธาตุ': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (จุลธาตุ)' },
+    'ธาตุรอง': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (ธาตุรอง)' },
+    'ธาตุหลัก': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (ธาตุหลัก)' },
+    'ปุ๋ยเกร็ด/ผง': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (ปุ๋ยเกร็ด / ธาตุอาหาร)' },
+    'ธาตุอาหารน้ำ': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (ธาตุอาหาร)' },
+    'ทั่วไป': { order: 5, stepName: 'ขั้นที่ 5/8 สารละลายมีประจุ (ธาตุบำรุงทั่วไป)' },
+
+    // ขั้นที่ 6: สารจับใบ (สารจับใบ, สารเร่งซึม, สารแพร่กระจาย)
+    'สารจับใบ': { order: 6, stepName: 'ขั้นที่ 6/8 สารจับใบ (จับใบ / เร่งซึม / แพร่กระจาย)' },
+    'สารเร่งซึม': { order: 6, stepName: 'ขั้นที่ 6/8 สารจับใบ (สารเร่งซึม)' },
+    'สารแพร่กระจาย': { order: 6, stepName: 'ขั้นที่ 6/8 สารจับใบ (สารแพร่กระจาย)' },
+
+    // ขั้นที่ 7: สารละลายน้ำมัน (ZW, ZE, OD, SE, EW, ME, EC)
+    'สารละลายน้ำมัน': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน' },
+    'ZW': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (ZW)' },
+    'ZE': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (ZE)' },
+    'OD': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (OD)' },
+    'SE': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (SE)' },
+    'EW': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (EW)' },
+    'ME': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (ME)' },
+    'EC': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (EC)' },
+    'EC/OD': { order: 7, stepName: 'ขั้นที่ 7/8 สารละลายน้ำมัน (EC/OD)' },
+
+    // ขั้นที่ 8: น้ำมัน (ไวท์ออยล์, พาราฟินออยล์, ปิโตรเลียมออยล์)
+    'น้ำมัน': { order: 8, stepName: 'ขั้นที่ 8/8 น้ำมัน (ไวท์ออยล์ / พาราฟินออยล์ / ปิโตรเลียมออยล์)' },
+    'ไวท์ออยล์': { order: 8, stepName: 'ขั้นที่ 8/8 น้ำมัน (ไวท์ออยล์)' },
+    'พาราฟินออยล์': { order: 8, stepName: 'ขั้นที่ 8/8 น้ำมัน (พาราฟินออยล์)' },
+    'ปิโตรเลียมออยล์': { order: 8, stepName: 'ขั้นที่ 8/8 น้ำมัน (ปิโตรเลียมออยล์)' }
   };
 
   function getMixOrder(formulation, category) {
-    if (formulation && MIX_ORDER_MAP[formulation]) return MIX_ORDER_MAP[formulation];
-    const cat = String(category || '');
-    if (cat.includes('จับใบ') || cat.includes('ปรับสภาพน้ำ')) {
-      return cat.includes('ปรับ') ? MIX_ORDER_MAP['ปรับสภาพน้ำ'] : MIX_ORDER_MAP['สารจับใบ'];
+    const raw = String(formulation || '').trim();
+    const upper = raw.toUpperCase();
+    if (raw && MIX_ORDER_MAP[raw]) return MIX_ORDER_MAP[raw];
+    if (upper && MIX_ORDER_MAP[upper]) return MIX_ORDER_MAP[upper];
+    if (raw.includes('ออยล์')) return MIX_ORDER_MAP['น้ำมัน'];
+    if (raw.includes('คีเลต') || raw.includes('สาหร่าย') || raw.includes('อะมิโน') || raw.includes('น้ำตาล')) {
+      return MIX_ORDER_MAP['สารละลายคีเลต'];
     }
-    if (cat.includes('ปุ๋ยทางใบ') || cat.includes('ควบคุม')) return MIX_ORDER_MAP['ธาตุอาหารน้ำ'];
+    if (raw.includes('จับใบ') || raw.includes('เร่งซึม') || raw.includes('แพร่กระจาย')) {
+      return MIX_ORDER_MAP['สารจับใบ'];
+    }
+    if (raw.includes('ปรับ') || raw.includes('คงสภาพ') || raw.toLowerCase().includes('ph')) {
+      return MIX_ORDER_MAP['สารปรับสภาพน้ำ'];
+    }
+    const cat = String(category || '');
+    if (cat.includes('ปรับ')) return MIX_ORDER_MAP['สารปรับสภาพน้ำ'];
+    if (cat.includes('จับใบ')) return MIX_ORDER_MAP['สารจับใบ'];
+    if (cat.includes('ปุ๋ยทางใบ') || cat.includes('ควบคุม')) return MIX_ORDER_MAP['สารละลายมีประจุ'];
     return MIX_ORDER_MAP['SC'];
   }
 
@@ -362,7 +419,7 @@
   }
 
   /**
-   * คำนวณแผนผสมถังพ่นยา 200 / 1,000 ลิตร พร้อมลำดับการผสม ต้นทุน และการตัดสต็อก
+   * คำนวณแผนผสมถังพ่นยา 100–1,000 ลิตร พร้อมลำดับการผสม 8 ขั้นตอน ต้นทุน และการตัดสต็อก
    */
   function calculateSprayPlan(opts = {}) {
     const tankSize = Math.max(1, num(opts.tankSize) || 1000);
@@ -394,7 +451,7 @@
         itemId: ing.itemId || inv.id || '',
         name: ing.name || inv.name || '',
         category: ing.category || inv.category || '',
-        formulation: ing.formulation || inv.formulation || 'SC/SL',
+        formulation: ing.formulation || inv.formulation || 'SC',
         mixOrder: mix.order,
         mixStepName: mix.stepName,
         ratePer200L,

@@ -999,17 +999,17 @@ function applyThemeMode(theme) {
   document.documentElement.setAttribute('data-theme', next);
   try { localStorage.setItem('agri_theme_v5', next); } catch (e) {}
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#0A0E17' : '#f8fafc');
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#0B0E14' : '#f4f7fb');
   const iconName = next === 'dark' ? 'sun' : 'moon';
   const btn = document.getElementById('theme-toggle-btn');
   if (btn) {
     btn.innerHTML = `<i data-lucide="${iconName}"></i>`;
-    btn.title = next === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืดถนอมสายตา (OLED Glassmorphism)';
+    btn.title = next === 'dark' ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด Modern Dark Fintech';
   }
   const mobIcon = document.getElementById('mob-sheet-theme-icon');
   const mobLbl = document.getElementById('mob-sheet-theme-label');
   if (mobIcon) mobIcon.innerHTML = `<i data-lucide="${iconName}"></i>`;
-  if (mobLbl) mobLbl.innerText = next === 'dark' ? 'โหมดแสดงผล: มืด (OLED)' : 'โหมดแสดงผล: สว่าง';
+  if (mobLbl) mobLbl.innerText = next === 'dark' ? 'โหมดแสดงผล: มืด (Dark Fintech)' : 'โหมดแสดงผล: สว่าง';
   renderLucideIcons();
 }
 
@@ -1347,7 +1347,7 @@ function calculateNutrients() {
 
   let npkCost = 1400, camgCost = 390, znbCost = 580, pestCost = 620;
 
-  if (stage.includes('หางปลา')) {
+  if (stage.includes('หางปลา') || stage.includes('แตกยอด')) {
     recNpk.innerText = '15-0-0 หรือ 25-7-7';
     recNpkSub.innerText = 'อัตรา 800 กรัม / ต้น (เร่งการแตกยอดและใบใหม่)';
     recCamg.innerText = 'แมกนีเซียมคีเลต + ซิงค์';
@@ -1369,7 +1369,7 @@ function calculateNutrients() {
     npkCost = 1350 * factor; camgCost = 340 * factor; znbCost = 520 * factor; pestCost = 580 * factor;
   } else if (stage.includes('ใบเพสลาด')) {
     recNpk.innerText = '15-5-25 หรือ 13-13-21';
-    recNpkSub.innerText = 'อัตรา 1.2 กก. / ต้น (บำรุงใบแก่ให้สมบูรณ์)';
+    recNpkSub.innerText = 'อัตรา 1.2 กก. / ต้น (บำรุงใบเพสลาดให้สมบูรณ์)';
     recCamg.innerText = 'แคลเซียม-โบรอน เข้มข้น';
     recCamgSub.innerText = `อัตรา ${(1.5 * factor).toFixed(1)} ลิตร / ถัง ${tankLiters} ลิตร`;
     recZnb.innerText = 'ปุ๋ยทางใบสะสมอาหาร 0-20-44';
@@ -1377,6 +1377,16 @@ function calculateNutrients() {
     recPest.innerText = 'ป้องกันไรแดง & เพลี้ยจักจั่นฝอย';
     recPestSub.innerText = `พ่น อะบาเมกติน (${(1.0 * factor).toFixed(1)} ลิตร) หรือ ไพริดาเบน (${(1.0 * factor).toFixed(1)} กก.)`;
     npkCost = 1450 * factor; camgCost = 420 * factor; znbCost = 620 * factor; pestCost = 640 * factor;
+  } else if (stage.includes('ใบแก่')) {
+    recNpk.innerText = '13-13-21 หรือ 8-24-24';
+    recNpkSub.innerText = 'อัตรา 1.0 กก. / ต้น (บำรุงใบแก่เขียวเข้ม เตรียมพร้อมสะสมอาหาร)';
+    recCamg.innerText = 'แมกนีเซียม + แคลเซียม-โบรอน';
+    recCamgSub.innerText = `อัตรา ${(1.5 * factor).toFixed(1)} ลิตร / ถัง ${tankLiters} ลิตร`;
+    recZnb.innerText = 'ปุ๋ยเกร็ด 0-52-34 + สาหร่ายทะเล';
+    recZnbSub.innerText = `อัตรา ${(3.0 * factor).toFixed(1)} กก. + สาหร่าย ${(1.0 * factor).toFixed(1)} ลิตร`;
+    recPest.innerText = 'ป้องกันไรแดง & โรครากเน่าโคนเน่า';
+    recPestSub.innerText = `พ่น ไวท์ออยล์ (${(1.5 * factor).toFixed(1)} ลิตร) หรือ คอปเปอร์ไฮดรอกไซด์`;
+    npkCost = 1500 * factor; camgCost = 410 * factor; znbCost = 660 * factor; pestCost = 590 * factor;
   } else if (stage.includes('สะสมอาหาร')) {
     recNpk.innerText = '8-24-24 หรือ 9-25-25';
     recNpkSub.innerText = 'อัตรา 800 กรัม / ต้น (สะสมอาหารในกิ่งเตรียมออกดอก)';
@@ -1387,9 +1397,9 @@ function calculateNutrients() {
     recPest.innerText = 'ป้องกันราสีชมพู & ไฟทอปธอรา';
     recPestSub.innerText = `พ่น ฟอสอีทิล-อะลูมิเนียม (${(1.5 * factor).toFixed(1)} กก.) หรือ เมทาแลกซิล`;
     npkCost = 1600 * factor; camgCost = 390 * factor; znbCost = 771 * factor; pestCost = 650 * factor;
-  } else if (stage.includes('ดอกบาน')) {
+  } else if (stage.includes('ดอกบาน') || stage.includes('หางแย้')) {
     recNpk.innerText = 'งดปุ๋ยไนโตรเจนสูง (ใส่ 13-13-21 อัตราต่ำ)';
-    recNpkSub.innerText = 'อัตรา 200 กรัม / ต้น (เน้นบำรุงทางใบช่วงดอกบาน)';
+    recNpkSub.innerText = 'อัตรา 200 กรัม / ต้น (เน้นบำรุงทางใบช่วงดอกบาน-หางแย้)';
     recCamg.innerText = 'แคลเซียม-โบรอน ขั้วเหนียว';
     recCamgSub.innerText = `อัตรา ${(1.5 * factor).toFixed(1)} ลิตร / ถัง ${tankLiters} ลิตร (ช่วยผสมเกสร)`;
     recZnb.innerText = 'อะมิโนขั้วเหนียว + ฮอร์โมนติดผล';
@@ -1397,7 +1407,7 @@ function calculateNutrients() {
     recPest.innerText = 'ป้องกันหนอนเจาะดอก & ราแอนแทรคโนส';
     recPestSub.innerText = `พ่น คาร์เบนดาซิม (${(1.0 * factor).toFixed(1)} ลิตร) + อะบาเมกติน (${(1.0 * factor).toFixed(1)} ลิตร)`;
     npkCost = 450 * factor; camgCost = 440 * factor; znbCost = 480 * factor; pestCost = 580 * factor;
-  } else if (stage.includes('ขยายพู')) {
+  } else if (stage.includes('ขยายพู') || stage.includes('สร้างเนื้อ')) {
     recNpk.innerText = '13-13-21 หรือ 12-12-17-2';
     recNpkSub.innerText = 'อัตรา 1.5 กก. / ต้น (ขยายพู สร้างเนื้อ หวานมัน)';
     recCamg.innerText = 'แคลเซียมไนเตรต 15-0-0 + แมกนีเซียม';
@@ -1866,11 +1876,13 @@ function parseMixStepRowMeta(row, idx) {
   if (row.dataset.fintechEnhanced === '1') {
     return {
       stepNum: row.dataset.stepNum || String(idx + 1),
+      mixOrder: row.dataset.mixOrder || '1',
       ingName: row.dataset.ingName || ''
     };
   }
   const badgeEl = row.querySelector('.mix-step-badge');
   const stepNum = (badgeEl?.textContent || String(idx + 1)).trim();
+  const mixOrder = row.dataset.mixOrder || String(((idx % 8) + 1));
   const midEl = row.children[1];
   const headerLine = midEl?.children[0];
   const detailLine = midEl?.children[1];
@@ -1895,11 +1907,12 @@ function parseMixStepRowMeta(row, idx) {
   const costText = (costEl?.textContent || '').trim();
 
   row.dataset.stepNum = stepNum;
+  row.dataset.mixOrder = mixOrder;
   row.dataset.ingName = ingName;
   row.innerHTML = `
     <div class="fintech-step-badge">${escapeHtml(stepNum)}</div>
     <div class="fintech-step-main">
-      <div class="fintech-step-kicker">ขั้นที่ ${escapeHtml(stepNum)}${stepName ? ' · ' + escapeHtml(stepName) : ''}</div>
+      <div class="fintech-step-kicker">ลำดับที่ ${escapeHtml(stepNum)}${stepName ? ' · ' + escapeHtml(stepName) : ''}</div>
       <div class="fintech-step-name">${escapeHtml(ingName || '-')}</div>
       ${(stockText || isInsufficient) ? `<div class="fintech-step-meta">
         ${stockText ? `<span>${escapeHtml(stockText)}</span>` : ''}
@@ -1913,7 +1926,7 @@ function parseMixStepRowMeta(row, idx) {
     </div>
   `;
   row.dataset.fintechEnhanced = '1';
-  return { stepNum, ingName };
+  return { stepNum, mixOrder, ingName };
 }
 
 function enhanceSprayMixFintechUI() {
@@ -1941,9 +1954,9 @@ function enhanceSprayMixFintechUI() {
         const summary = rows.map((row, idx) => parseMixStepRowMeta(row, idx));
         if (countChip) countChip.textContent = `${summary.length} รายการ`;
         if (pillHost) {
-          pillHost.innerHTML = summary.map((item, idx) => `
+          pillHost.innerHTML = summary.map((item) => `
             <span class="fintech-ing-pill">
-              <span class="fintech-step-dot step-dot-${(idx % 5) + 1}"></span>
+              <span class="fintech-step-dot step-dot-${Math.min(8, Math.max(1, Number(item.mixOrder) || 1))}"></span>
               <span>${escapeHtml(item.stepNum)}. ${escapeHtml(item.ingName)}</span>
             </span>
           `).join('');

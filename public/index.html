@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" id="meta-theme-color" content="#0A0E17">
+  <meta name="theme-color" id="meta-theme-color" content="#0B0E14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>AgriDash Durian Pro - ระบบบริหารจัดการสวนทุเรียนครบวงจร</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=6.6">
-  <link rel="stylesheet" href="css/modules.css?v=6.6">
+  <link rel="stylesheet" href="css/style.css?v=7.3">
+  <link rel="stylesheet" href="css/modules.css?v=7.3">
   <script>
     (function () {
       try {
@@ -20,7 +20,7 @@
         var theme = (saved === 'dark' || saved === 'light') ? saved : 'dark';
         document.documentElement.setAttribute('data-theme', theme);
         var meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A0E17' : '#f8fafc');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0E14' : '#f4f7fb');
       } catch (e) {}
     })();
   </script>
@@ -136,11 +136,11 @@
         <input type="password" id="reg-repassword" class="form-control" placeholder="••••••••" />
       </div>
 
-      <button id="auth-main-btn" class="auth-btn-main" onclick="handleEmailAuthSubmit(event)">
+      <button id="auth-main-btn" class="auth-btn-main btn-cta-primary" onclick="handleEmailAuthSubmit(event)">
         <i data-lucide="log-in"></i> เข้าสู่ระบบ
       </button>
 
-      <button type="button" class="auth-btn-guest" onclick="handleGuestMode(event)">
+      <button type="button" class="auth-btn-guest btn-secondary-glass" onclick="handleGuestMode(event)">
         <i data-lucide="compass"></i> ใช้งานโหมดผู้เยี่ยมชม
       </button>
 
@@ -171,7 +171,7 @@
 
     <div class="header-actions shrink-0 whitespace-nowrap">
       <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleThemeMode()" aria-label="สลับโหมดสีสว่างหรือมืด" title="สลับโหมดสีสว่าง/มืด"><i data-lucide="moon"></i></button>
-      <button id="header-guest-login-btn" class="btn-header-login shrink-0 whitespace-nowrap" onclick="openLoginModal()" title="ลงชื่อเข้าใช้งานบัญชีจริง">
+      <button id="header-guest-login-btn" class="btn-header-login btn-cta-primary shrink-0 whitespace-nowrap" onclick="openLoginModal()" title="ลงชื่อเข้าใช้งานบัญชีจริง">
         <i data-lucide="log-in"></i> เข้าสู่ระบบ
       </button>
 
@@ -246,7 +246,7 @@
           <label for="dash-scope-filter" style="font-weight:800; font-size:0.92rem; color:var(--text-primary); white-space:nowrap; display:inline-flex; align-items:center; gap:6px;"><i data-lucide="sliders-horizontal"></i> ขอบเขตข้อมูล:</label>
           <select id="dash-scope-filter" class="form-control" style="max-width:340px; height:44px;" onchange="onDashScopeChange()"></select>
           <label id="dash-alloc-wrap" class="hidden" style="display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; font-weight:700; color:var(--text-secondary); cursor:pointer;">
-            <input type="checkbox" id="dash-alloc-common" style="width:18px; height:18px; accent-color:var(--emerald-600);" onchange="onDashScopeChange()" />
+            <input type="checkbox" id="dash-alloc-common" style="width:18px; height:18px; accent-color:#3B82F6;" onchange="onDashScopeChange()" />
             ปันส่วนค่าใช้จ่ายกองกลางตามสัดส่วนพื้นที่ไร่
           </label>
         </div>
@@ -534,7 +534,7 @@
             <p class="bento-empty-desc">เริ่มต้นสร้างชื่อสวน แปลงย่อย และสายพันธุ์ของคุณเองได้ไม่จำกัด ระบบจะซิงค์ข้อมูลเข้าสมุดบัญชี คลังปุ๋ยยา และรายงานผลให้อัตโนมัติ</p>
           </div>
         </div>
-        <button type="button" class="bento-empty-cta" onclick="openOrchardModal()">
+        <button type="button" class="bento-empty-cta btn-cta-primary" onclick="openOrchardModal()">
           <i data-lucide="plus"></i> <span>สร้างสวนแรกของคุณ</span>
         </button>
       </div>
@@ -690,7 +690,7 @@
             </div>
             <div class="bento-nexttask-title" id="bento-right-task-title">พร้อมตรวจรอบบำรุงพ่นสาร</div>
             <div class="bento-nexttask-sub" id="bento-right-task-sub">ยังไม่มีคิวเร่งด่วน — กดคำนวณสูตรพ่นยาเพื่อวางแผนถังถัดไป</div>
-            <button type="button" class="bento-quick-action-btn" id="bento-right-action-btn" onclick="openOpsTab('spray')">
+            <button type="button" class="bento-quick-action-btn btn-cta-primary" id="bento-right-action-btn" onclick="openOpsTab('spray')">
               <i data-lucide="arrow-right"></i> <span id="bento-right-action-label">เปิดหน้าคำนวณสูตรพ่นยา</span>
             </button>
           </section>
@@ -1024,10 +1024,15 @@
                 <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="sprout"></i> ระยะของต้นทุเรียน</label>
                 <select id="ops-spray-stage" class="form-control">
                   <option value="บำรุงชุดใบอ่อน">บำรุงชุดใบอ่อน</option>
-                  <option value="ใบเพสลาด / สะสมอาหาร" selected>ใบเพสลาด / สะสมอาหาร</option>
-                  <option value="ระยะตาดอก / มะเขือพวง">ระยะตาดอก / มะเขือพวง</option>
-                  <option value="หางแย้ / ลูกเล็ก">หางแย้ / ลูกเล็ก</option>
-                  <option value="ขยายพู / สร้างเนื้อ">ขยายพู / สร้างเนื้อ</option>
+                  <option value="ใบเพสลาด" selected>ใบเพสลาด</option>
+                  <option value="ใบแก่">ใบแก่</option>
+                  <option value="สะสมอาหาร">สะสมอาหาร</option>
+                  <option value="ระยะตาดอก">ระยะตาดอก</option>
+                  <option value="ระยะมะเขือพวง">ระยะมะเขือพวง</option>
+                  <option value="ระยะหางแย้">ระยะหางแย้</option>
+                  <option value="ระยะลูกเล็ก">ระยะลูกเล็ก</option>
+                  <option value="ขยายพู">ขยายพู</option>
+                  <option value="สร้างเนื้อ">สร้างเนื้อ</option>
                   <option value="ฟื้นต้นหลังเก็บเกี่ยว">ฟื้นต้นหลังเก็บเกี่ยว</option>
                 </select>
               </div>
@@ -1042,12 +1047,20 @@
               <div id="ops-spray-plots-box" style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--bg-subtle); border-radius:14px; border:1px solid var(--border-subtle);"></div>
             </div>
 
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:14px; margin-bottom:18px; align-items:end;">
-              <div>
-                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก</label>
-                <div class="segmented-control">
-                  <button type="button" id="ops-tank-200-btn" class="segmented-btn" onclick="setSprayTankSize(200)">ถัง 200 ลิตร</button>
-                  <button type="button" id="ops-tank-1000-btn" class="segmented-btn active" onclick="setSprayTankSize(1000)">ถัง 1,000 ลิตร</button>
+            <div class="ops-tank-selector-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:14px; margin-bottom:18px; align-items:end;">
+              <div class="ops-tank-presets-wrap">
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:6px;"><i data-lucide="beaker"></i> ขนาดถังผสมหลัก (100–1,000 ลิตร · 500 ลิตร = ครึ่งถัง 1,000 ลิตร)</label>
+                <div class="tank-preset-grid" id="ops-tank-preset-grid">
+                  <button type="button" data-tank-preset="100" class="segmented-btn" onclick="setSprayTankSize(100)">100 ลิตร</button>
+                  <button type="button" data-tank-preset="200" class="segmented-btn" onclick="setSprayTankSize(200)">200 ลิตร</button>
+                  <button type="button" data-tank-preset="300" class="segmented-btn" onclick="setSprayTankSize(300)">300 ลิตร</button>
+                  <button type="button" data-tank-preset="400" class="segmented-btn" onclick="setSprayTankSize(400)">400 ลิตร</button>
+                  <button type="button" data-tank-preset="500" class="segmented-btn" onclick="setSprayTankSize(500)" title="ครึ่งถัง 1,000 ลิตร">500 ลิตร (ครึ่งถัง)</button>
+                  <button type="button" data-tank-preset="600" class="segmented-btn" onclick="setSprayTankSize(600)">600 ลิตร</button>
+                  <button type="button" data-tank-preset="700" class="segmented-btn" onclick="setSprayTankSize(700)">700 ลิตร</button>
+                  <button type="button" data-tank-preset="800" class="segmented-btn" onclick="setSprayTankSize(800)">800 ลิตร</button>
+                  <button type="button" data-tank-preset="900" class="segmented-btn" onclick="setSprayTankSize(900)">900 ลิตร</button>
+                  <button type="button" data-tank-preset="1000" id="ops-tank-1000-btn" class="segmented-btn active" onclick="setSprayTankSize(1000)">1,000 ลิตร</button>
                 </div>
               </div>
               <div>
@@ -1066,7 +1079,7 @@
                 <button type="button" class="btn btn-outline" style="min-height:38px; height:auto; padding:6px 12px; font-size:0.84rem;" onclick="openPurchaseModal()"><i data-lucide="plus"></i> ซื้อยาเข้าคลังเพิ่ม</button>
               </div>
               <div id="ops-spray-rows"></div>
-              <button type="button" class="btn btn-outline" style="width:100%; min-height:48px; height:auto; border:2px dashed var(--emerald-500); color:var(--text-income);" onclick="addSprayIngredientRow()">
+              <button type="button" class="btn btn-outline" style="width:100%; min-height:48px; height:auto; border:1.5px dashed rgba(59, 130, 246, 0.45); color:#60A5FA; border-radius:14px;" onclick="addSprayIngredientRow()">
                 <i data-lucide="plus"></i> เพิ่มตัวยา / ธาตุอาหารในถังพ่น
               </button>
             </div>
@@ -1111,8 +1124,14 @@
 
             <div class="spray-fintech-swap-card">
               <div class="fintech-swap-header">
-                <div class="fintech-swap-title"><i data-lucide="layers"></i><span>ขั้นตอนการผสมสารลงถัง</span></div>
+                <div class="fintech-swap-title"><i data-lucide="layers"></i><span>ขั้นตอนการผสมสารลงถัง (8 ขั้นมาตรฐาน)</span></div>
                 <span class="fintech-swap-chip" id="ops-mix-count-chip">0 รายการ</span>
+              </div>
+
+              <div class="fintech-safety-bar" role="note">
+                <span><i data-lucide="shield-alert"></i> สวมแว่นและหน้ากาก</span>
+                <span><i data-lucide="hand"></i> สวมถุงมือยางหรือ PPE</span>
+                <span><i data-lucide="beaker"></i> ควรละลายสารในถังเล็กก่อนเสมอ</span>
               </div>
 
               <div id="ops-mix-sequence" class="fintech-mix-list"></div>
@@ -1133,7 +1152,7 @@
                 </label>
               </div>
 
-              <button type="submit" id="ops-spray-submit-btn" class="btn fintech-cta-btn">
+              <button type="submit" id="ops-spray-submit-btn" class="btn btn-cta-primary fintech-cta-btn">
                 <i data-lucide="save"></i> บันทึกการพ่น ตัดสต็อก และลงสมุดบัญชีอัตโนมัติ
               </button>
             </div>
@@ -1730,7 +1749,7 @@
         </div>
 
         <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.9rem; margin-bottom:16px; cursor:pointer;">
-          <input type="checkbox" id="harv-post-ledger" checked style="width:18px; height:18px; accent-color:var(--emerald-600);" />
+          <input type="checkbox" id="harv-post-ledger" checked style="width:18px; height:18px; accent-color:#3B82F6;" />
           ส่งยอดรายรับจากการขายทุเรียนรอบนี้เข้าสมุดบัญชีและอัปเดตจุดคุ้มทุนอัตโนมัติ
         </label>
 
@@ -1910,17 +1929,21 @@
             <div>
               <label>เลือกระยะการเจริญเติบโตของทุเรียน</label>
               <select id="calc-stage" class="form-control" onchange="calculateNutrients()">
-                <option value="หางปลา">ระยะแตกยอด / ใบหางปลา</option>
+                <option value="แตกยอด">ระยะแตกยอด</option>
+                <option value="ใบหางปลา">ระยะใบหางปลา</option>
                 <option value="ใบกาง">ระยะใบอ่อนกางขยาย</option>
                 <option value="ใบเพสลาด">ระยะใบเพสลาด</option>
+                <option value="ใบแก่">ระยะใบแก่</option>
                 <option value="สะสมอาหาร" selected>ระยะสะสมอาหารเตรียมออกดอก</option>
-                <option value="ดอกบาน">ระยะดอกบาน / หางแย้ถอดหมวก</option>
-                <option value="ขยายพู">ระยะขยายพู / สร้างเนื้อ</option>
+                <option value="ดอกบาน">ระยะดอกบาน</option>
+                <option value="หางแย้ถอดหมวก">ระยะหางแย้ถอดหมวก</option>
+                <option value="ขยายพู">ระยะขยายพู</option>
+                <option value="สร้างเนื้อ">ระยะสร้างเนื้อ</option>
               </select>
             </div>
             <div>
               <label>ปริมาตรน้ำพ่นรวม (ลิตร)</label>
-              <input type="number" id="calc-trees" class="form-control" value="1000" min="200" step="200" oninput="calculateNutrients()" />
+              <input type="number" id="calc-trees" class="form-control" value="1000" min="100" step="100" oninput="calculateNutrients()" />
             </div>
             <div>
               <label><i data-lucide="trees"></i> สวนและแปลงเป้าหมาย</label>
@@ -1982,7 +2005,7 @@
               </div>
 
               <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.88rem; font-weight:700; color:var(--text-secondary); cursor:pointer;">
-                <input type="checkbox" id="calc-also-save-field" checked style="width:18px; height:18px; accent-color:var(--emerald-600);" />
+                <input type="checkbox" id="calc-also-save-field" checked style="width:18px; height:18px; accent-color:#3B82F6;" />
                 บันทึกสูตรนี้ลงประวัติงานแปลงควบคู่กับสมุดบัญชีพร้อมกัน
               </label>
 
@@ -2107,7 +2130,7 @@
 
             <div class="itemized-box">
               <div id="spray-items-container"></div>
-              <button type="button" class="btn btn-outline" style="width:100%; height:46px; margin-top:6px; border:1px dashed var(--emerald-500); color:var(--text-income);" onclick="addSprayItem()">
+              <button type="button" class="btn btn-outline" style="width:100%; height:46px; margin-top:6px; border:1.5px dashed rgba(59, 130, 246, 0.45); color:#60A5FA; border-radius:14px;" onclick="addSprayItem()">
                 <i data-lucide="plus"></i> เพิ่มรายการยา / ปุ๋ยทางใบ
               </button>
             </div>
@@ -2172,15 +2195,19 @@
             <label><i data-lucide="sprout"></i> ระยะการเจริญเติบโตของต้น</label>
             <select id="plant-stage" class="form-control" onchange="checkCustomOption('plant-stage', 'custom-stage-box')" required>
               <optgroup label="ระยะชุดใบ">
-                <option value="ใบหางตระกวด">ใบหางตระกวด / แทงยอดอ่อน</option>
-                <option value="ใบอ่อนสีทอง">ใบอ่อนสีทอง / ใบหางปลา</option>
+                <option value="แทงยอดอ่อน">แทงยอดอ่อน</option>
+                <option value="ใบหางตระกวด">ใบหางตระกวด</option>
+                <option value="ใบอ่อนสีทอง">ใบอ่อนสีทอง</option>
+                <option value="ใบหางปลา">ใบหางปลา</option>
                 <option value="ใบเพสลาด" selected>ใบเพสลาด</option>
-                <option value="ใบแก่เขียวเข้ม">ใบแก่เขียวเข้มพร้อมสะสมอาหาร</option>
+                <option value="ใบแก่">ใบแก่</option>
                 <option value="พักยอด">พักยอด</option>
               </optgroup>
               <optgroup label="ระยะดอก">
-                <option value="ระยะไข่ปลา / ตาพู">ระยะไข่ปลา / ตาพู</option>
-                <option value="ระยะเหง้าเฮ้ง / หัวกำไล">ระยะเหง้าเฮ้ง / หัวกำไล</option>
+                <option value="ระยะไข่ปลา">ระยะไข่ปลา</option>
+                <option value="ระยะตาพู">ระยะตาพู</option>
+                <option value="ระยะเหง้าเฮ้ง">ระยะเหง้าเฮ้ง</option>
+                <option value="ระยะหัวกำไล">ระยะหัวกำไล</option>
                 <option value="ระยะมะเขือพวง">ระยะมะเขือพวง</option>
                 <option value="ระยะหัวฉีด">ระยะหัวฉีด</option>
                 <option value="ระยะดอกบาน">ระยะดอกบาน</option>
@@ -2188,7 +2215,8 @@
               <optgroup label="ระยะติดผล">
                 <option value="หางแย้ถอดหมวก">หางแย้ถอดหมวก</option>
                 <option value="ระยะกระปุก (30-45 วัน)">ระยะกระปุก (30-45 วัน)</option>
-                <option value="ขยายพู / สร้างเนื้อ (60-90 วัน)">ขยายพู / สร้างเนื้อ (60-90 วัน)</option>
+                <option value="ระยะขยายพู (60-75 วัน)">ระยะขยายพู (60-75 วัน)</option>
+                <option value="ระยะสร้างเนื้อ (75-90 วัน)">ระยะสร้างเนื้อ (75-90 วัน)</option>
                 <option value="ผลแก่พร้อมเก็บเกี่ยว">ผลแก่พร้อมเก็บเกี่ยว</option>
               </optgroup>
               <option value="อื่นๆ (ระบุเพิ่มเติม)">ระยะอื่นๆ (ระบุเอง)</option>
@@ -2413,7 +2441,7 @@
           <div class="chart-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <span><i data-lucide="book-open"></i> ตารางสมุดบัญชีรายรับ-รายจ่าย</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline" style="height:40px; padding:0 14px; font-size:0.86rem; border-color:var(--emerald-500); color:var(--text-income);" onclick="openSheetsModal()"><i data-lucide="sheet"></i> แผ่นงานสำรอง</button>
+              <button type="button" class="btn btn-outline" style="height:40px; padding:0 14px; font-size:0.86rem; border-color:rgba(59, 130, 246, 0.45); color:#60A5FA;" onclick="openSheetsModal()"><i data-lucide="sheet"></i> แผ่นงานสำรอง</button>
               <button type="button" class="btn btn-outline" style="height:40px; padding:0 14px; font-size:0.86rem;" onclick="exportAccCSV()"><i data-lucide="download"></i> ส่งออกไฟล์ CSV</button>
             </div>
           </div>
@@ -2746,7 +2774,7 @@
 
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
         <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.88rem; cursor:pointer;">
-          <input type="checkbox" id="grid-staggered" style="width:18px; height:18px; accent-color:var(--emerald-600);" onchange="previewGridGenerator()" />
+          <input type="checkbox" id="grid-staggered" style="width:18px; height:18px; accent-color:#3B82F6;" onchange="previewGridGenerator()" />
           วางผังแบบสลับฟันปลา (สามเหลี่ยมด้านเท่า ช่วยรับแสงรอบทรงพุ่ม)
         </label>
         <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.88rem; color:var(--rose-700); cursor:pointer;">
@@ -2888,17 +2916,7 @@
           <div>
             <label style="font-size:0.82rem; font-weight:700;">ชนิดของสาร (จัดลำดับผสม)</label>
             <select id="pur-new-formulation" class="form-control">
-              <option value="SC">สารครีมข้นลอยตัว (SC)</option>
-              <option value="SL">สารน้ำใสละลายน้ำ (SL)</option>
-              <option value="WG">สารเม็ดกระจายตัวในน้ำ (WG)</option>
-              <option value="SG">สารเกร็ดละลายน้ำ (SG)</option>
-              <option value="WP">สารผงกระจายตัวในน้ำ (WP)</option>
-              <option value="EC">สารน้ำมันเข้มข้น (EC)</option>
-              <option value="OD">สารน้ำมันกระจายตัว (OD)</option>
-              <option value="ปุ๋ยเกร็ด/ผง">ปุ๋ยเกร็ด / ธาตุอาหารผง</option>
-              <option value="ธาตุอาหารน้ำ">ธาตุอาหารน้ำ / อะมิโน</option>
-              <option value="สารจับใบ">สารจับใบ</option>
-              <option value="ปรับสภาพน้ำ">สารปรับสภาพน้ำ</option>
+              <option value="SC">ครีมข้นลอยตัว (SC)</option>
             </select>
           </div>
         </div>
@@ -2909,7 +2927,7 @@
             <div class="modal-grid-3" style="margin-bottom:10px;">
               <div>
                 <label style="font-size:0.82rem; font-weight:700;">หน่วยนับสต็อกคลัง</label>
-                <select id="pur-new-unit" class="form-control">
+                <select id="pur-new-unit" class="form-control" onchange="updatePurchasePriceUnitLabel()">
                   <option value="">— ไม่ระบุ —</option>
                   <option value="ลิตร">ลิตร</option>
                   <option value="กิโลกรัม">กิโลกรัม</option>
@@ -2960,7 +2978,7 @@
           <input type="number" step="any" min="0.01" id="pur-qty" class="form-control" value="1" oninput="updatePurchaseTotalPreview()" required />
         </div>
         <div>
-          <label>ราคาซื้อต่อหน่วย (บาท)</label>
+          <label id="pur-unit-price-label">ราคาซื้อต่อหน่วย / ลิตร / กก. (บาท)</label>
           <input type="number" step="any" min="0" id="pur-unit-price" class="form-control" placeholder="0.00" oninput="updatePurchaseTotalPreview()" required />
         </div>
       </div>
@@ -2982,7 +3000,7 @@
 
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:var(--emerald-50); border:1.5px solid var(--emerald-200); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
         <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:0.88rem; cursor:pointer;">
-          <input type="checkbox" id="pur-post-ledger" checked style="width:18px; height:18px; accent-color:var(--emerald-600);" />
+          <input type="checkbox" id="pur-post-ledger" checked style="width:18px; height:18px; accent-color:#3B82F6;" />
           บันทึกรายจ่ายบิลซื้อนี้ลงสมุดบัญชีทันที
         </label>
         <strong id="pur-total-preview" class="tabular-nums" style="font-size:1.2rem; color:var(--rose-700);">฿0.00</strong>
@@ -3028,17 +3046,7 @@
         <div>
           <label>ชนิดของสาร</label>
           <select id="inv-edit-formulation" class="form-control">
-            <option value="SC">สารครีมข้นลอยตัว (SC)</option>
-            <option value="SL">สารน้ำใสละลายน้ำ (SL)</option>
-            <option value="WG">สารเม็ดกระจายตัวในน้ำ (WG)</option>
-            <option value="SG">สารเกร็ดละลายน้ำ (SG)</option>
-            <option value="WP">สารผงกระจายตัวในน้ำ (WP)</option>
-            <option value="EC">สารน้ำมันเข้มข้น (EC)</option>
-            <option value="OD">สารน้ำมันกระจายตัว (OD)</option>
-            <option value="ปุ๋ยเกร็ด/ผง">ปุ๋ยเกร็ด / ธาตุอาหารผง</option>
-            <option value="ธาตุอาหารน้ำ">ธาตุอาหารน้ำ / อะมิโน</option>
-            <option value="สารจับใบ">สารจับใบ</option>
-            <option value="ปรับสภาพน้ำ">สารปรับสภาพน้ำ</option>
+            <option value="SC">ครีมข้นลอยตัว (SC)</option>
           </select>
         </div>
       </div>
@@ -3303,11 +3311,11 @@
             <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">แตะเพื่อสลับสว่าง/มืด</div>
           </div>
         </button>
-        <button class="mobile-sheet-item" id="mob-sheet-auth-btn" onclick="openLoginModal(); closeMobileSheet();" style="border:1.5px solid var(--border-accent); background:var(--badge-emerald-bg);">
-          <div class="sheet-icon" style="background:var(--badge-emerald-bd); color:var(--badge-emerald-fg);"><i data-lucide="key-round"></i></div>
+        <button class="mobile-sheet-item" id="mob-sheet-auth-btn" onclick="openLoginModal(); closeMobileSheet();" style="border:1px solid rgba(59, 130, 246, 0.35); background:rgba(59, 130, 246, 0.08);">
+          <div class="sheet-icon" style="background:rgba(59, 130, 246, 0.16); color:#60A5FA;"><i data-lucide="key-round"></i></div>
           <div>
-            <span id="mob-sheet-auth-title" style="color:var(--badge-emerald-fg); font-weight:800;">เข้าสู่ระบบ / สลับบัญชี</span>
-            <div id="mob-sheet-auth-sub" style="font-size:0.75rem; color:var(--text-income); font-weight:600;">ซิงค์ฐานข้อมูลคลาวด์</div>
+            <span id="mob-sheet-auth-title" style="color:var(--text-primary); font-weight:800;">เข้าสู่ระบบ / สลับบัญชี</span>
+            <div id="mob-sheet-auth-sub" style="font-size:0.75rem; color:#93C5FD; font-weight:600;">ซิงค์ฐานข้อมูลคลาวด์</div>
           </div>
         </button>
       </div>
@@ -3374,11 +3382,11 @@
   <script src="js/modules/orchards.js?v=5.0"></script>
   <script src="js/modules/dashboard.js?v=5.0"></script>
   <script src="js/modules/bento.js?v=6.4"></script>
-  <script src="js/modules/gis.js?v=5.6"></script>
+  <script src="js/modules/gis.js?v=7.4"></script>
   <script src="js/modules/operations.js?v=5.0"></script>
   <script src="js/modules/workforce.js?v=5.0"></script>
   <script src="js/modules/harvest.js?v=5.0"></script>
   <script src="js/modules/ledger.js?v=5.0"></script>
-  <script src="js/app.js?v=6.1"></script>
+  <script src="js/app.js?v=7.0"></script>
 </body>
 </html>

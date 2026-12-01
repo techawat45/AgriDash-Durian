@@ -16,9 +16,9 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-subtle);
-  background: var(--bg-surface);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 0.95rem;
   cursor: pointer;
@@ -26,9 +26,10 @@
   margin: 0 2px;
 }
 .btn-icon:hover {
-  background: var(--badge-emerald-bg);
-  border-color: var(--emerald-500);
-  color: var(--badge-emerald-fg);
+  background: var(--bg-hover);
+  border-color: #3B82F6;
+  color: #60A5FA;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.20);
 }
 .btn-icon.danger:hover,
 .btn-outline.danger:hover {
@@ -90,8 +91,9 @@
 .orchard-empty {
   text-align: center;
   padding: 44px 24px;
-  background: var(--bg-gradient-mint);
-  border-color: var(--border-accent);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
 }
 .orchard-empty-icon {
   font-size: 3rem;
@@ -113,13 +115,11 @@
 /* แถบค้นหาและตัวกรองหน้าสวนและแปลง */
 .orchard-toolbar-card {
   background: var(--bg-surface);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 16px 18px;
+  border-radius: 20px;
+  padding: 18px 20px;
   margin-bottom: 18px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -137,7 +137,7 @@
 }
 .orc-search-wrap .orc-search-icon {
   position: absolute;
-  left: 13px;
+  left: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,8 +146,8 @@
   pointer-events: none;
 }
 .orc-search-wrap .form-control {
-  padding-left: 38px;
-  height: 44px;
+  padding-left: 40px;
+  height: 46px;
 }
 .orchard-filter-chips {
   display: flex;
@@ -158,10 +158,10 @@
 .orc-filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border-radius: 99px;
-  border: 1.5px solid var(--border-subtle);
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 0.82rem;
@@ -170,65 +170,71 @@
   transition: var(--transition);
 }
 .orc-filter-chip:hover {
-  border-color: var(--emerald-500);
+  border-color: #3B82F6;
   color: var(--text-primary);
 }
 .orc-filter-chip .chip-count {
   padding: 1px 7px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--bg-surface);
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 800;
 }
 .orc-filter-chip.active {
-  background: var(--emerald-600);
-  border-color: var(--emerald-600);
+  background: #1C2333;
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #F8FAFC;
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.22);
+}
+html[data-theme="light"] .orc-filter-chip.active {
+  background: #0f172a;
+  border-color: #0f172a;
   color: #ffffff;
-  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
 }
 .orc-filter-chip.active .chip-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: rgba(59, 130, 246, 0.22);
+  color: #93C5FD;
 }
 .orc-filter-chip.chip-attention.active {
-  background: var(--amber-600);
-  border-color: var(--amber-600);
+  border-color: rgba(245, 158, 11, 0.50);
+  color: #FCD34D;
 }
 .orc-filter-chip.chip-critical.active {
-  background: var(--rose-600);
-  border-color: var(--rose-600);
+  border-color: rgba(244, 63, 94, 0.50);
+  color: #FDA4AF;
 }
 
 /* ป้ายสถานะสีแปลงทุเรียน */
 .orc-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 99px;
-  font-size: 0.77rem;
-  font-weight: 800;
-  border: 1px solid transparent;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 .orc-status-pill.status-normal {
-  background: var(--badge-emerald-bg);
+  background: var(--bg-subtle);
   color: var(--badge-emerald-fg);
   border-color: var(--badge-emerald-bd);
 }
 .orc-status-pill.status-attention {
-  background: var(--badge-amber-bg);
+  background: var(--bg-subtle);
   color: var(--badge-amber-fg);
   border-color: var(--badge-amber-bd);
 }
 .orc-status-pill.status-critical {
-  background: var(--badge-rose-bg);
+  background: var(--bg-subtle);
   color: var(--badge-rose-fg);
   border-color: var(--badge-rose-bd);
 }
 .orc-status-pill.status-inactive {
-  background: var(--bg-muted);
+  background: var(--bg-subtle);
   color: var(--text-muted);
   border-color: var(--border-subtle);
 }
@@ -367,21 +373,18 @@
   flex-wrap: wrap;
   gap: 12px;
   background: var(--bg-surface);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 14px 18px;
+  border-radius: 20px;
+  padding: 15px 20px;
   margin-bottom: 18px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .dash-hero-banner {
   margin-bottom: 18px;
-  background: var(--bg-gradient-mint);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--border-accent);
+  background: var(--bg-surface);
+  border: 1px solid rgba(59, 130, 246, 0.30);
+  border-radius: 20px;
 }
 
 .kpi-tier-label {
@@ -389,7 +392,7 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -398,24 +401,26 @@
 .kpi-grid-6 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 .kpi-grid-6 .card {
-  padding: 18px 20px;
+  padding: 20px 22px;
   border-width: 1px;
+  border-radius: 20px;
 }
 .kpi-grid-6 .card:hover {
-  border-color: var(--border-accent);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(59, 130, 246, 0.34);
+  box-shadow: var(--shadow-lg);
 }
 .kpi-grid-6 .kpi-value {
-  font-size: 1.72rem;
+  font-size: 1.85rem;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 html[data-theme="dark"] .kpi-card-emerald .kpi-value,
 html[data-theme="dark"] #exec-kpi-profit {
-  background: linear-gradient(135deg, #34d399 0%, #22d3ee 100%);
+  background: linear-gradient(90deg, #3B82F6 0%, #10B981 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -434,9 +439,9 @@ html[data-theme="dark"] #exec-kpi-profit {
   color: var(--text-muted);
 }
 
-.kpi-card-emerald { background: var(--bg-gradient-mint); border-color: var(--badge-emerald-bd); }
-.kpi-card-rose { background: var(--bg-gradient-rose); border-color: var(--badge-rose-bd); }
-.kpi-card-blue { background: var(--bg-gradient-blue); border-color: var(--badge-blue-bd); }
+.kpi-card-emerald { background: var(--bg-surface); border-color: var(--border-subtle); }
+.kpi-card-rose { background: var(--bg-surface); border-color: var(--border-subtle); }
+.kpi-card-blue { background: var(--bg-surface); border-color: var(--border-subtle); }
 
 .dash-overview-grid {
   display: grid;
@@ -462,26 +467,29 @@ html[data-theme="dark"] #exec-kpi-profit {
 .dash-chart-summary-strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 14px;
 }
 .dash-mini-stat {
   background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 9px 11px;
+  border: 1px solid var(--border-input);
+  border-radius: 14px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
 }
 .dash-mini-stat span {
   display: block;
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.73rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 .dash-mini-stat strong {
   font-family: var(--font-num);
-  font-size: 0.96rem;
-  font-weight: 700;
+  font-size: 1.02rem;
+  font-weight: 800;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
@@ -491,18 +499,18 @@ html[data-theme="dark"] #exec-kpi-profit {
   display: inline-flex;
   gap: 4px;
   background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-input);
   padding: 4px;
-  border-radius: 10px;
+  border-radius: 999px;
 }
 .dash-card-tab {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-size: 0.78rem;
   font-weight: 700;
-  padding: 6px 11px;
-  border-radius: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
   cursor: pointer;
   transition: var(--transition);
 }
@@ -510,9 +518,15 @@ html[data-theme="dark"] #exec-kpi-profit {
   color: var(--text-primary);
 }
 .dash-card-tab.active {
-  background: var(--bg-surface);
-  color: var(--text-income);
-  box-shadow: var(--shadow-sm);
+  background: #1C2333;
+  border-color: rgba(255, 255, 255, 0.20);
+  color: #F8FAFC;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="light"] .dash-card-tab.active {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
 }
 
 .urgent-alerts-stack {
@@ -527,38 +541,38 @@ html[data-theme="dark"] #exec-kpi-profit {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 13px 16px;
-  border-radius: var(--radius-lg);
-  border: 1.5px solid var(--border-subtle);
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
 }
 .urgent-alert-bar.tone-ok {
-  background: var(--badge-emerald-bg);
-  border-color: var(--badge-emerald-bd);
+  border-left: 4px solid #10B981;
   color: var(--badge-emerald-fg);
 }
 .urgent-alert-bar.tone-warning {
-  background: var(--badge-amber-bg);
-  border-color: var(--badge-amber-bd);
+  border-left: 4px solid #F59E0B;
   color: var(--badge-amber-fg);
 }
 .urgent-alert-bar.tone-danger {
-  background: var(--badge-rose-bg);
-  border-color: var(--badge-rose-bd);
+  border-left: 4px solid #FB7185;
   color: var(--badge-rose-fg);
 }
 .urgent-alert-bar.tone-info {
-  background: var(--badge-blue-bg);
-  border-color: var(--badge-blue-bd);
+  border-left: 4px solid #3B82F6;
   color: var(--badge-blue-fg);
 }
 .urgent-alert-title {
   font-weight: 800;
   font-size: 0.94rem;
+  color: var(--text-primary);
 }
 .urgent-alert-desc {
   font-size: 0.83rem;
   margin-top: 2px;
   font-weight: 500;
+  color: var(--text-muted);
 }
 
 .spray-advisor-banner {
@@ -568,48 +582,47 @@ html[data-theme="dark"] #exec-kpi-profit {
   flex-wrap: wrap;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  border: 1.5px solid var(--emerald-500);
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-input);
   margin-bottom: 14px;
 }
 .spray-advisor-banner.level-optimal {
-  background: var(--bg-gradient-mint);
-  border-color: var(--emerald-500);
+  border-left: 4px solid #10B981;
   color: var(--badge-emerald-fg);
 }
 .spray-advisor-banner.level-warning {
-  background: var(--badge-amber-bg);
-  border-color: var(--amber-500);
+  border-left: 4px solid #F59E0B;
   color: var(--badge-amber-fg);
 }
 .spray-advisor-banner.level-danger {
-  background: var(--badge-rose-bg);
-  border-color: var(--rose-500);
+  border-left: 4px solid #FB7185;
   color: var(--badge-rose-fg);
 }
 
 .wx-metrics-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 14px;
 }
 .wx-metric-tile {
   background: var(--bg-subtle);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 9px 11px;
+  border: 1px solid var(--border-input);
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
 }
 .wx-metric-tile span {
-  display: block;
-  font-size: 0.74rem;
-  font-weight: 700;
+  display: flex;
+  font-size: 0.73rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 .wx-metric-tile strong {
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: var(--text-primary);
 }
@@ -626,11 +639,9 @@ html[data-theme="dark"] #exec-kpi-profit {
   min-width: 118px;
   flex-shrink: 0;
   background: var(--bg-subtle);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 14px;
+  padding: 11px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -710,14 +721,14 @@ html[data-theme="dark"] #exec-kpi-profit {
 #gis-map-canvas {
   width: 100%;
   height: 480px;
-  border-radius: var(--radius-lg);
-  border: 2px solid var(--border-accent);
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle);
   overflow: hidden;
-  background: #0f1713;
+  background: #0B0E14;
   z-index: 1;
 }
 
-/* แผงปุ่มเครื่องมือแผนที่แบบ Crypto Bento Rounded-Square Dock */
+/* แผงปุ่มเครื่องมือแผนที่แบบ Fintech Rounded-Square Dock */
 .gis-action-dock {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -732,10 +743,8 @@ html[data-theme="dark"] #exec-kpi-profit {
   gap: 8px;
   padding: 13px 10px;
   border-radius: 16px;
-  background: var(--bg-surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-input);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 0.8rem;
@@ -747,8 +756,8 @@ html[data-theme="dark"] #exec-kpi-profit {
 }
 .gis-dock-btn:hover {
   transform: translateY(-2px);
-  border-color: var(--border-accent);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(59, 130, 246, 0.45);
+  background: var(--bg-hover);
   box-shadow: var(--shadow-md);
 }
 html[data-theme="light"] .gis-dock-btn:hover {
@@ -761,9 +770,9 @@ html[data-theme="light"] .gis-dock-btn:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.26);
+  color: #60A5FA;
   transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
 }
 .gis-dock-icon .lucide {
@@ -772,16 +781,16 @@ html[data-theme="light"] .gis-dock-btn:hover {
   vertical-align: 0;
 }
 html[data-theme="light"] .gis-dock-icon {
-  background: #ecfdf5;
-  border-color: rgba(16, 185, 129, 0.28);
-  color: #059669;
+  background: #eff6ff;
+  border-color: rgba(59, 130, 246, 0.28);
+  color: #2563eb;
 }
 .gis-dock-btn.primary .gis-dock-icon,
 .gis-dock-btn.btn-primary .gis-dock-icon {
-  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
-  border-color: transparent;
+  background: var(--cta-primary-bg);
+  border: var(--cta-primary-border);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.34);
+  box-shadow: var(--cta-primary-shadow);
 }
 .gis-dock-btn.danger .gis-dock-icon {
   background: rgba(244, 63, 94, 0.12);
@@ -794,14 +803,14 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   color: #e11d48;
 }
 .gis-dock-btn.active {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: var(--emerald-500);
-  box-shadow: 0 0 22px rgba(16, 185, 129, 0.22);
+  background: rgba(91, 123, 246, 0.14);
+  border-color: #5B7BF6;
+  box-shadow: 0 0 22px rgba(99, 102, 241, 0.22);
 }
 .gis-dock-btn.active .gis-dock-icon {
-  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  background: var(--cta-primary-bg);
   color: #ffffff;
-  border-color: transparent;
+  border: var(--cta-primary-border);
 }
 .gis-dock-label {
   line-height: 1.25;
@@ -814,10 +823,8 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  background: var(--bg-gradient-mint);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border-accent);
+  background: var(--bg-subtle);
+  border: 1px solid rgba(59, 130, 246, 0.32);
   border-radius: 14px;
   padding: 12px 14px;
   margin-bottom: 12px;
@@ -835,8 +842,8 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 99px;
+  padding: 5px 12px;
+  border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   font-size: 0.8rem;
@@ -844,20 +851,21 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   color: var(--text-primary);
 }
 .gis-legend-chip i {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   display: inline-block;
 }
 .gis-health-pill {
   display: inline-flex;
-  padding: 3px 9px;
-  border-radius: 99px;
+  padding: 4px 10px;
+  border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 800;
 }
 .gis-row-selected td {
-  background: var(--badge-emerald-bg) !important;
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
 }
 
 /* ============ โมดูลที่ 4: ปฏิบัติการ ถังพ่นยา คลังปัจจัย และการให้น้ำ ============ */
@@ -866,19 +874,23 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--text-primary);
   cursor: pointer;
   user-select: none;
+  transition: var(--transition);
+}
+.plot-check-chip:hover {
+  border-color: #3B82F6;
 }
 .plot-check-chip input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--emerald-600);
+  width: 17px;
+  height: 17px;
+  accent-color: #3B82F6;
 }
 
 .mix-step-row {
@@ -886,20 +898,20 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  background: var(--bg-surface);
-  border: 1.5px solid var(--border-accent);
-  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-input);
+  border-radius: 14px;
   margin-bottom: 8px;
 }
 .mix-step-row.mix-insufficient {
-  border-color: var(--rose-400);
-  background: var(--badge-rose-bg);
+  border-color: rgba(251, 113, 133, 0.45);
+  background: rgba(244, 63, 94, 0.08);
 }
 .mix-step-badge {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--emerald-600);
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--gradient-accent);
   color: white;
   font-weight: 800;
   font-size: 0.88rem;
@@ -921,7 +933,7 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
 /* ============ โมดูลที่ 6: ผลผลิตและการขายแยกเกรด ============ */
 .grade-row-card {
   background: var(--bg-subtle);
-  border: 1.5px solid var(--border-subtle);
+  border: 1px solid var(--border-input);
   border-radius: 14px;
   padding: 14px 16px;
   margin-bottom: 12px;
@@ -937,15 +949,15 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
 .grade-badge {
   display: inline-flex;
   padding: 4px 12px;
-  border-radius: 8px;
-  font-size: 0.86rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
   font-weight: 800;
   margin-right: 8px;
 }
-.grade-badge-0 { background: var(--badge-emerald-bg); color: var(--badge-emerald-fg); }
-.grade-badge-1 { background: var(--badge-blue-bg); color: var(--badge-blue-fg); }
-.grade-badge-2 { background: var(--badge-amber-bg); color: var(--badge-amber-fg); }
-.grade-badge-3 { background: var(--badge-purple-bg); color: var(--badge-purple-fg); }
+.grade-badge-0 { background: var(--badge-emerald-bg); color: var(--badge-emerald-fg); border: 1px solid var(--badge-emerald-bd); }
+.grade-badge-1 { background: var(--badge-blue-bg); color: var(--badge-blue-fg); border: 1px solid var(--badge-blue-bd); }
+.grade-badge-2 { background: var(--badge-amber-bg); color: var(--badge-amber-fg); border: 1px solid var(--badge-amber-bd); }
+.grade-badge-3 { background: var(--badge-purple-bg); color: var(--badge-purple-fg); border: 1px solid var(--badge-purple-bd); }
 .grade-desc {
   font-size: 0.82rem;
   color: var(--text-muted);
@@ -960,9 +972,9 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
-  background: var(--badge-emerald-bg);
-  border: 1.5px solid var(--badge-emerald-bd);
-  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
   padding: 16px;
   margin: 16px 0;
 }
@@ -978,36 +990,51 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   display: block;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 .ledger-foot-row td {
-  background: var(--badge-emerald-bg) !important;
-  border-top: 2px solid var(--emerald-500) !important;
+  background: #181F30 !important;
+  border-top: 1px solid rgba(59, 130, 246, 0.35) !important;
+  border-bottom: 1px solid rgba(59, 130, 246, 0.35) !important;
   padding: 14px !important;
   font-weight: 700;
+  white-space: nowrap;
+}
+.ledger-foot-row td span {
+  white-space: nowrap;
+  display: inline-block;
+}
+.ledger-foot-row td:first-child {
+  border-left: 1px solid rgba(59, 130, 246, 0.35) !important;
+  border-radius: 14px 0 0 14px;
+}
+.ledger-foot-row td:last-child {
+  border-right: 1px solid rgba(59, 130, 246, 0.35) !important;
+  border-radius: 0 14px 14px 0;
+}
+html[data-theme="light"] .ledger-foot-row td {
+  background: #eff6ff !important;
 }
 
 /* กล่องตัวเลือกเสริมแบบพับได้ (ไม่บังคับกรอก) */
 .optional-details-box {
   background: var(--bg-subtle);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px dashed var(--border-strong);
-  border-radius: 12px;
-  padding: 10px 12px;
+  border-radius: 14px;
+  padding: 11px 14px;
 }
 .optional-details-box summary {
   font-size: 0.84rem;
   font-weight: 800;
-  color: var(--text-income);
+  color: #60A5FA;
   cursor: pointer;
   user-select: none;
   list-style-position: inside;
 }
 .optional-details-box[open] {
   border-style: solid;
-  border-color: var(--border-accent);
+  border-color: rgba(59, 130, 246, 0.38);
 }
 
 /* ถาดเมนูลัดและรายการบัญชีบนมือถือให้ตัดข้อความพอดีกรอบ ไม่ล้นขอบ */
@@ -1170,13 +1197,21 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   }
   .table-responsive-card tfoot tr.ledger-foot-row {
     display: block;
-    border: 1px solid var(--border-accent);
-    background: var(--badge-emerald-bg);
+    border-radius: 16px;
+    padding: 10px 14px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: #181F30;
+  }
+  html[data-theme="light"] .table-responsive-card tfoot tr.ledger-foot-row {
+    background: #eff6ff;
   }
   .table-responsive-card tfoot tr.ledger-foot-row td {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    white-space: normal !important;
     padding: 8px 4px !important;
     border: none !important;
     background: transparent !important;

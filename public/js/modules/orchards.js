@@ -545,10 +545,14 @@ const AGRI_ORCHARDS = (() => {
     if (!box) return;
     if (typeof L === 'undefined') { box.innerHTML = '<div class="orc-map-fallback">ไม่สามารถโหลดแผนที่ได้ (ไม่มีสัญญาณ) — กรอกพิกัดด้วยตนเองได้</div>'; return; }
     if (!map) {
-      map = L.map(box, { zoomControl: true }).setView([12.61, 102.10], 8);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19, attribution: 'ภาพถ่ายดาวเทียม © Esri, Maxar, Earthstar Geographics'
+      map = L.map(box, { zoomControl: true, maxZoom: 22 }).setView([12.61, 102.10], 8);
+      const googleSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        subdomains: ['0', '1', '2', '3'], maxNativeZoom: 20, maxZoom: 22, attribution: 'ภาพถ่ายดาวเทียม © Google'
       }).addTo(map);
+      const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxNativeZoom: 17, maxZoom: 22, attribution: 'ภาพถ่ายดาวเทียม © Esri, Maxar, Earthstar Geographics'
+      });
+      L.control.layers({ 'ดาวเทียม Google': googleSat, 'ดาวเทียม Esri': esriSat }, {}, { position: 'topright', collapsed: true }).addTo(map);
       map.on('click', (ev) => setPin(ev.latlng.lat, ev.latlng.lng, false));
       mapReady = true;
     }

@@ -22,7 +22,7 @@ const AGRI_GIS = (() => {
     'มังคุด': '#4f46e5'
   };
   const HEALTH_OPTIONS = ['ปกติ', 'เฝ้าระวังไฟท็อปธอร่า', 'ฟื้นฟู', 'ต้นซ่อม'];
-  const STAGE_OPTIONS = ['พักต้น', 'แตกใบอ่อน', 'สะสมอาหาร', 'ออกดอก', 'หางแย้', 'ขยายพู'];
+  const STAGE_OPTIONS = ['พักต้น', 'แตกใบอ่อน', 'ใบเพสลาด', 'ใบแก่', 'สะสมอาหาร', 'ออกดอก', 'หางแย้', 'ขยายพู'];
   const VARIETY_OPTIONS = ['หมอนทอง', 'กระดุม', 'พวงมณี', 'ชะนี', 'ก้านยาว', 'มังคุด'];
 
   let map = null;
@@ -50,24 +50,39 @@ const AGRI_GIS = (() => {
       return map;
     }
 
-    map = L.map(box, { zoomControl: true, preferCanvas: false }).setView([12.6096, 102.1045], 15);
+    map = L.map(box, { zoomControl: true, maxZoom: 22, preferCanvas: false }).setView([12.6096, 102.1045], 15);
     map.attributionControl?.setPrefix('Leaflet');
 
-    const sat = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 20, attribution: 'ภาพถ่ายดาวเทียม © Esri, Maxar, Earthstar Geographics' }
+    const googleSat = L.tileLayer(
+      'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+      { subdomains: ['0', '1', '2', '3'], maxNativeZoom: 20, maxZoom: 22, attribution: 'ภาพถ่ายดาวเทียม © Google' }
     ).addTo(map);
+
+    const googleHybrid = L.tileLayer(
+      'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+      { subdomains: ['0', '1', '2', '3'], maxNativeZoom: 20, maxZoom: 22, attribution: 'ภาพดาวเทียม+ชื่อถนน © Google' }
+    );
+
+    const esriSat = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxNativeZoom: 17, maxZoom: 22, attribution: 'ภาพถ่ายดาวเทียม © Esri, Maxar, Earthstar Geographics' }
+    );
 
     const street = L.tileLayer(
       'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      { maxZoom: 19, attribution: '© OpenStreetMap' }
+      { maxNativeZoom: 19, maxZoom: 22, attribution: '© OpenStreetMap' }
     );
 
     polygonGroup = new L.FeatureGroup().addTo(map);
     treeGroup = new L.FeatureGroup().addTo(map);
 
     L.control.layers(
-      { 'ภาพถ่ายดาวเทียม': sat, 'แผนที่ถนน': street },
+      {
+        'ภาพถ่ายดาวเทียม (Google ชัดสุด)': googleSat,
+        'ดาวเทียม + ชื่อสถานที่ (Google)': googleHybrid,
+        'ภาพถ่ายดาวเทียม (Esri)': esriSat,
+        'แผนที่ถนน': street
+      },
       { 'ขอบเขตแปลงปลูก': polygonGroup, 'หมุดต้นทุเรียน': treeGroup },
       { position: 'topright', collapsed: true }
     ).addTo(map);

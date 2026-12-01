@@ -68,26 +68,36 @@ test('4) คลังปัจจัยการผลิต ลำดับก�
 
   const plan = C.calculateSprayPlan({
     date: '2026-11-24',
-    tankSize: 1000,
-    tanks: 2,
+    tankSize: 500,
+    tanks: 4,
     ingredients: [
-      { itemId: 's3', name: 'สารจับใบ', formulation: 'สารจับใบ', ratePer200L: 50, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 200, phiDays: 0 },
-      { itemId: 's1', name: 'แมนโคเซบ', formulation: 'WG', ratePer200L: 200, doseUnit: 'กรัม', stockUnit: 'กิโลกรัม', unitCost: 250, phiDays: 14 },
-      { itemId: 's4', name: 'ฟอสอีทิล', formulation: 'SG', ratePer200L: 100, doseUnit: 'กรัม', stockUnit: 'กิโลกรัม', unitCost: 0, phiDays: 0 },
-      { itemId: 's5', name: 'ออร์ทอกซ์', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
-      { itemId: 's2', name: 'อะบาเมกติน', formulation: 'EC', ratePer200L: 150, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 400, phiDays: 7 }
+      { itemId: 's8', name: 'ไวท์ออยล์', formulation: 'ไวท์ออยล์', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
+      { itemId: 's6', name: 'สารจับใบ', formulation: 'สารจับใบ', ratePer200L: 50, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 200, phiDays: 0 },
+      { itemId: 's3a', name: 'แมนโคเซบ', formulation: 'WG', ratePer200L: 200, doseUnit: 'กรัม', stockUnit: 'กิโลกรัม', unitCost: 250, phiDays: 14 },
+      { itemId: 's5', name: 'แคลเซียมโบรอน', formulation: 'ธาตุรอง', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
+      { itemId: 's4', name: 'อิมิดาโคลพริด', formulation: 'SL', ratePer200L: 50, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
+      { itemId: 's7', name: 'อะบาเมกติน', formulation: 'EC', ratePer200L: 150, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 400, phiDays: 7 },
+      { itemId: 's2', name: 'สาหร่ายอะมิโน', formulation: 'สาหร่าย', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
+      { itemId: 's3b', name: 'ออร์ทอกซ์', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 },
+      { itemId: 's1', name: 'ปรับ pH น้ำ', formulation: 'สารปรับสภาพน้ำ', ratePer200L: 20, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 }
     ]
   });
 
-  // น้ำรวม 2,000 ลิตร (ตัวคูณ 10 เท่าของอัตราต่อ 200 ลิตร)
+  // น้ำรวม 500 * 4 = 2,000 ลิตร (ตัวคูณ 10 เท่าของอัตราต่อ 200 ลิตร)
   assert.equal(plan.totalWaterLiters, 2000);
-  // ลำดับการผสมต้องเรียง WG/SG -> SC -> EC -> สารจับใบ
-  assert.deepEqual(plan.items.map((i) => i.name), ['แมนโคเซบ', 'ฟอสอีทิล', 'ออร์ทอกซ์', 'อะบาเมกติน', 'สารจับใบ']);
+  // ลำดับการผสมต้องเรียงครบ 8 ขั้น: (1) ปรับสภาพน้ำ -> (2) คีเลต/สาหร่าย/อะมิโน -> (3) แขวนลอย WG/SC -> (4) สารละลาย SL -> (5) ธาตุมีประจุ -> (6) จับใบ -> (7) ละลายน้ำมัน EC -> (8) น้ำมัน ไวท์ออยล์
+  assert.deepEqual(
+    plan.items.map((i) => i.name),
+    ['ปรับ pH น้ำ', 'สาหร่ายอะมิโน', 'แมนโคเซบ', 'ออร์ทอกซ์', 'อิมิดาโคลพริด', 'แคลเซียมโบรอน', 'สารจับใบ', 'อะบาเมกติน', 'ไวท์ออยล์']
+  );
   // ปริมาณตัดสต็อก: แมนโคเซบ 200*10=2000 กรัม = 2 กก. (@250 = 500), อะบา 1500 ซีซี = 1.5 ล. (@400 = 600), จับใบ 500 ซีซี = 0.5 ล. (@200 = 100)
   assert.equal(plan.totalCost, 1200);
-  assert.equal(plan.costPerTank, 600);
+  assert.equal(plan.costPerTank, 300);
   assert.equal(plan.maxPhiDays, 14);
   assert.equal(plan.phiUntil, '2026-12-08');
+  assert.equal(C.getMixOrder('ZC').order, 3);
+  assert.equal(C.getMixOrder('ZE').order, 7);
+  assert.equal(C.getMixOrder('พาราฟินออยล์').order, 8);
 });
 
 test('5) คำนวณค่าแรงคนงาน (รายวัน/โอที/เหมาถัง/เหมากิโล) และหักเบิกล่วงหน้า', () => {
