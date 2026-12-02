@@ -828,6 +828,7 @@ const AGRI_GIS = (() => {
       $('tree-edit-lng').value = '';
       $('tree-edit-note').value = '';
     }
+    $('tree-edit-delete-btn')?.classList.toggle('hidden', !t);
     $('gis-tree-modal')?.classList.remove('hidden');
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
@@ -974,12 +975,28 @@ const AGRI_GIS = (() => {
   }
 
   async function deleteSingleTree(id) {
-    if (!confirm('ต้องการลบต้นไม้นี้ออกจากทะเบียนใช่หรือไม่?')) return;
-    await AGRI_DATA.remove('trees', id);
-    selectedTreeIds.delete(id);
-    renderMapLayers(false);
-    renderTreeTable();
-    toast('ลบต้นไม้เรียบร้อยแล้ว');
+    const t = (AGRI_DATA.state.trees || []).find((x) => x.id === id);
+    const label = t?.treeCode ? ` "${t.treeCode}"` : 'นี้';
+    if (!confirm(`ต้องการลบต้นไม้${label} ออกจากทะเบียนใช่หรือไม่?`)) return false;
+    try {
+      await AGRI_DATA.remove('trees', id);
+      selectedTreeIds.delete(id);
+      if (selectedTreeId === id) selectedTreeId = '';
+      renderMapLayers(false);
+      renderTreeTable();
+      toast('ลบต้นไม้เรียบร้อยแล้ว');
+      return true;
+    } catch (err) {
+      toast('ลบต้นไม้ไม่สำเร็จ: ' + err.message, 'error');
+      return false;
+    }
+  }
+
+  async function deleteTreeFromEditModal() {
+    const id = ($('tree-edit-id')?.value || '').trim();
+    if (!id) return;
+    const deleted = await deleteSingleTree(id);
+    if (deleted) closeTreeEditModal();
   }
 
   async function clearFilteredTrees() {
@@ -1270,6 +1287,7 @@ const AGRI_GIS = (() => {
     executeBulkMoveTrees,
     deleteSelectedGisTrees,
     deleteSingleTree,
+    deleteTreeFromEditModal,
     clearFilteredTrees,
     exportGisGeoJSON: exportGeoJSON,
     exportGisCSV: exportTreesCSV,
