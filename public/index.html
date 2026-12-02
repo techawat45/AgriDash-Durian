@@ -987,6 +987,8 @@
               <option value="all">ทุกระยะ</option>
               <option value="พักต้น">พักต้น</option>
               <option value="แตกใบอ่อน">แตกใบอ่อน</option>
+              <option value="ใบเพสลาด">ใบเพสลาด</option>
+              <option value="ใบแก่">ใบแก่</option>
               <option value="สะสมอาหาร">สะสมอาหาร</option>
               <option value="ออกดอก">ออกดอก</option>
               <option value="หางแย้">หางแย้</option>
@@ -1029,6 +1031,9 @@
             <button type="button" class="gis-bulk-clear-btn" onclick="clearGisTreeSelection()">ล้างที่เลือก</button>
           </div>
           <div class="gis-bulk-actions">
+            <button type="button" id="gis-bulk-edit-btn" class="btn btn-primary" onclick="openBulkEditModal()">
+              <i data-lucide="sliders-horizontal"></i> แก้ไขข้อมูลที่เลือก
+            </button>
             <button type="button" id="gis-bulk-move-btn" class="btn btn-cta-primary" onclick="openBulkMoveModal()">
               <i data-lucide="folder-input"></i> ย้ายสวน / แปลงที่เลือก
             </button>
@@ -2908,6 +2913,8 @@
           <select id="tree-edit-stage" class="form-control">
             <option value="พักต้น">พักต้น</option>
             <option value="แตกใบอ่อน">แตกใบอ่อน</option>
+            <option value="ใบเพสลาด">ใบเพสลาด</option>
+            <option value="ใบแก่">ใบแก่</option>
             <option value="สะสมอาหาร">สะสมอาหาร</option>
             <option value="ออกดอก">ออกดอก</option>
             <option value="หางแย้">หางแย้</option>
@@ -2964,6 +2971,100 @@
       <div class="modal-actions-row">
         <button type="submit" id="bulk-move-submit-btn" class="btn btn-cta-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="check"></i> ยืนยันย้ายสวน / แปลง</button>
         <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeBulkMoveModal()">ยกเลิก</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ป็อปอัปแก้ไขข้อมูลต้นไม้พร้อมกัน (Bulk Edit Trees Modal) -->
+  <div id="gis-bulk-edit-modal" class="auth-overlay hidden" onclick="closeBulkEditModal(event)">
+    <form onsubmit="executeBulkEditTrees(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close-btn" onclick="closeBulkEditModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" style="text-align:left; margin-bottom:6px;"><i data-lucide="sliders-horizontal"></i> แก้ไขข้อมูลต้นไม้พร้อมกัน (จำนวน <span id="bulk-edit-count">0</span> ต้น)</div>
+      <div class="gis-bulk-modal-note">
+        <i data-lucide="info"></i>
+        <span>ระบุเฉพาะช่องที่ต้องการแก้ไข ช่องที่เว้นว่างหรือเลือก "ไม่เปลี่ยนแปลง" จะคงข้อมูลเดิมไว้ทุกประการ (คงพิกัด GPS รหัสต้น สวน และแปลงเดิมครบถ้วน)</span>
+      </div>
+
+      <datalist id="gis-spacing-list">
+        <option value="6x6"></option>
+        <option value="7x7"></option>
+        <option value="8x8"></option>
+        <option value="9x9"></option>
+        <option value="10x10"></option>
+        <option value="12x12"></option>
+      </datalist>
+      <datalist id="gis-valve-list">
+        <option value="วาล์ว 1"></option>
+        <option value="วาล์ว 2"></option>
+        <option value="วาล์ว 3"></option>
+        <option value="วาล์ว 4"></option>
+        <option value="วาล์ว 5"></option>
+        <option value="วาล์ว 6"></option>
+        <option value="วาล์ว 7"></option>
+        <option value="วาล์ว 8"></option>
+        <option value="วาล์ว 9"></option>
+      </datalist>
+
+      <div class="modal-grid-2 form-group">
+        <div>
+          <label for="bulk-edit-variety">สายพันธุ์</label>
+          <select id="bulk-edit-variety" class="form-control">
+            <option value="">-- ไม่เปลี่ยนแปลง --</option>
+            <option value="หมอนทอง">หมอนทอง</option>
+            <option value="กระดุม">กระดุม</option>
+            <option value="พวงมณี">พวงมณี</option>
+            <option value="ชะนี">ชะนี</option>
+            <option value="ก้านยาว">ก้านยาว</option>
+            <option value="มังคุด">มังคุด</option>
+          </select>
+        </div>
+        <div>
+          <label for="bulk-edit-age">อายุต้น (ปี)</label>
+          <input type="number" step="0.5" min="0" id="bulk-edit-age" class="form-control" placeholder="เว้นว่าง = ไม่เปลี่ยนแปลง" />
+        </div>
+      </div>
+
+      <div class="modal-grid-2 form-group">
+        <div>
+          <label for="bulk-edit-spacing">ระยะปลูก</label>
+          <input type="text" id="bulk-edit-spacing" list="gis-spacing-list" class="form-control" placeholder="เว้นว่าง = ไม่เปลี่ยนแปลง (เช่น 8x8)" />
+        </div>
+        <div>
+          <label for="bulk-edit-valve">โซนวาล์วน้ำ</label>
+          <input type="text" id="bulk-edit-valve" list="gis-valve-list" class="form-control" placeholder="เว้นว่าง = ไม่เปลี่ยนแปลง (เช่น วาล์ว 1)" />
+        </div>
+      </div>
+
+      <div class="modal-grid-2 form-group">
+        <div>
+          <label for="bulk-edit-health">สถานะสุขภาพต้น</label>
+          <select id="bulk-edit-health" class="form-control">
+            <option value="">-- ไม่เปลี่ยนแปลง --</option>
+            <option value="ปกติ">ปกติ</option>
+            <option value="เฝ้าระวังไฟท็อปธอร่า">เฝ้าระวังไฟท็อปธอร่า</option>
+            <option value="ฟื้นฟู">ฟื้นฟู</option>
+            <option value="ต้นซ่อม">ต้นซ่อม</option>
+          </select>
+        </div>
+        <div>
+          <label for="bulk-edit-stage">ระยะพัฒนาการ</label>
+          <select id="bulk-edit-stage" class="form-control">
+            <option value="">-- ไม่เปลี่ยนแปลง --</option>
+            <option value="พักต้น">พักต้น</option>
+            <option value="แตกใบอ่อน">แตกใบอ่อน</option>
+            <option value="ใบเพสลาด">ใบเพสลาด</option>
+            <option value="ใบแก่">ใบแก่</option>
+            <option value="สะสมอาหาร">สะสมอาหาร</option>
+            <option value="ออกดอก">ออกดอก</option>
+            <option value="หางแย้">หางแย้</option>
+            <option value="ขยายพู">ขยายพู</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="submit" id="bulk-edit-submit-btn" class="btn btn-cta-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกการแก้ไขทั้งหมด</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeBulkEditModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -3468,7 +3569,7 @@
   <script src="js/modules/orchards.js?v=7.5"></script>
   <script src="js/modules/dashboard.js?v=7.5"></script>
   <script src="js/modules/bento.js?v=7.5"></script>
-  <script src="js/modules/gis.js?v=7.7"></script>
+  <script src="js/modules/gis.js?v=7.8"></script>
   <script src="js/modules/operations.js?v=7.5"></script>
   <script src="js/modules/workforce.js?v=7.5"></script>
   <script src="js/modules/harvest.js?v=7.5"></script>

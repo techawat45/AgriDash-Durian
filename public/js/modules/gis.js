@@ -690,8 +690,8 @@ const AGRI_GIS = (() => {
     });
   }
 
-  function syncBulkSelectionUI(shownTrees) {
-    const shown = shownTrees || getShownTrees();
+  function syncBulkSelectionUI(filteredTrees) {
+    const allFiltered = filteredTrees || getFilteredTrees();
     const count = selectedTreeIds.size;
     const bar = $('gis-bulk-action-bar');
     const countEl = $('gis-bulk-count');
@@ -703,37 +703,37 @@ const AGRI_GIS = (() => {
 
     const selectAllChk = $('gis-select-all-chk');
     const selectAllBtnLabel = $('gis-select-all-btn-label');
-    const checkedInShown = shown.filter((t) => selectedTreeIds.has(t.id)).length;
-    const allChecked = shown.length > 0 && checkedInShown === shown.length;
+    const checkedCount = allFiltered.filter((t) => selectedTreeIds.has(t.id)).length;
+    const allChecked = allFiltered.length > 0 && checkedCount === allFiltered.length;
     if (selectAllChk) {
       selectAllChk.checked = allChecked;
-      selectAllChk.indeterminate = checkedInShown > 0 && !allChecked;
-      selectAllChk.disabled = shown.length === 0;
+      selectAllChk.indeterminate = checkedCount > 0 && !allChecked;
+      selectAllChk.disabled = allFiltered.length === 0;
     }
     if (selectAllBtnLabel) {
-      selectAllBtnLabel.innerText = allChecked && shown.length > 0 ? 'ยกเลิกเลือกทั้งหมด' : 'เลือกทั้งหมด';
+      selectAllBtnLabel.innerText = allChecked && allFiltered.length > 0 ? 'ยกเลิกเลือกทั้งหมด' : 'เลือกทั้งหมด';
     }
   }
 
   function toggleSelectGisTree(treeId, checked) {
     if (checked) selectedTreeIds.add(treeId);
     else selectedTreeIds.delete(treeId);
-    const row = document.querySelector(`#gis-tree-tbody tr[data-tree-id="${treeId}"]`);
+    const row = Array.from(document.querySelectorAll('#gis-tree-tbody tr')).find((tr) => tr.dataset.treeId === treeId);
     if (row) row.classList.toggle('gis-row-checked', Boolean(checked));
     syncBulkSelectionUI();
   }
 
   function toggleSelectAllGisTrees(checked) {
-    const shown = getShownTrees();
-    if (checked) shown.forEach((t) => selectedTreeIds.add(t.id));
-    else shown.forEach((t) => selectedTreeIds.delete(t.id));
+    const trees = getFilteredTrees();
+    if (checked) trees.forEach((t) => selectedTreeIds.add(t.id));
+    else trees.forEach((t) => selectedTreeIds.delete(t.id));
     renderTreeTable();
   }
 
   function toggleSelectAllGisTreesFromButton() {
-    const shown = getShownTrees();
-    if (!shown.length) { toast('ไม่มีรายการต้นไม้ตามตัวกรอง', 'warning'); return; }
-    const allChecked = shown.every((t) => selectedTreeIds.has(t.id));
+    const trees = getFilteredTrees();
+    if (!trees.length) { toast('ไม่มีรายการต้นไม้ตามตัวกรอง', 'warning'); return; }
+    const allChecked = trees.every((t) => selectedTreeIds.has(t.id));
     toggleSelectAllGisTrees(!allChecked);
   }
 
@@ -786,7 +786,7 @@ const AGRI_GIS = (() => {
         </tr>
       `;
     }).join('');
-    syncBulkSelectionUI(shown);
+    syncBulkSelectionUI(trees);
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
@@ -877,6 +877,82 @@ const AGRI_GIS = (() => {
       toast('บันทึกข้อมูลต้นไม้เรียบร้อย');
     } catch (err) {
       toast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
+    }
+  }
+
+  function openBulkEditModal() {
+    if (!selectedTreeIds.size) { toast('กรุณาติ๊กเลือกต้นไม้ที่ต้องการแก้ไขก่อน', 'warning'); return; }
+    const countEl = $('bulk-edit-count');
+    if (countEl) countEl.innerText = selectedTreeIds.size.toLocaleString('th-TH');
+    if ($('bulk-edit-variety')) $('bulk-edit-variety').value = '';
+    if ($('bulk-edit-age')) $('bulk-edit-age').value = '';
+    if ($('bulk-edit-spacing')) $('bulk-edit-spacing').value = '';
+    if ($('bulk-edit-valve')) $('bulk-edit-valve').value = '';
+    if ($('bulk-edit-health')) $('bulk-edit-health').value = '';
+    if ($('bulk-edit-stage')) $('bulk-edit-stage').value = '';
+    $('gis-bulk-edit-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons($('gis-bulk-edit-modal'));
+  }
+
+  function closeBulkEditModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    $('gis-bulk-edit-modal')?.classList.add('hidden');
+  }
+
+  async function executeBulkEditTrees(e) {
+    if (e) e.preventDefault();
+    const variety = ($('bulk-edit-variety')?.value || '').trim();
+    const ageStr = ($('bulk-edit-age')?.value || '').trim();
+    const spacing = ($('bulk-edit-spacing')?.value || '').trim();
+    const valve = ($('bulk-edit-valve')?.value || '').trim();
+    const health = ($('bulk-edit-health')?.value || '').trim();
+    const stage = ($('bulk-edit-stage')?.value || '').trim();
+
+    const patch = {};
+    if (variety !== '') patch.variety = variety;
+    if (ageStr !== '') {
+      const parsedAge = Number(ageStr);
+      if (!Number.isFinite(parsedAge) || parsedAge < 0) {
+        toast('กรุณาระบุอายุต้นเป็นตัวเลขที่ถูกต้อง (0 ขึ้นไป)', 'error');
+        return;
+      }
+      patch.age = parsedAge;
+    }
+    if (spacing !== '') patch.spacing = spacing;
+    if (valve !== '') patch.valveZone = valve;
+    if (health !== '') patch.health = health;
+    if (stage !== '') patch.stage = stage;
+
+    if (!Object.keys(patch).length) {
+      toast('กรุณาระบุข้อมูลที่ต้องการแก้ไขอย่างน้อย 1 ช่อง', 'warning');
+      return;
+    }
+
+    const allTrees = AGRI_DATA.state.trees || [];
+    const targetTrees = allTrees.filter((t) => !t.deletedAt && selectedTreeIds.has(t.id));
+    if (!targetTrees.length) {
+      toast('ไม่พบต้นไม้ที่เลือก', 'warning');
+      return;
+    }
+
+    const updatedDocs = targetTrees.map((t) => ({
+      ...t,
+      ...patch
+    }));
+
+    const btn = $('bulk-edit-submit-btn');
+    if (btn) btn.classList.add('loading');
+    try {
+      await AGRI_DATA.saveBulk('trees', updatedDocs);
+      selectedTreeIds.clear();
+      closeBulkEditModal();
+      renderMapLayers(false);
+      renderTreeTable();
+      toast(`อัปเดตข้อมูลสำเร็จ ${updatedDocs.length.toLocaleString('th-TH')} ต้น`);
+    } catch (err) {
+      toast('อัปเดตข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+    } finally {
+      if (btn) btn.classList.remove('loading');
     }
   }
 
@@ -1281,6 +1357,9 @@ const AGRI_GIS = (() => {
     toggleSelectAllGisTrees,
     toggleSelectAllGisTreesFromButton,
     clearGisTreeSelection,
+    openBulkEditModal,
+    closeBulkEditModal,
+    executeBulkEditTrees,
     openBulkMoveModal,
     closeBulkMoveModal,
     onBulkMoveOrchardChange,
