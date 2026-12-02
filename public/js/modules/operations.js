@@ -175,10 +175,11 @@ const AGRI_OPS = (() => {
     if (!orcSel) return;
     const prevOrc = orcSel.value;
     const activeOrcs = O.activeOrchards();
-    orcSel.innerHTML = `<option value="">กองกลาง / ไม่ระบุสวน</option>` +
-      activeOrcs.map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`).join('');
+    orcSel.innerHTML = activeOrcs.length
+      ? activeOrcs.map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`).join('')
+      : `<option value="" disabled>— ยังไม่ได้สร้างสวน: ไปที่เมนู "สวนและแปลง" —</option>`;
 
-    if (prevOrc && Array.from(orcSel.options).some((x) => x.value === prevOrc)) {
+    if (prevOrc && Array.from(orcSel.options).some((x) => !x.disabled && x.value === prevOrc)) {
       orcSel.value = prevOrc;
     } else if (activeOrcs[0]) {
       orcSel.value = activeOrcs[0].id;
@@ -191,7 +192,7 @@ const AGRI_OPS = (() => {
     const orcId = $('ops-spray-orchard')?.value || '';
     if (!box) return;
     if (!orcId) {
-      box.innerHTML = `<span style="font-size:0.84rem;color:var(--slate-500);">เลือกสวนด้านซ้ายเพื่อติ๊กเลือกแปลงย่อยที่จะพ่น (หรือบันทึกเป็นกองกลาง)</span>`;
+      box.innerHTML = `<span style="font-size:0.84rem;color:var(--slate-500);">กรุณาสร้างสวนและแปลงก่อนเลือกแปลงย่อยที่จะพ่น</span>`;
       return;
     }
     const plots = O.plotsOf(orcId, true);
@@ -411,11 +412,15 @@ const AGRI_OPS = (() => {
     }
 
     const orcId = $('ops-spray-orchard')?.value || '';
+    if (!orcId) {
+      toast('กรุณาสร้างและเลือกสวนก่อนบันทึกการพ่นสาร', 'error');
+      return;
+    }
     const plotIds = Array.from(document.querySelectorAll('.ops-spray-plot-chk:checked')).map((el) => el.value);
-    const orc = orcId ? O.getOrchard(orcId) : null;
+    const orc = O.getOrchard(orcId);
     const plotNames = plotIds.length
       ? plotIds.map((pid) => O.plotLabel(O.getPlot(pid))).join(', ')
-      : (orc ? O.orchardLabel(orc) : O.COMMON_LABEL);
+      : (orc ? O.orchardLabel(orc) : '');
 
     const btn = $('ops-spray-submit-btn');
     if (btn) btn.classList.add('loading');
@@ -558,10 +563,7 @@ const AGRI_OPS = (() => {
         items.map((i) => `<option value="${O.esc(i.id)}">${O.esc(i.name)} (คงเหลือ ${C.num(i.stockQty)}${i.unit ? ' ' + O.esc(i.unit) : ''})</option>`).join('');
       sel.value = preselectItemId && items.some((x) => x.id === preselectItemId) ? preselectItemId : (items[0]?.id || '__new');
     }
-    const targetSel = $('pur-target-plot');
-    if (targetSel) {
-      targetSel.innerHTML = O.optionsHTML({ includeCommon: true, allowOrchardLevel: true });
-    }
+    O.populateTargetSelect($('pur-target-plot'), { allowOrchardLevel: true });
     $('pur-date').value = typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10);
     $('pur-qty').value = 1;
     $('pur-unit-price').value = '';
@@ -646,7 +648,11 @@ const AGRI_OPS = (() => {
       };
     }
 
-    const target = O.resolve($('pur-target-plot')?.value || 'common');
+    const target = O.resolve($('pur-target-plot')?.value || '');
+    if (!target.orchardId && !target.plotId) {
+      toast('กรุณาสร้างและเลือกสวน / แปลงก่อนบันทึกรับเข้าคลัง', 'error');
+      return;
+    }
     const btn = $('pur-submit-btn');
     if (btn) btn.classList.add('loading');
     try {
@@ -811,9 +817,7 @@ const AGRI_OPS = (() => {
   function refreshIrrigationSelectors() {
     const sel = $('irr-plot-select');
     if (!sel) return;
-    const prev = sel.value;
-    sel.innerHTML = O.optionsHTML({ includeCommon: false, allowOrchardLevel: true });
-    if (prev && Array.from(sel.options).some((x) => x.value === prev)) sel.value = prev;
+    O.populateTargetSelect(sel, { allowOrchardLevel: true });
     renderValveQuickChips();
     syncIrrPumpFromZones(false);
   }

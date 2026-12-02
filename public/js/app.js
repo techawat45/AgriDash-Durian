@@ -101,24 +101,12 @@ function setDefaultTodayDates() {
 // ====== DYNAMIC ORCHARD/PLOT SELECTS ======
 function refreshPlotSelects() {
   if (typeof AGRI_ORCHARDS === 'undefined') return;
-  const calcSel = document.getElementById('calc-plot');
-  if (calcSel) {
-    const prev = calcSel.value;
-    calcSel.innerHTML = AGRI_ORCHARDS.optionsHTML({ includeAll: false, includeCommon: true, allowOrchardLevel: true });
-    if (prev && Array.from(calcSel.options).some(o => o.value === prev)) calcSel.value = prev;
-  }
-  const logSel = document.getElementById('log-plot');
-  if (logSel) {
-    const prev = logSel.value;
-    logSel.innerHTML = AGRI_ORCHARDS.optionsHTML({ includeAll: false, includeCommon: true, allowOrchardLevel: true });
-    if (prev && Array.from(logSel.options).some(o => o.value === prev)) logSel.value = prev;
-  }
-  const plantSel = document.getElementById('plant-plot');
-  if (plantSel) {
-    const prev = plantSel.value;
-    plantSel.innerHTML = AGRI_ORCHARDS.optionsHTML({ includeAll: false, includeCommon: false, allowOrchardLevel: true });
-    if (prev && Array.from(plantSel.options).some(o => o.value === prev)) plantSel.value = prev;
-  }
+  ['calc-plot', 'log-plot', 'plant-plot'].forEach((id) => {
+    AGRI_ORCHARDS.populateTargetSelect(document.getElementById(id), {
+      includeAll: false,
+      allowOrchardLevel: true
+    });
+  });
   if (typeof refreshLedgerSelectors === 'function') refreshLedgerSelectors();
 }
 
@@ -676,7 +664,11 @@ function saveFieldLog(e) {
     const c = document.getElementById('custom-activity-text')?.value;
     if (c) actVal = c;
   }
-  if (!dateVal || !target.label || !actVal) {
+  if (!dateVal || (!target.orchardId && !target.plotId)) {
+    showToast('กรุณาสร้างและเลือกสวน / แปลงก่อนบันทึก', 'error');
+    return;
+  }
+  if (!actVal) {
     showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
     return;
   }
@@ -769,10 +761,14 @@ function savePlantSurvey(e) {
 function saveAccEntry(e) {
   e.preventDefault();
   const dateVal = document.getElementById('acc-date')?.value || getTodayISO();
-  const plotRaw = document.getElementById('acc-plot')?.value || 'common';
+  const plotRaw = document.getElementById('acc-plot')?.value || '';
   const target = typeof AGRI_ORCHARDS !== 'undefined'
     ? AGRI_ORCHARDS.resolve(plotRaw)
-    : { orchardId: '', plotId: '', label: 'กองกลาง / ใช้ร่วมกัน' };
+    : { orchardId: '', plotId: '', label: '' };
+  if (!target.orchardId && !target.plotId) {
+    showToast('กรุณาสร้างและเลือกสวน / แปลงก่อนบันทึกบัญชี', 'error');
+    return;
+  }
   const catVal = document.getElementById('acc-category')?.value || '';
   const amountVal = safeNum(document.getElementById('acc-amount')?.value || 0);
   const descVal = (document.getElementById('acc-desc')?.value || '').trim();
@@ -827,10 +823,14 @@ function saveAccEntry(e) {
 function saveAgronomyRecommendation() {
   const stage = document.getElementById('calc-stage')?.value || '';
   const tank = document.getElementById('calc-trees')?.value || 1000;
-  const plotRaw = document.getElementById('calc-plot')?.value || 'common';
+  const plotRaw = document.getElementById('calc-plot')?.value || '';
   const target = typeof AGRI_ORCHARDS !== 'undefined'
     ? AGRI_ORCHARDS.resolve(plotRaw)
-    : { orchardId: '', plotId: '', label: 'กองกลาง / ใช้ร่วมกัน' };
+    : { orchardId: '', plotId: '', label: '' };
+  if (!target.orchardId && !target.plotId) {
+    showToast('กรุณาสร้างและเลือกสวน / แปลงก่อนบันทึก', 'error');
+    return;
+  }
   const npk = document.getElementById('rec-npk')?.innerText || '';
   const pest = document.getElementById('rec-pest')?.innerText || '';
   const estCost = safeNum(document.getElementById('calc-total-cost')?.value || 0);
@@ -857,10 +857,14 @@ async function saveCalcExpenseToLedgerAndSheet() {
   const btn = document.getElementById('btn-calc-save-ledger');
   const stage = document.getElementById('calc-stage')?.value || 'สะสมอาหาร';
   const tankLiters = safeNum(document.getElementById('calc-trees')?.value || 1000);
-  const plotRaw = document.getElementById('calc-plot')?.value || 'common';
+  const plotRaw = document.getElementById('calc-plot')?.value || '';
   const target = typeof AGRI_ORCHARDS !== 'undefined'
     ? AGRI_ORCHARDS.resolve(plotRaw)
-    : { orchardId: '', plotId: '', label: 'กองกลาง / ใช้ร่วมกัน' };
+    : { orchardId: '', plotId: '', label: '' };
+  if (!target.orchardId && !target.plotId) {
+    showToast('กรุณาสร้างและเลือกสวน / แปลงก่อนบันทึกลงบัญชี', 'error');
+    return;
+  }
   const totalCost = safeNum(document.getElementById('calc-total-cost')?.value || 0);
   const note = (document.getElementById('calc-note')?.value || '').trim();
   const alsoSaveField = document.getElementById('calc-also-save-field')?.checked ?? true;

@@ -183,11 +183,7 @@ const AGRI_WORKFORCE = (() => {
     });
 
     ['wl-plot', 'pay-target-plot'].forEach((id) => {
-      const sel = $(id);
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = O.optionsHTML({ includeCommon: true, allowOrchardLevel: true });
-      if (prev && Array.from(sel.options).some((x) => x.value === prev)) sel.value = prev;
+      O.populateTargetSelect($(id), { includeAll: false, allowOrchardLevel: true });
     });
 
     onWorkLogInputChange();
@@ -255,7 +251,11 @@ const AGRI_WORKFORCE = (() => {
     if (!worker) { toast('กรุณาเพิ่มและเลือกคนงานก่อนบันทึกงาน', 'error'); return; }
 
     const payMode = $('wl-paymode')?.value || 'attendance';
-    const target = O.resolve($('wl-plot')?.value || 'common');
+    const target = O.resolve($('wl-plot')?.value || '');
+    if (!target.orchardId && !target.plotId) {
+      toast('กรุณาสร้างและเลือกสวน / แปลงก่อนบันทึกการทำงาน', 'error');
+      return;
+    }
     const draft = {
       payMode,
       dayFraction: C.num($('wl-day-fraction')?.value ?? 1),
@@ -467,7 +467,11 @@ const AGRI_WORKFORCE = (() => {
     if (!w) return;
     const start = $('pay-period-start')?.value || '';
     const end = $('pay-period-end')?.value || '';
-    const target = O.resolve($('pay-target-plot')?.value || 'common');
+    const target = O.resolve($('pay-target-plot')?.value || '');
+    if (!target.orchardId && !target.plotId) {
+      toast('กรุณาสร้างและเลือกสวน / แปลงสำหรับลงบัญชีก่อนจ่ายค่าแรง', 'error');
+      return;
+    }
     const paidDate = $('pay-date')?.value || getTodayISO();
 
     const workerDisplay = workerDisplayText(w);

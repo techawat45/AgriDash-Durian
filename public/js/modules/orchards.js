@@ -57,7 +57,7 @@ const AGRI_ORCHARDS = (() => {
   function resolve(value) {
     const v = String(value || '');
     if (v === 'all') return { kind: 'all', orchardId: '', plotId: '', label: '' };
-    if (v === 'common' || v === '') return { kind: 'common', orchardId: '', plotId: '', label: COMMON_LABEL };
+    if (v === '' || v === 'common') return { kind: 'empty', orchardId: '', plotId: '', label: '' };
     if (v.startsWith('p:')) {
       const plot = getPlot(v.slice(2));
       if (plot) return { kind: 'plot', orchardId: plot.orchardId, plotId: plot.id, label: plotLabel(plot) };
@@ -95,18 +95,52 @@ const AGRI_ORCHARDS = (() => {
     return true;
   }
 
+  /** ค่าเริ่มต้นของ Dropdown สวน/แปลง — เลือกแปลงแรกที่มีในระบบก่อน แล้วค่อย fallback เป็นทั้งสวน */
+  function firstTargetValue(allowOrchardLevel = true) {
+    const orcs = activeOrchards();
+    for (const o of orcs) {
+      const firstPlot = plotsOf(o.id, true)[0];
+      if (firstPlot) return 'p:' + firstPlot.id;
+    }
+    if (allowOrchardLevel && orcs[0]) return 'o:' + orcs[0].id;
+    return '';
+  }
+
+  /** เติมตัวเลือกสวน/แปลงลง <select> และเลือกค่าเดิมหรือแปลงแรกโดยอัตโนมัติ */
+  function populateTargetSelect(sel, opts = {}, prevOverride) {
+    if (!sel) return;
+    if (!sel.dataset.plotPickListener) {
+      sel.addEventListener('change', () => { sel.dataset.userPicked = '1'; });
+      sel.dataset.plotPickListener = '1';
+    }
+    const prev = prevOverride !== undefined ? prevOverride : sel.value;
+    sel.innerHTML = optionsHTML(opts);
+    const optionValues = new Set(
+      Array.from(sel.options).filter((op) => !op.disabled && op.value).map((op) => op.value)
+    );
+    const def = (!opts.includeAll && !opts.includeSkip)
+      ? firstTargetValue(opts.allowOrchardLevel !== false)
+      : '';
+    const shouldUpgradeAutoOrchard =
+      sel.dataset.userPicked !== '1' && prev && prev.startsWith('o:') && def.startsWith('p:');
+    if (prev && optionValues.has(prev) && !shouldUpgradeAutoOrchard) {
+      sel.value = prev;
+      return;
+    }
+    if (def && optionValues.has(def)) sel.value = def;
+  }
+
   /** สร้าง <option> จัดกลุ่มตามสวน — ไม่มีชื่อสวน/แปลงตายตัว ดึงจากฐานข้อมูลของผู้ใช้ทั้งหมด */
   function optionsHTML(opts = {}) {
-    const { includeAll = false, allLabel = 'ทุกสวนและทุกแปลง', includeCommon = true,
+    const { includeAll = false, allLabel = 'ทุกสวนและทุกแปลง',
       allowOrchardLevel = true, legacyLabels = [], includeSkip = false, skipLabel = '— ยังไม่จับคู่ —' } = opts;
     const out = [];
     if (includeSkip) out.push(`<option value="skip">${esc(skipLabel)}</option>`);
     if (includeAll) out.push(`<option value="all">${esc(allLabel)}</option>`);
-    if (includeCommon) out.push(`<option value="common">${esc(COMMON_LABEL)}</option>`);
     activeOrchards().forEach((o) => {
       let inner = '';
-      if (allowOrchardLevel) inner += `<option value="o:${esc(o.id)}">ทั้งสวน ${esc(o.name)}</option>`;
       plotsOf(o.id, true).forEach((p) => { inner += `<option value="p:${esc(p.id)}">${esc(p.name)}</option>`; });
+      if (allowOrchardLevel) inner += `<option value="o:${esc(o.id)}">ทั้งสวน ${esc(o.name)}</option>`;
       if (inner) out.push(`<optgroup label="${esc(o.name)}">${inner}</optgroup>`);
     });
     if (legacyLabels.length) {
@@ -161,7 +195,7 @@ const AGRI_ORCHARDS = (() => {
   return {
     COMMON_LABEL, esc, newId, onChange, load, syncFromState, reset,
     getOrchard, getPlot, allOrchards, allPlots, activeOrchards, plotsOf, hasOrchards, isOffline,
-    plotLabel, orchardLabel, resolve, entryLabel, matchesFilter, optionsHTML,
+    plotLabel, orchardLabel, resolve, entryLabel, matchesFilter, optionsHTML, firstTargetValue, populateTargetSelect,
     saveOrchard, savePlot, removeOrchard, removePlot
   };
 })();
@@ -701,7 +735,7 @@ const AGRI_ORCHARDS = (() => {
     legacyRows = collectLegacyLabels();
     card.classList.toggle('hidden', !legacyRows.length);
     if (!legacyRows.length) return;
-    const options = O.optionsHTML({ includeCommon: true, includeSkip: true });
+    const options = O.optionsHTML({ includeSkip: true });
     body.innerHTML = legacyRows.map((r, i) => `
       <div class="legacy-row">
         <div class="legacy-label"><strong>${O.esc(r.label)}</strong><span>${r.count} รายการ</span></div>

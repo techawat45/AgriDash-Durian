@@ -22,18 +22,10 @@ const AGRI_HARVEST = (() => {
   }
 
   function refreshSelectors() {
-    const plotSel = $('harv-plot');
-    if (plotSel) {
-      const prev = plotSel.value;
-      plotSel.innerHTML = O.optionsHTML({
-        includeAll: false,
-        includeCommon: false,
-        allowOrchardLevel: true
-      });
-      if (prev && Array.from(plotSel.options).some((op) => op.value === prev)) {
-        plotSel.value = prev;
-      }
-    }
+    O.populateTargetSelect($('harv-plot'), {
+      includeAll: false,
+      allowOrchardLevel: true
+    });
 
     const filterSel = $('harv-filter-scope');
     if (filterSel) {
@@ -41,7 +33,6 @@ const AGRI_HARVEST = (() => {
       filterSel.innerHTML = O.optionsHTML({
         includeAll: true,
         allLabel: 'ทุกสวนและทุกแปลง',
-        includeCommon: false,
         allowOrchardLevel: true
       });
       if (Array.from(filterSel.options).some((op) => op.value === prevF)) {

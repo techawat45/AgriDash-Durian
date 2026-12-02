@@ -66,26 +66,17 @@ const AGRI_LEDGER = (() => {
 
   function refreshLedgerSelectors() {
     // 1. ช่องเลือกสวนและแปลงในฟอร์มบันทึกบัญชี
-    const formPlotSel = $('acc-plot');
-    if (formPlotSel) {
-      const prev = formPlotSel.value;
-      formPlotSel.innerHTML = O.optionsHTML({
-        includeAll: false,
-        includeCommon: true,
-        allowOrchardLevel: true
-      });
-      if (prev && Array.from(formPlotSel.options).some((op) => op.value === prev)) {
-        formPlotSel.value = prev;
-      }
-    }
+    O.populateTargetSelect($('acc-plot'), {
+      includeAll: false,
+      allowOrchardLevel: true
+    });
 
     // 2. ตัวกรองสวน
     const orcFilter = $('acc-filter-orchard');
     if (orcFilter) {
       const prevO = orcFilter.value || 'all';
       const opts = [
-        `<option value="all">ทุกสวนรวมกัน</option>`,
-        `<option value="common">${O.esc(O.COMMON_LABEL)}</option>`
+        `<option value="all">ทุกสวนรวมกัน</option>`
       ];
       O.allOrchards().forEach((o) => {
         opts.push(`<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`);
@@ -118,10 +109,6 @@ const AGRI_LEDGER = (() => {
     const prevP = plotFilter.value || 'all';
     const opts = [`<option value="all">ทุกแปลงย่อย</option>`];
 
-    if (orcVal === 'common') {
-      plotFilter.innerHTML = `<option value="all">รายการกองกลางทั้งหมด</option>`;
-      return;
-    }
     if (orcVal === 'all') {
       O.allOrchards().forEach((o) => {
         const ps = O.plotsOf(o.id, false);
@@ -176,9 +163,7 @@ const AGRI_LEDGER = (() => {
         if (fromDate && d < fromDate) return false;
         if (toDate && d > toDate) return false;
 
-        if (orcFilter === 'common') {
-          if (e.orchardId || e.plotId) return false;
-        } else if (orcFilter !== 'all') {
+        if (orcFilter !== 'all') {
           const plotObj = e.plotId ? O.getPlot(e.plotId) : null;
           const matchOrc = e.orchardId === orcFilter || (plotObj && plotObj.orchardId === orcFilter);
           if (!matchOrc) return false;
