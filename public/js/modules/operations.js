@@ -846,6 +846,7 @@ const AGRI_OPS = (() => {
   async function submitIrrigationForm(e) {
     if (e) e.preventDefault();
     const date = $('irr-date')?.value || getTodayISO();
+    const startTime = ($('irr-start-time')?.value || '').trim();
     const target = O.resolve($('irr-plot-select')?.value || '');
     if (!target.orchardId && !target.plotId) {
       toast('กรุณาเลือกสวนหรือแปลงที่ให้น้ำ', 'error');
@@ -866,6 +867,7 @@ const AGRI_OPS = (() => {
     const doc = {
       id: irrId,
       date,
+      startTime,
       orchardId: target.orchardId,
       plotId: target.plotId,
       plotName: target.label,
@@ -881,6 +883,7 @@ const AGRI_OPS = (() => {
 
     await AGRI_DATA.save('irrigations', doc);
     if (energyCost > 0 && typeof accEntries !== 'undefined') {
+      const timeNote = startTime ? `เริ่ม ${startTime} น. · ` : '';
       const acc = {
         id: ledgerId,
         date,
@@ -889,7 +892,7 @@ const AGRI_OPS = (() => {
         orchardId: target.orchardId,
         plotId: target.plotId,
         category: 'ค่าน้ำมันและค่าไฟ',
-        detail: `ค่าเดินปั๊มน้ำ (${pumpHours.toFixed(2)} ชม. · ${doc.valveZone})${doc.note ? ' | ' + doc.note : ''}`,
+        detail: `ค่าเดินปั๊มน้ำ (${timeNote}${pumpHours.toFixed(2)} ชม. · ${doc.valveZone})${doc.note ? ' | ' + doc.note : ''}`,
         amount: energyCost,
         refType: 'irrigation',
         refId: irrId
@@ -911,7 +914,11 @@ const AGRI_OPS = (() => {
   function renderIrrigationHistory() {
     const tbody = $('irr-history-tbody');
     if (!tbody) return;
-    const list = [...(AGRI_DATA.state.irrigations || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const list = [...(AGRI_DATA.state.irrigations || [])].sort((a, b) => {
+      const cmp = String(b.date).localeCompare(String(a.date));
+      if (cmp !== 0) return cmp;
+      return String(b.startTime || '').localeCompare(String(a.startTime || ''));
+    });
     const totalPump = C.round2(list.reduce((s, x) => s + C.num(x.pumpHours), 0));
     const sumEl = $('irr-sum-pump-hours');
     if (sumEl) {
@@ -931,9 +938,11 @@ const AGRI_OPS = (() => {
         ? mins.toLocaleString('th-TH')
         : mins.toLocaleString('th-TH', { maximumFractionDigits: 2 });
       const pumpHrs = C.num(x.pumpHours);
+      const dateStr = typeof formatDateSlashThai === 'function' ? formatDateSlashThai(x.date) : x.date;
+      const timeSuffix = x.startTime ? ` (${x.startTime} น.)` : '';
       return `
         <tr>
-          <td data-label="วันที่">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(x.date) : x.date)}</td>
+          <td data-label="วันที่">${O.esc(dateStr + timeSuffix)}</td>
           <td data-label="สวน / แปลง"><strong>${O.esc(x.plotName || '-')}</strong></td>
           <td data-label="โซนวาล์ว"><span class="badge-op">${O.esc(x.valveZone || '-')}</span></td>
           <td data-label="เวลาให้น้ำ">${minsLabel} นาที (${hrs.toFixed(2)} ชม.)</td>
@@ -966,6 +975,12 @@ const AGRI_OPS = (() => {
     const today = typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10);
     if ($('ops-spray-date') && !$('ops-spray-date').value) $('ops-spray-date').value = today;
     if ($('irr-date') && !$('irr-date').value) $('irr-date').value = today;
+    if ($('irr-start-time') && (!$('irr-start-time').value || $('irr-start-time').value === '06:00')) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      $('irr-start-time').value = `${hh}:${mm}`;
+    }
     refreshSprayTargetSelectors();
     syncFormulationSelect('pur-new-formulation', $('pur-new-formulation')?.value || 'SC');
     syncFormulationSelect('inv-edit-formulation', $('inv-edit-formulation')?.value || 'SC');

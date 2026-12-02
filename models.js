@@ -153,6 +153,7 @@ module.exports = function defineModels(mongoose) {
     {
       ...base,
       date: { type: String, required: true },
+      startTime: { type: String, default: "" },
       orchardId: { type: String, default: "", index: true },
       plotId: { type: String, default: "", index: true },
       plotName: { type: String, default: "" },

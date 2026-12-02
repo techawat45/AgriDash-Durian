@@ -1255,6 +1255,23 @@ html[data-theme="light"] .ledger-foot-row td {
   overflow-wrap: anywhere;
 }
 
+.irr-date-time-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+.irr-date-time-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 640px) {
+  .irr-date-time-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .irr-quick-pills {
   display: flex;
   flex-wrap: wrap;
