@@ -400,7 +400,18 @@ app.use("/api/irrigations", makeCrudRouter(erpModels.IrrigationLog, {
     await AccEntryModel.deleteMany({ userEmail, refType: "irrigation", refId: id });
   }
 }));
-app.use("/api/workers", makeCrudRouter(erpModels.Worker, { ...crudCtx, required: ["name"] }));
+app.use("/api/workers", makeCrudRouter(erpModels.Worker, {
+  ...crudCtx,
+  required: [],
+  normalize: (doc) => {
+    const name = String(doc.name || "").trim();
+    const nickname = String(doc.nickname || "").trim();
+    if (!name && !nickname) {
+      throw new Error("กรุณาระบุชื่อ-นามสกุลหรือชื่อเล่นอย่างน้อย 1 ช่อง");
+    }
+    return { ...doc, name, nickname };
+  }
+}));
 app.use("/api/work-logs", makeCrudRouter(erpModels.WorkLog, { ...crudCtx, required: ["date", "workerId"] }));
 app.use("/api/advances", makeCrudRouter(erpModels.Advance, { ...crudCtx, required: ["date", "workerId"] }));
 app.use("/api/payrolls", makeCrudRouter(erpModels.Payroll, { ...crudCtx, required: ["paidDate", "workerId"] }));

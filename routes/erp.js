@@ -527,6 +527,10 @@ function makeErpRouter(deps) {
         return res.status(400).json({ success: false, message: "ไม่มียอดค่าแรงค้างจ่ายในช่วงที่เลือก" });
       }
 
+      const workerDisplayName = worker.nickname && worker.name
+        ? `${worker.nickname} (${worker.name})`
+        : (worker.nickname || worker.name || "คนงาน");
+
       // ตัดยอดเบิกเงินล่วงหน้าตามลำดับเก่าสุดก่อน
       let remainToDeduct = calc.advanceDeducted;
       let alreadyExpensedAdvance = 0;
@@ -556,7 +560,7 @@ function makeErpRouter(deps) {
             userEmail,
             date: adv.date,
             workerId: worker.id,
-            workerName: worker.name,
+            workerName: workerDisplayName,
             amount: leftAmt,
             reason: (adv.reason ? adv.reason + " " : "") + "(ยอดคงเหลือยกมา)",
             settled: false
@@ -585,7 +589,7 @@ function makeErpRouter(deps) {
 
       if (ledgerId) {
         const detail = [
-          `จ่ายค่าแรง: ${worker.name}`,
+          `จ่ายค่าแรง: ${workerDisplayName}`,
           calc.workDays ? `ทำงาน ${calc.workDays} วัน` : null,
           calc.otHours ? `โอที ${calc.otHours} ชม.` : null,
           calc.advanceDeducted > 0
@@ -628,7 +632,7 @@ function makeErpRouter(deps) {
             periodStart: b.periodStart || "",
             periodEnd: b.periodEnd || "",
             workerId: worker.id,
-            workerName: worker.name,
+            workerName: workerDisplayName,
             workerType: worker.workerType,
             orchardId,
             plotId,

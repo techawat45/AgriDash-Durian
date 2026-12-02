@@ -553,6 +553,9 @@ const AGRI_DATA = (() => {
       const C = AGRI_CALC;
       const payId = payload.id || ('pay-' + Date.now().toString(36));
       const worker = state.workers.find((w) => w.id === payload.workerId) || { name: 'คนงาน' };
+      const workerDisplayName = worker.nickname && worker.name
+        ? `${worker.nickname} (${worker.name})`
+        : (worker.nickname || worker.name || 'คนงาน');
       const logs = state.workLogs.filter((l) => !l.paid && l.workerId === payload.workerId &&
         (!payload.periodStart || l.date >= payload.periodStart) &&
         (!payload.periodEnd || l.date <= payload.periodEnd));
@@ -576,7 +579,7 @@ const AGRI_DATA = (() => {
       }));
       const payroll = {
         id: payId, paidDate: payload.paidDate, periodStart: payload.periodStart || '', periodEnd: payload.periodEnd || '',
-        workerId: worker.id, workerName: worker.name, workerType: worker.workerType,
+        workerId: worker.id, workerName: workerDisplayName, workerType: worker.workerType,
         workDays: calc.workDays, otHours: calc.otHours, grossWage: calc.grossWage,
         advanceDeducted: calc.advanceDeducted, netPaid: calc.netPaid, note: payload.note || ''
       };
@@ -587,7 +590,7 @@ const AGRI_DATA = (() => {
           plot: payload.plotLabel || 'กองกลาง / ใช้ร่วมกัน',
           orchardId: payload.orchardId || '', plotId: payload.plotId || '',
           category: 'ค่าแรงคนงาน',
-          detail: `จ่ายค่าแรง: ${worker.name} | จ่ายสุทธิ ฿${calc.netPaid.toLocaleString('th-TH')}`,
+          detail: `จ่ายค่าแรง: ${workerDisplayName} | จ่ายสุทธิ ฿${calc.netPaid.toLocaleString('th-TH')}`,
           amount: calc.grossWage, refType: 'payroll', refId: payId
         });
       }

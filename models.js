@@ -174,8 +174,8 @@ module.exports = function defineModels(mongoose) {
   const WorkerSchema = new Schema(
     {
       ...base,
-      name: { type: String, required: true, trim: true, maxlength: 120 },
-      nickname: { type: String, default: "" },
+      name: { type: String, default: "", trim: true, maxlength: 120 },
+      nickname: { type: String, default: "", trim: true, maxlength: 120 },
       workerType: { type: String, enum: ["monthly", "daily", "piece"], default: "daily" },
       baseRate: { type: Number, default: 400 },
       otHourlyRate: { type: Number, default: 60 },

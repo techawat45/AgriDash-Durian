@@ -20,6 +20,30 @@ const AGRI_WORKFORCE = (() => {
     return '฿' + C.num(v).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  function workerDisplayText(w) {
+    if (!w) return '-';
+    const name = String(w.name || '').trim();
+    const nick = String(w.nickname || '').trim();
+    if (nick && name) return `${nick} (${name})`;
+    return nick || name || '-';
+  }
+
+  function workerDisplayHTML(w) {
+    if (!w) return '<strong>-</strong>';
+    const name = String(w.name || '').trim();
+    const nick = String(w.nickname || '').trim();
+    if (nick && name) {
+      return `<strong>${O.esc(nick)}</strong> <span style="color:var(--text-muted);font-size:0.84rem;font-weight:500;">(${O.esc(name)})</span>`;
+    }
+    return `<strong>${O.esc(nick || name || '-')}</strong>`;
+  }
+
+  function resolveWorkerRecordHTML(workerId, fallbackName) {
+    const w = workerId ? (AGRI_DATA.state.workers || []).find((x) => x.id === workerId) : null;
+    if (w) return workerDisplayHTML(w);
+    return `<strong>${O.esc(fallbackName || '-')}</strong>`;
+  }
+
   function switchWorkforceTab(tab) {
     activeTab = tab;
     ['worklog', 'payroll', 'workers'].forEach((t) => {
@@ -63,14 +87,18 @@ const AGRI_WORKFORCE = (() => {
   async function saveWorkerForm(e) {
     if (e) e.preventDefault();
     const name = ($('wf-edit-name')?.value || '').trim();
-    if (!name) { toast('กรุณาระบุชื่อคนงาน', 'error'); return; }
+    const nickname = ($('wf-edit-nick')?.value || '').trim();
+    if (!name && !nickname) {
+      toast('กรุณากรอก "ชื่อ-นามสกุลคนงาน" หรือ "ชื่อเล่น" อย่างน้อย 1 ช่อง', 'error');
+      return;
+    }
     const existing = $('wf-edit-id')?.value
       ? (AGRI_DATA.state.workers || []).find((x) => x.id === $('wf-edit-id').value)
       : null;
     const doc = {
       id: existing ? existing.id : O.newId('wrk'),
       name,
-      nickname: ($('wf-edit-nick')?.value || '').trim(),
+      nickname,
       workerType: $('wf-edit-type')?.value || 'daily',
       baseRate: Math.max(0, C.num($('wf-edit-rate')?.value)),
       otHourlyRate: Math.max(0, C.num($('wf-edit-ot')?.value)),
@@ -78,10 +106,14 @@ const AGRI_WORKFORCE = (() => {
       role: ($('wf-edit-role')?.value || '').trim(),
       active: existing ? existing.active !== false : true
     };
-    await AGRI_DATA.save('workers', doc);
-    closeWorkerModal();
-    refreshAll();
-    toast('บันทึกข้อมูลคนงานเรียบร้อย');
+    try {
+      await AGRI_DATA.save('workers', doc);
+      closeWorkerModal();
+      refreshAll();
+      toast('บันทึกข้อมูลคนงานเรียบร้อย');
+    } catch (err) {
+      toast('บันทึกข้อมูลคนงานไม่สำเร็จ: ' + err.message, 'error');
+    }
   }
 
   async function toggleWorkerActive(id) {
@@ -94,7 +126,7 @@ const AGRI_WORKFORCE = (() => {
 
   async function deleteWorker(id) {
     const w = (AGRI_DATA.state.workers || []).find((x) => x.id === id);
-    if (!w || !confirm(`ลบ "${w.name}" ออกจากทะเบียนคนงาน? (ประวัติการจ่ายเงินเดิมยังเก็บรักษาไว้)`)) return;
+    if (!w || !confirm(`ลบ "${workerDisplayText(w)}" ออกจากทะเบียนคนงาน? (ประวัติการจ่ายเงินเดิมยังเก็บรักษาไว้)`)) return;
     await AGRI_DATA.remove('workers', id);
     refreshAll();
     toast('ลบข้อมูลคนงานแล้ว');
@@ -116,7 +148,7 @@ const AGRI_WORKFORCE = (() => {
       return `
         <tr class="${w.active === false ? 'row-inactive' : ''}">
           <td data-label="ชื่อคนงาน">
-            <strong>${O.esc(w.name)}</strong>${w.nickname ? ` (${O.esc(w.nickname)})` : ''}
+            ${workerDisplayHTML(w)}
             ${w.active === false ? ' <span class="badge-muted">พักงาน</span>' : ''}
           </td>
           <td data-label="ประเภทการจ้าง">${O.esc(TYPE_LABELS[w.workerType] || 'แรงงานรายวัน')}</td>
@@ -139,7 +171,7 @@ const AGRI_WORKFORCE = (() => {
   function refreshSelectors() {
     const activeWorkers = (AGRI_DATA.state.workers || []).filter((w) => w.active !== false);
     const workerOpts = activeWorkers.length
-      ? activeWorkers.map((w) => `<option value="${O.esc(w.id)}">${O.esc(w.name)} (${O.esc(TYPE_LABELS[w.workerType] || '')})</option>`).join('')
+      ? activeWorkers.map((w) => `<option value="${O.esc(w.id)}">${O.esc(workerDisplayText(w))} (${O.esc(TYPE_LABELS[w.workerType] || '')})</option>`).join('')
       : `<option value="">— กรุณาเพิ่มคนงานก่อน —</option>`;
 
     ['wl-worker', 'adv-worker'].forEach((id) => {
@@ -219,12 +251,13 @@ const AGRI_WORKFORCE = (() => {
       return;
     }
 
+    const workerDisplay = workerDisplayText(worker);
     const amount = C.calcWorkLogAmount(draft, worker);
     const doc = {
       id: O.newId('wl'),
       date: $('wl-date')?.value || getTodayISO(),
       workerId: worker.id,
-      workerName: worker.name,
+      workerName: workerDisplay,
       orchardId: target.orchardId,
       plotId: target.plotId,
       plotName: target.label,
@@ -244,7 +277,7 @@ const AGRI_WORKFORCE = (() => {
     if ($('wl-ot-hours')) $('wl-ot-hours').value = 0;
     renderWorkLogsAndAdvances();
     renderPayrollSummary();
-    toast(`บันทึกการทำงานของ ${worker.name} เรียบร้อย`);
+    toast(`บันทึกการทำงานของ ${workerDisplay} เรียบร้อย`);
   }
 
   async function deleteWorkLog(id) {
@@ -263,11 +296,12 @@ const AGRI_WORKFORCE = (() => {
     const amount = C.num($('adv-amount')?.value);
     if (amount <= 0) { toast('กรุณาระบุยอดเงินเบิกล่วงหน้าให้มากกว่า 0 บาท', 'error'); return; }
 
+    const workerDisplay = workerDisplayText(worker);
     const doc = {
       id: O.newId('adv'),
       date: $('adv-date')?.value || getTodayISO(),
       workerId: worker.id,
-      workerName: worker.name,
+      workerName: workerDisplay,
       amount,
       reason: ($('adv-reason')?.value || '').trim() || 'เบิกล่วงหน้า',
       settled: false
@@ -278,7 +312,7 @@ const AGRI_WORKFORCE = (() => {
     renderWorkLogsAndAdvances();
     renderWorkersTable();
     renderPayrollSummary();
-    toast(`บันทึกเบิกเงินล่วงหน้า ${worker.name} จำนวน ${formatMoney(amount)} เรียบร้อย`);
+    toast(`บันทึกเบิกเงินล่วงหน้า ${workerDisplay} จำนวน ${formatMoney(amount)} เรียบร้อย`);
   }
 
   async function deleteAdvance(id) {
@@ -305,7 +339,7 @@ const AGRI_WORKFORCE = (() => {
       wlBody.innerHTML = logs.length ? logs.map((l) => `
         <tr>
           <td data-label="วันที่">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(l.date) : l.date)}</td>
-          <td data-label="คนงาน"><strong>${O.esc(l.workerName || '-')}</strong></td>
+          <td data-label="คนงาน">${resolveWorkerRecordHTML(l.workerId, l.workerName)}</td>
           <td data-label="สวน / แปลง">${O.esc(l.plotName || '-')}</td>
           <td data-label="งานที่ทำ"><span class="badge-op">${O.esc(l.taskType || '-')}</span></td>
           <td data-label="รายละเอียดเวลา/เหมา" style="font-size:0.84rem;">${O.esc(describeWorkMode(l))}</td>
@@ -324,7 +358,7 @@ const AGRI_WORKFORCE = (() => {
       advBody.innerHTML = advs.length ? advs.map((a) => `
         <tr>
           <td data-label="วันที่เบิก">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(a.date) : a.date)}</td>
-          <td data-label="คนงาน"><strong>${O.esc(a.workerName || '-')}</strong></td>
+          <td data-label="คนงาน">${resolveWorkerRecordHTML(a.workerId, a.workerName)}</td>
           <td data-label="รายการ">${O.esc(a.reason || 'เบิกล่วงหน้า')}</td>
           <td data-label="จำนวนเงิน" style="text-align:right;font-weight:800;color:var(--rose-600);">${formatMoney(a.amount)}</td>
           <td data-label="สถานะ">${a.settled ? '<span class="badge-income">หักแล้ว</span>' : '<span class="badge-expense">ค้างหัก</span>'}</td>
@@ -374,7 +408,7 @@ const AGRI_WORKFORCE = (() => {
         return `
           <tr>
             <td data-label="คนงาน">
-              <strong>${O.esc(w.name)}</strong>
+              ${workerDisplayHTML(w)}
               <div style="font-size:0.76rem;color:var(--slate-500);">${O.esc(TYPE_LABELS[w.workerType] || '')}</div>
             </td>
             <td data-label="วันทำงาน / โอที">${calc.workDays} วัน${calc.otHours ? ` · โอที ${calc.otHours} ชม.` : ''} (${logs.length} รายการ)</td>
@@ -398,7 +432,7 @@ const AGRI_WORKFORCE = (() => {
       histBody.innerHTML = list.length ? list.map((p) => `
         <tr>
           <td data-label="วันที่จ่าย">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(p.paidDate) : p.paidDate)}</td>
-          <td data-label="คนงาน"><strong>${O.esc(p.workerName || '-')}</strong></td>
+          <td data-label="คนงาน">${resolveWorkerRecordHTML(p.workerId, p.workerName)}</td>
           <td data-label="ค่าแรงรวม" style="text-align:right;">${formatMoney(p.grossWage)}</td>
           <td data-label="หักเบิกล่วงหน้า" style="text-align:right;color:var(--rose-600);">-${formatMoney(p.advanceDeducted)}</td>
           <td data-label="จ่ายจริงสุทธิ" style="text-align:right;font-weight:800;color:var(--emerald-800);">${formatMoney(p.netPaid)}</td>
@@ -419,7 +453,8 @@ const AGRI_WORKFORCE = (() => {
     const target = O.resolve($('pay-target-plot')?.value || 'common');
     const paidDate = $('pay-date')?.value || getTodayISO();
 
-    if (!confirm(`ยืนยันการจ่ายค่าแรงของ "${w.name}" หักยอดเบิกล่วงหน้า และบันทึกลงสมุดบัญชีใช่หรือไม่?`)) return;
+    const workerDisplay = workerDisplayText(w);
+    if (!confirm(`ยืนยันการจ่ายค่าแรงของ "${workerDisplay}" หักยอดเบิกล่วงหน้า และบันทึกลงสมุดบัญชีใช่หรือไม่?`)) return;
 
     try {
       const res = await AGRI_DATA.payPayroll({
@@ -433,7 +468,7 @@ const AGRI_WORKFORCE = (() => {
         plotLabel: target.label
       });
       refreshAll();
-      toast(`จ่ายค่าแรง ${w.name} สุทธิ ${formatMoney(res.payroll?.netPaid)} และบันทึกลงสมุดบัญชีเรียบร้อย`);
+      toast(`จ่ายค่าแรง ${workerDisplay} สุทธิ ${formatMoney(res.payroll?.netPaid)} และบันทึกลงสมุดบัญชีเรียบร้อย`);
     } catch (err) {
       toast('จ่ายค่าแรงไม่สำเร็จ: ' + err.message, 'error');
     }
