@@ -193,6 +193,24 @@ const AGRI_WORKFORCE = (() => {
     onWorkLogInputChange();
   }
 
+  function toggleWorkTaskClearBtn() {
+    const inp = $('wl-task');
+    const btn = $('wl-task-clear-btn');
+    if (!btn) return;
+    const hasVal = Boolean((inp?.value || '').trim());
+    btn.classList.toggle('hidden', !hasVal);
+    if (hasVal && typeof renderLucideIcons === 'function') renderLucideIcons(btn);
+  }
+
+  function clearWorkTaskInput() {
+    const inp = $('wl-task');
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    toggleWorkTaskClearBtn();
+  }
+
   function onWorkLogInputChange() {
     const payMode = $('wl-paymode')?.value || 'attendance';
     const isAtt = payMode === 'attendance';
@@ -261,7 +279,7 @@ const AGRI_WORKFORCE = (() => {
       orchardId: target.orchardId,
       plotId: target.plotId,
       plotName: target.label,
-      taskType: $('wl-task')?.value || 'งานทั่วไป',
+      taskType: ($('wl-task')?.value || '').trim() || 'งานทั่วไป',
       payMode,
       dayFraction: draft.dayFraction,
       otHours: draft.otHours,
@@ -341,7 +359,7 @@ const AGRI_WORKFORCE = (() => {
           <td data-label="วันที่">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(l.date) : l.date)}</td>
           <td data-label="คนงาน">${resolveWorkerRecordHTML(l.workerId, l.workerName)}</td>
           <td data-label="สวน / แปลง">${O.esc(l.plotName || '-')}</td>
-          <td data-label="งานที่ทำ"><span class="badge-op">${O.esc(l.taskType || '-')}</span></td>
+          <td data-label="รายละเอียดงาน"><span class="badge-op">${O.esc(l.taskType || '-')}</span></td>
           <td data-label="รายละเอียดเวลา/เหมา" style="font-size:0.84rem;">${O.esc(describeWorkMode(l))}</td>
           <td data-label="ค่าแรง" style="text-align:right;font-weight:800;">${formatMoney(l.amount)}</td>
           <td data-label="สถานะ">${l.paid ? '<span class="badge-income">จ่ายแล้ว</span>' : '<span class="badge-guest">รอสรุปจ่าย</span>'}</td>
@@ -493,6 +511,7 @@ const AGRI_WORKFORCE = (() => {
       $('pay-period-end').value = today;
     }
     refreshSelectors();
+    toggleWorkTaskClearBtn();
     renderWorkersTable();
     renderWorkLogsAndAdvances();
     renderPayrollSummary();
@@ -514,6 +533,8 @@ const AGRI_WORKFORCE = (() => {
     toggleWorkerActive,
     deleteWorker,
     onWorkLogInputChange,
+    toggleWorkTaskClearBtn,
+    clearWorkTaskInput,
     submitWorkLogForm,
     deleteWorkLog,
     submitAdvanceForm,

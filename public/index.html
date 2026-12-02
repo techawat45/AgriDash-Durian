@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.0">
-  <link rel="stylesheet" href="css/modules.css?v=8.0">
+  <link rel="stylesheet" href="css/style.css?v=8.2">
+  <link rel="stylesheet" href="css/modules.css?v=8.2">
   <script>
     (function () {
       try {
@@ -1451,21 +1451,27 @@
               </div>
             </div>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" class="form-group">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap:12px;" class="form-group">
               <div>
-                <label><i data-lucide="trees"></i> สวน / แปลงที่เข้าทำงาน</label>
+                <label for="wl-plot"><i data-lucide="trees"></i> สวน / แปลงที่เข้าทำงาน</label>
                 <select id="wl-plot" class="form-control"></select>
               </div>
               <div>
-                <label><i data-lucide="wrench"></i> ประเภทงาน</label>
-                <select id="wl-task" class="form-control">
-                  <option value="ตัดหญ้าในแปลง">ตัดหญ้าในแปลง</option>
-                  <option value="พ่นยาและปุ๋ยทางใบ">พ่นยาและปุ๋ยทางใบ</option>
-                  <option value="ใส่ปุ๋ยทางดิน">ใส่ปุ๋ยทางดิน</option>
-                  <option value="แต่งดอก / คัดผล / โยงกิ่ง">แต่งดอก / คัดผล / โยงกิ่ง</option>
-                  <option value="ซ่อมระบบน้ำ / ดูแลสวนทั่วไป">ซ่อมระบบน้ำ / ดูแลสวนทั่วไป</option>
-                  <option value="ตัดทุเรียน / คัดเกรด">ตัดทุเรียน / คัดเกรด</option>
-                </select>
+                <label for="wl-task"><i data-lucide="wrench"></i> รายละเอียดงาน</label>
+                <div class="wf-task-combobox">
+                  <input type="text" id="wl-task" list="work-details-list" class="form-control wf-task-input" placeholder="เลือกจากรายการ หรือพิมพ์รายละเอียดงานอื่นๆ..." autocomplete="off" oninput="toggleWorkTaskClearBtn()" />
+                  <button type="button" id="wl-task-clear-btn" class="wf-task-clear-btn hidden" onclick="clearWorkTaskInput()" aria-label="ล้างรายละเอียดงาน" title="ล้างข้อความ">
+                    <i data-lucide="x"></i>
+                  </button>
+                </div>
+                <datalist id="work-details-list">
+                  <option value="ตัดหญ้าในแปลง"></option>
+                  <option value="พ่นยาและปุ๋ยทางใบ"></option>
+                  <option value="ใส่ปุ๋ยทางดิน"></option>
+                  <option value="แต่งดอก / คัดผล / โยงกิ่ง"></option>
+                  <option value="ซ่อมระบบน้ำ / ดูแลสวนทั่วไป"></option>
+                  <option value="ตัดทุเรียน / คัดเกรด"></option>
+                </datalist>
               </div>
             </div>
 
@@ -1556,7 +1562,7 @@
                   <th>วันที่</th>
                   <th>คนงาน</th>
                   <th>สวน / แปลง</th>
-                  <th>งานที่ทำ</th>
+                  <th>รายละเอียดงาน</th>
                   <th>รายละเอียดเวลา/เหมา</th>
                   <th style="text-align:right">ค่าแรง</th>
                   <th>สถานะ</th>
@@ -3589,7 +3595,7 @@
   <script src="js/modules/bento.js?v=7.9"></script>
   <script src="js/modules/gis.js?v=7.8"></script>
   <script src="js/modules/operations.js?v=8.0"></script>
-  <script src="js/modules/workforce.js?v=8.1"></script>
+  <script src="js/modules/workforce.js?v=8.2"></script>
   <script src="js/modules/harvest.js?v=7.5"></script>
   <script src="js/modules/ledger.js?v=7.5"></script>
   <script src="js/app.js?v=7.5"></script>
