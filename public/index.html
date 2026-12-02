@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=8.2">
-  <link rel="stylesheet" href="css/modules.css?v=8.2">
+  <link rel="stylesheet" href="css/style.css?v=8.3">
+  <link rel="stylesheet" href="css/modules.css?v=8.3">
   <script>
     (function () {
       try {
@@ -1459,12 +1459,12 @@
               <div>
                 <label for="wl-task"><i data-lucide="wrench"></i> รายละเอียดงาน</label>
                 <div class="wf-task-combobox">
-                  <input type="text" id="wl-task" list="work-details-list" class="form-control wf-task-input" placeholder="เลือกจากรายการ หรือพิมพ์รายละเอียดงานอื่นๆ..." autocomplete="off" oninput="toggleWorkTaskClearBtn()" />
+                  <input type="text" id="wl-task" list="work-type-datalist" class="form-control wf-task-input" placeholder="เลือกจากรายการ หรือพิมพ์งานอื่นๆ..." autocomplete="off" oninput="toggleWorkTaskClearBtn()" />
                   <button type="button" id="wl-task-clear-btn" class="wf-task-clear-btn hidden" onclick="clearWorkTaskInput()" aria-label="ล้างรายละเอียดงาน" title="ล้างข้อความ">
-                    <i data-lucide="x"></i>
+                    <span aria-hidden="true">&times;</span>
                   </button>
                 </div>
-                <datalist id="work-details-list">
+                <datalist id="work-type-datalist">
                   <option value="ตัดหญ้าในแปลง"></option>
                   <option value="พ่นยาและปุ๋ยทางใบ"></option>
                   <option value="ใส่ปุ๋ยทางดิน"></option>
@@ -3595,7 +3595,7 @@
   <script src="js/modules/bento.js?v=7.9"></script>
   <script src="js/modules/gis.js?v=7.8"></script>
   <script src="js/modules/operations.js?v=8.0"></script>
-  <script src="js/modules/workforce.js?v=8.2"></script>
+  <script src="js/modules/workforce.js?v=8.3"></script>
   <script src="js/modules/harvest.js?v=7.5"></script>
   <script src="js/modules/ledger.js?v=7.5"></script>
   <script src="js/app.js?v=7.5"></script>

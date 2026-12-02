@@ -171,7 +171,7 @@ const AGRI_WORKFORCE = (() => {
   function refreshSelectors() {
     const activeWorkers = (AGRI_DATA.state.workers || []).filter((w) => w.active !== false);
     const workerOpts = activeWorkers.length
-      ? activeWorkers.map((w) => `<option value="${O.esc(w.id)}">${O.esc(workerDisplayText(w))} (${O.esc(TYPE_LABELS[w.workerType] || '')})</option>`).join('')
+      ? activeWorkers.map((w) => `<option value="${O.esc(w.id)}">${O.esc(workerDisplayText(w))}</option>`).join('')
       : `<option value="">— กรุณาเพิ่มคนงานก่อน —</option>`;
 
     ['wl-worker', 'adv-worker'].forEach((id) => {
@@ -199,7 +199,6 @@ const AGRI_WORKFORCE = (() => {
     if (!btn) return;
     const hasVal = Boolean((inp?.value || '').trim());
     btn.classList.toggle('hidden', !hasVal);
-    if (hasVal && typeof renderLucideIcons === 'function') renderLucideIcons(btn);
   }
 
   function clearWorkTaskInput() {
