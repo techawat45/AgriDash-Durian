@@ -504,7 +504,10 @@ const AGRI_BENTO = (() => {
       items.push({ date: s.date, title: `พ่นสาร ${s.tankSize || 1000} ลิตร (${C.num(s.tanks)} ถัง)`, sub: s.plotNames || '-', tag: 'พ่นยา' });
     });
     ctx.irrigations.filter((ir) => ir.date >= weekAgo).forEach((ir) => {
-      items.push({ date: ir.date, title: `ให้น้ำ ${ir.valveZone || 'โซนวาล์ว'} (${C.num(ir.durationHours)} ชม.)`, sub: ir.plotName || '-', tag: 'ให้น้ำ' });
+      const mins = C.num(ir.durationMinutes) > 0 ? C.num(ir.durationMinutes) : C.round2(C.num(ir.durationHours) * 60);
+      const hrs = C.num(ir.durationHours) > 0 ? C.num(ir.durationHours) : C.round2(mins / 60);
+      const durText = mins > 0 ? `${mins} นาที · ${hrs.toFixed(2)} ชม.` : `${hrs.toFixed(2)} ชม.`;
+      items.push({ date: ir.date, title: `ให้น้ำ ${ir.valveZone || 'โซนวาล์ว'} (${durText})`, sub: ir.plotName || '-', tag: 'ให้น้ำ' });
     });
     ctx.workLogs.filter((w) => w.date >= weekAgo).slice(0, 3).forEach((w) => {
       items.push({ date: w.date, title: `${w.taskType || 'งานสวน'} · ${w.workerName || 'คนงาน'}`, sub: w.plotName || '-', tag: 'แรงงาน' });

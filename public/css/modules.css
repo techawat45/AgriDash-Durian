@@ -1255,6 +1255,59 @@ html[data-theme="light"] .ledger-foot-row td {
   overflow-wrap: anywhere;
 }
 
+.irr-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.irr-min-pill {
+  padding: 5px 10px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.irr-min-pill.active {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: #10B981 !important;
+  color: #34D399 !important;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
+}
+html[data-theme="light"] .irr-min-pill.active {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+}
+.irr-pump-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.irr-pump-sync-btn {
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.34);
+  color: #60A5FA;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.irr-pump-sync-btn:hover {
+  background: rgba(59, 130, 246, 0.24);
+}
+html[data-theme="light"] .irr-pump-sync-btn {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
 /* ============ การปรับหน้าจอภาคสนามสำหรับแท็บเล็ตและสมาร์ทโฟน ============ */
 @media (max-width: 1080px) {
   .dash-overview-grid {

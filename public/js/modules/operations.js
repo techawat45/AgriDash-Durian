@@ -743,6 +743,71 @@ const AGRI_OPS = (() => {
   }
 
   // ====== 3. บันทึกการให้น้ำและโซนวาล์ว ======
+  let irrPumpEditedManually = false;
+
+  function parseIrrValveZoneCount() {
+    const raw = ($('irr-valve-input')?.value || '').trim();
+    if (!raw) return 1;
+    const allMatch = raw.match(/ทุกวาล์ว\s*\(\s*1\s*-\s*(\d+)\s*\)/);
+    if (allMatch) return Math.max(1, parseInt(allMatch[1], 10) || 1);
+    if (raw.includes('ทุกวาล์ว')) {
+      const resolved = O.resolve($('irr-plot-select')?.value || '');
+      const plot = resolved.plotId ? O.getPlot(resolved.plotId) : null;
+      return plot ? Math.max(1, Math.round(C.num(plot.valveCount))) : 1;
+    }
+    const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    return Math.max(1, parts.length);
+  }
+
+  function syncIrrMinutePills(mins) {
+    const val = Number(mins);
+    document.querySelectorAll('[data-irr-min]').forEach((btn) => {
+      const targetMin = Number(btn.getAttribute('data-irr-min'));
+      btn.classList.toggle('active', targetMin === val);
+    });
+  }
+
+  function syncIrrPumpFromZones(forceAuto = false) {
+    const mins = Math.max(0, C.num($('irr-duration-mins')?.value));
+    const zones = parseIrrValveZoneCount();
+    const totalHours = C.round2((mins * zones) / 60);
+    const pumpInp = $('irr-pump-hours');
+    if (forceAuto) irrPumpEditedManually = false;
+    if (pumpInp && (!irrPumpEditedManually || forceAuto)) {
+      pumpInp.value = totalHours > 0 ? totalHours.toFixed(2) : '';
+    }
+    const hintEl = $('irr-pump-hint');
+    if (hintEl) {
+      const formula = zones > 1
+        ? `${mins} นาที × ${zones} โซน ÷ 60 = ${totalHours.toFixed(2)} ชม.`
+        : `${mins} นาที ÷ 60 = ${totalHours.toFixed(2)} ชม.`;
+      hintEl.innerText = irrPumpEditedManually
+        ? `แก้ไขเอง (แนะนำ: ${formula})`
+        : `คำนวณอัตโนมัติ: ${formula}`;
+    }
+  }
+
+  function setIrrDurationMinutes(mins) {
+    const inp = $('irr-duration-mins');
+    if (inp) inp.value = mins;
+    syncIrrMinutePills(mins);
+    syncIrrPumpFromZones(true);
+  }
+
+  function onIrrDurationMinutesInput() {
+    syncIrrMinutePills($('irr-duration-mins')?.value);
+    syncIrrPumpFromZones(false);
+  }
+
+  function onIrrPumpHoursManualInput() {
+    irrPumpEditedManually = true;
+    syncIrrPumpFromZones(false);
+  }
+
+  function onIrrValveInputChange() {
+    syncIrrPumpFromZones(false);
+  }
+
   function refreshIrrigationSelectors() {
     const sel = $('irr-plot-select');
     if (!sel) return;
@@ -750,6 +815,7 @@ const AGRI_OPS = (() => {
     sel.innerHTML = O.optionsHTML({ includeCommon: false, allowOrchardLevel: true });
     if (prev && Array.from(sel.options).some((x) => x.value === prev)) sel.value = prev;
     renderValveQuickChips();
+    syncIrrPumpFromZones(false);
   }
 
   function renderValveQuickChips() {
@@ -774,6 +840,7 @@ const AGRI_OPS = (() => {
     if (!inp) return;
     if (!inp.value || inp.value.startsWith('ทุกวาล์ว') || text.startsWith('ทุกวาล์ว')) inp.value = text;
     else if (!inp.value.includes(text)) inp.value = inp.value + ', ' + text;
+    syncIrrPumpFromZones(false);
   }
 
   async function submitIrrigationForm(e) {
@@ -784,10 +851,12 @@ const AGRI_OPS = (() => {
       toast('กรุณาเลือกสวนหรือแปลงที่ให้น้ำ', 'error');
       return;
     }
-    const durationHours = C.num($('irr-duration')?.value);
-    const pumpHours = C.num($('irr-pump-hours')?.value || durationHours);
-    if (durationHours <= 0 && pumpHours <= 0) {
-      toast('กรุณาระบุชั่วโมงการให้น้ำหรือชั่วโมงปั๊มน้ำ', 'error');
+    const durationMinutes = Math.max(0, C.num($('irr-duration-mins')?.value));
+    const durationHours = C.round2(durationMinutes / 60);
+    const pumpRaw = ($('irr-pump-hours')?.value || '').trim();
+    const pumpHours = C.round2(pumpRaw !== '' ? C.num(pumpRaw) : durationHours);
+    if (durationMinutes <= 0 && pumpHours <= 0) {
+      toast('กรุณาระบุเวลาเปิดน้ำ (นาที) หรือชั่วโมงปั๊มทำงาน', 'error');
       return;
     }
     const energyCost = Math.max(0, C.num($('irr-energy-cost')?.value));
@@ -801,6 +870,7 @@ const AGRI_OPS = (() => {
       plotId: target.plotId,
       plotName: target.label,
       valveZone: ($('irr-valve-input')?.value || '').trim() || 'ทั่วไป',
+      durationMinutes,
       durationHours,
       pumpHours,
       waterSource: $('irr-source')?.value || 'สระเก็บน้ำในสวน',
@@ -819,7 +889,7 @@ const AGRI_OPS = (() => {
         orchardId: target.orchardId,
         plotId: target.plotId,
         category: 'ค่าน้ำมันและค่าไฟ',
-        detail: `ค่าเดินปั๊มน้ำ (${pumpHours} ชม. · ${doc.valveZone})${doc.note ? ' | ' + doc.note : ''}`,
+        detail: `ค่าเดินปั๊มน้ำ (${pumpHours.toFixed(2)} ชม. · ${doc.valveZone})${doc.note ? ' | ' + doc.note : ''}`,
         amount: energyCost,
         refType: 'irrigation',
         refId: irrId
@@ -832,6 +902,8 @@ const AGRI_OPS = (() => {
 
     if ($('irr-note')) $('irr-note').value = '';
     if ($('irr-energy-cost')) $('irr-energy-cost').value = '';
+    irrPumpEditedManually = false;
+    syncIrrPumpFromZones(true);
     renderIrrigationHistory();
     toast(`บันทึกการให้น้ำแปลง "${target.label}" เรียบร้อย`);
   }
@@ -840,27 +912,39 @@ const AGRI_OPS = (() => {
     const tbody = $('irr-history-tbody');
     if (!tbody) return;
     const list = [...(AGRI_DATA.state.irrigations || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const totalPump = list.reduce((s, x) => s + C.num(x.pumpHours), 0);
+    const totalPump = C.round2(list.reduce((s, x) => s + C.num(x.pumpHours), 0));
     const sumEl = $('irr-sum-pump-hours');
-    if (sumEl) sumEl.innerText = `${C.round2(totalPump).toLocaleString('th-TH')} ชั่วโมง`;
+    if (sumEl) {
+      sumEl.innerText = totalPump > 0
+        ? `${totalPump.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ชั่วโมง`
+        : '0 ชั่วโมง';
+    }
 
     if (!list.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--slate-500);">ยังไม่มีประวัติการให้น้ำ</td></tr>`;
       return;
     }
-    tbody.innerHTML = list.map((x) => `
-      <tr>
-        <td data-label="วันที่">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(x.date) : x.date)}</td>
-        <td data-label="สวน / แปลง"><strong>${O.esc(x.plotName || '-')}</strong></td>
-        <td data-label="โซนวาล์ว"><span class="badge-op">${O.esc(x.valveZone || '-')}</span></td>
-        <td data-label="เวลาให้น้ำ">${C.num(x.durationHours)} ชม.</td>
-        <td data-label="ชั่วโมงปั๊มน้ำ">${C.num(x.pumpHours)} ชม. (${O.esc(x.waterSource || '-')})</td>
-        <td data-label="ค่าไฟ/น้ำมัน" style="text-align:right;font-weight:700;">${C.num(x.energyCost) > 0 ? formatMoney(x.energyCost) : '-'}</td>
-        <td data-label="จัดการ" style="text-align:center;">
-          <button type="button" class="btn-icon danger" onclick="deleteIrrigationLog('${O.esc(x.id)}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = list.map((x) => {
+      const mins = C.num(x.durationMinutes) > 0 ? C.num(x.durationMinutes) : C.round2(C.num(x.durationHours) * 60);
+      const hrs = C.num(x.durationHours) > 0 ? C.num(x.durationHours) : C.round2(mins / 60);
+      const minsLabel = Number.isInteger(mins)
+        ? mins.toLocaleString('th-TH')
+        : mins.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+      const pumpHrs = C.num(x.pumpHours);
+      return `
+        <tr>
+          <td data-label="วันที่">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(x.date) : x.date)}</td>
+          <td data-label="สวน / แปลง"><strong>${O.esc(x.plotName || '-')}</strong></td>
+          <td data-label="โซนวาล์ว"><span class="badge-op">${O.esc(x.valveZone || '-')}</span></td>
+          <td data-label="เวลาให้น้ำ">${minsLabel} นาที (${hrs.toFixed(2)} ชม.)</td>
+          <td data-label="ชั่วโมงปั๊มน้ำ">${pumpHrs.toFixed(2)} ชม. (${O.esc(x.waterSource || '-')})</td>
+          <td data-label="ค่าไฟ/น้ำมัน" style="text-align:right;font-weight:700;">${C.num(x.energyCost) > 0 ? formatMoney(x.energyCost) : '-'}</td>
+          <td data-label="จัดการ" style="text-align:center;">
+            <button type="button" class="btn-icon danger" onclick="deleteIrrigationLog('${O.esc(x.id)}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button>
+          </td>
+        </tr>
+      `;
+    }).join('');
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
@@ -926,6 +1010,11 @@ const AGRI_OPS = (() => {
     deleteInventoryItem,
     renderValveQuickChips,
     pickIrrValve,
+    setIrrDurationMinutes,
+    onIrrDurationMinutesInput,
+    onIrrPumpHoursManualInput,
+    onIrrValveInputChange,
+    syncIrrPumpFromZones,
     submitIrrigationForm,
     deleteIrrigationLog,
     refreshOpsAll: refreshAll

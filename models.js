@@ -157,6 +157,7 @@ module.exports = function defineModels(mongoose) {
       plotId: { type: String, default: "", index: true },
       plotName: { type: String, default: "" },
       valveZone: { type: String, default: "" },
+      durationMinutes: { type: Number, default: 0 },
       durationHours: { type: Number, default: 0 },
       pumpHours: { type: Number, default: 0 },
       waterSource: { type: String, default: "" },
