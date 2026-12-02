@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
-  <link rel="stylesheet" href="css/style.css?v=7.5">
-  <link rel="stylesheet" href="css/modules.css?v=7.5">
+  <link rel="stylesheet" href="css/style.css?v=7.6">
+  <link rel="stylesheet" href="css/modules.css?v=7.6">
   <script>
     (function () {
       try {
@@ -922,6 +922,16 @@
           </div>
         </div>
 
+        <div id="gis-active-plot-banner" class="gis-active-plot-banner hidden" role="status" aria-live="polite">
+          <div class="gis-active-plot-text">
+            <span class="gis-active-plot-icon"><i data-lucide="map-pin"></i></span>
+            <span>กำลังเพิ่มต้นไม้เข้าสู่: <strong id="gis-active-plot-label">-</strong></span>
+          </div>
+          <button type="button" id="gis-banner-change-plot-btn" class="btn btn-outline gis-banner-change-btn" onclick="changeGisTargetPlotFromBanner()">
+            <i data-lucide="arrow-left-right"></i> เปลี่ยนแปลง
+          </button>
+        </div>
+
         <div id="gis-map-canvas"></div>
 
         <div class="gis-legend-bar">
@@ -938,6 +948,7 @@
             <p style="font-size:0.82rem; color:var(--text-muted);">แตะที่แถวในตารางเพื่อบินไปยังหมุดต้นนั้นบนแผนที่ดาวเทียม หรือแตะหมุดบนแผนที่เพื่อไฮไลต์แถวในตาราง</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" style="height:40px; padding:0 12px; font-size:0.84rem;" onclick="toggleSelectAllGisTreesFromButton()"><i data-lucide="check-square"></i> <span id="gis-select-all-btn-label">เลือกทั้งหมด</span></button>
             <button type="button" class="btn btn-primary" style="height:40px; padding:0 14px; font-size:0.86rem;" onclick="openTreeEditModal('')"><i data-lucide="plus"></i> เพิ่มต้นใหม่</button>
             <button type="button" class="btn btn-outline danger" style="height:40px; padding:0 14px; font-size:0.86rem;" onclick="clearFilteredTrees()"><i data-lucide="trash-2"></i> ลบตามตัวกรอง</button>
           </div>
@@ -992,6 +1003,9 @@
           <table class="table-responsive-card">
             <thead>
               <tr>
+                <th style="width:42px; text-align:center;">
+                  <input type="checkbox" id="gis-select-all-chk" class="gis-tree-chk" aria-label="เลือกต้นไม้ทั้งหมดในตาราง" onchange="toggleSelectAllGisTrees(this.checked)" />
+                </th>
                 <th>รหัสต้น</th>
                 <th>สวน</th>
                 <th>แปลง</th>
@@ -1006,6 +1020,22 @@
             </thead>
             <tbody id="gis-tree-tbody"></tbody>
           </table>
+        </div>
+
+        <!-- แถบเครื่องมือลอย (Floating Action Bar) เมื่อมีการเลือกต้นไม้อย่างน้อย 1 ต้น -->
+        <div id="gis-bulk-action-bar" class="gis-bulk-bar hidden" role="region" aria-label="จัดการต้นไม้ที่เลือก">
+          <div class="gis-bulk-info">
+            <span class="gis-bulk-badge"><i data-lucide="check-square"></i> <span id="gis-bulk-count">เลือก 0 ต้น</span></span>
+            <button type="button" class="gis-bulk-clear-btn" onclick="clearGisTreeSelection()">ล้างที่เลือก</button>
+          </div>
+          <div class="gis-bulk-actions">
+            <button type="button" id="gis-bulk-move-btn" class="btn btn-cta-primary" onclick="openBulkMoveModal()">
+              <i data-lucide="folder-input"></i> ย้ายสวน / แปลงที่เลือก
+            </button>
+            <button type="button" id="gis-bulk-delete-btn" class="btn btn-outline danger" onclick="deleteSelectedGisTrees()">
+              <i data-lucide="trash-2"></i> ลบต้นที่เลือก
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2746,7 +2776,10 @@
     <form onsubmit="executeGridGenerator(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
       <button type="button" class="modal-close-btn" onclick="closeGridGeneratorModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
       <div class="auth-title" style="text-align:left; margin-bottom:4px;"><i data-lucide="grid-3x3"></i> สร้างผังระยะปลูกอัตโนมัติภายในขอบเขตแปลง</div>
-      <div style="font-size:0.86rem; color:var(--emerald-800); font-weight:700; margin-bottom:14px;">แปลงเป้าหมาย: <span id="grid-plot-name"></span></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.86rem; color:var(--emerald-800); font-weight:700; margin-bottom:14px;">
+        <span>แปลงเป้าหมาย: <span id="grid-plot-name"></span></span>
+        <button type="button" class="btn btn-outline" style="height:32px; min-height:32px; padding:0 10px; font-size:0.78rem;" onclick="changeGisTargetPlotFromBanner()"><i data-lucide="arrow-left-right"></i> เปลี่ยนแปลง</button>
+      </div>
 
       <div class="modal-grid-3 form-group">
         <div>
@@ -2902,6 +2935,34 @@
       <div class="modal-actions-row">
         <button type="submit" class="btn btn-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="save"></i> บันทึกข้อมูลต้นไม้</button>
         <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeTreeEditModal()">ยกเลิก</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ป็อปอัปย้ายสวน / แปลงแบบกลุ่ม (Bulk Reassign Trees Modal) -->
+  <div id="gis-bulk-move-modal" class="auth-overlay hidden" onclick="closeBulkMoveModal(event)">
+    <form onsubmit="executeBulkMoveTrees(event)" class="auth-card erp-modal-card" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close-btn" onclick="closeBulkMoveModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" style="text-align:left; margin-bottom:6px;"><i data-lucide="folder-input"></i> ย้ายสวน / แปลงสำหรับต้นไม้ที่เลือก</div>
+      <div class="gis-bulk-modal-note">
+        <i data-lucide="info"></i>
+        <span>กำลังย้ายทั้งหมด <strong id="bulk-move-count">0</strong> ต้น — พิกัด Lat/Lng รหัสต้น อายุ และข้อมูลสุขภาพเดิมจะคงอยู่ครบถ้วน</span>
+      </div>
+
+      <div class="modal-grid-2 form-group">
+        <div>
+          <label for="bulk-move-orchard">สวนปลายทาง</label>
+          <select id="bulk-move-orchard" class="form-control" onchange="onBulkMoveOrchardChange()" required></select>
+        </div>
+        <div>
+          <label for="bulk-move-plot">แปลงปลายทาง</label>
+          <select id="bulk-move-plot" class="form-control" required></select>
+        </div>
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="submit" id="bulk-move-submit-btn" class="btn btn-cta-primary" style="flex:1; min-height:50px; height:auto;"><i data-lucide="check"></i> ยืนยันย้ายสวน / แปลง</button>
+        <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeBulkMoveModal()">ยกเลิก</button>
       </div>
     </form>
   </div>
@@ -3406,7 +3467,7 @@
   <script src="js/modules/orchards.js?v=7.5"></script>
   <script src="js/modules/dashboard.js?v=7.5"></script>
   <script src="js/modules/bento.js?v=7.5"></script>
-  <script src="js/modules/gis.js?v=7.5"></script>
+  <script src="js/modules/gis.js?v=7.6"></script>
   <script src="js/modules/operations.js?v=7.5"></script>
   <script src="js/modules/workforce.js?v=7.5"></script>
   <script src="js/modules/harvest.js?v=7.5"></script>

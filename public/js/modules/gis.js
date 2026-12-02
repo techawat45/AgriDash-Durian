@@ -31,11 +31,13 @@ const AGRI_GIS = (() => {
   let drawControl = null;
   let colorMode = 'health'; // 'health' | 'variety'
   let addPointMode = false;
+  let gridBannerActive = false;
   let dragTreeMode = false;
   let manualDrawPts = [];
   let manualDrawPolyline = null;
   let manualDrawMode = false;
   let selectedTreeId = '';
+  const selectedTreeIds = new Set();
 
   const markerById = new Map();
   const polyLayerByPlotId = new Map();
@@ -277,7 +279,38 @@ const AGRI_GIS = (() => {
     cancelManualDrawBoundary();
     addPointMode = !addPointMode;
     updateModeButtons();
+    updateActivePlotBanner();
     if (addPointMode) toast('โหมดปักหมุดรายต้นเปิดแล้ว — แตะตำแหน่งต้นทุเรียนบนแผนที่ได้เลย');
+  }
+
+  function updateActivePlotBanner() {
+    const banner = $('gis-active-plot-banner');
+    const labelEl = $('gis-active-plot-label');
+    if (!banner || !labelEl) return;
+    const plot = getSelectedTargetPlot();
+    const shouldShow = Boolean(plot && (addPointMode || gridBannerActive));
+    banner.classList.toggle('hidden', !shouldShow);
+    if (!shouldShow) return;
+    const orchard = O.getOrchard(plot.orchardId);
+    const fullName = orchard ? `${orchard.name} > ${plot.name}` : plot.name;
+    labelEl.innerText = fullName;
+    if (typeof renderLucideIcons === 'function') renderLucideIcons(banner);
+  }
+
+  function changeGisTargetPlotFromBanner() {
+    if (gridBannerActive) {
+      gridBannerActive = false;
+      $('gis-grid-modal')?.classList.add('hidden');
+      updateActivePlotBanner();
+    }
+    const sel = $('gis-target-plot');
+    if (!sel) return;
+    sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    sel.focus();
+    sel.classList.remove('gis-select-pulse');
+    void sel.offsetWidth;
+    sel.classList.add('gis-select-pulse');
+    toast('เลือกสวนและแปลงเป้าหมายจากช่องด้านบนได้เลย');
   }
 
   function toggleDragTreeMode() {
@@ -539,7 +572,10 @@ const AGRI_GIS = (() => {
       toast(`กรุณาวาดเส้นขอบเขตของแปลง "${plot.name}" บนแผนที่ก่อน เพื่อให้ระบบวางผังต้นไม้ลงในขอบเขตแปลง`, 'error');
       return;
     }
-    $('grid-plot-name').innerText = O.plotLabel(plot);
+    gridBannerActive = true;
+    updateActivePlotBanner();
+    const orchard = O.getOrchard(plot.orchardId);
+    $('grid-plot-name').innerText = orchard ? `${orchard.name} > ${plot.name}` : plot.name;
     $('grid-sx').value = plot.spacingX || 8;
     $('grid-sy').value = plot.spacingY || 8;
     $('grid-angle').value = 0;
@@ -552,11 +588,14 @@ const AGRI_GIS = (() => {
     $('grid-replace').checked = false;
     previewGridGenerator();
     $('gis-grid-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons($('gis-grid-modal'));
   }
 
   function closeGridGeneratorModal(e) {
     if (e && e.target !== e.currentTarget) return;
+    gridBannerActive = false;
     $('gis-grid-modal')?.classList.add('hidden');
+    updateActivePlotBanner();
   }
 
   function previewGridGenerator() {
@@ -639,29 +678,98 @@ const AGRI_GIS = (() => {
     }
   }
 
-  // ====== ตารางข้อมูลเชิงพื้นที่ด้านล่างแผนที่ ======
+  // ====== ตารางข้อมูลเชิงพื้นที่ด้านล่างแผนที่ + การจัดการแบบกลุ่ม ======
+  function getShownTrees(treesList) {
+    return (treesList || getFilteredTrees()).slice(0, 400);
+  }
+
+  function pruneSelectedTrees(filteredTrees) {
+    const validIds = new Set((filteredTrees || getFilteredTrees()).map((t) => t.id));
+    Array.from(selectedTreeIds).forEach((id) => {
+      if (!validIds.has(id)) selectedTreeIds.delete(id);
+    });
+  }
+
+  function syncBulkSelectionUI(shownTrees) {
+    const shown = shownTrees || getShownTrees();
+    const count = selectedTreeIds.size;
+    const bar = $('gis-bulk-action-bar');
+    const countEl = $('gis-bulk-count');
+    if (countEl) countEl.innerText = `เลือกแล้ว ${count.toLocaleString('th-TH')} ต้น`;
+    if (bar) {
+      bar.classList.toggle('hidden', count === 0);
+      if (count > 0 && typeof renderLucideIcons === 'function') renderLucideIcons(bar);
+    }
+
+    const selectAllChk = $('gis-select-all-chk');
+    const selectAllBtnLabel = $('gis-select-all-btn-label');
+    const checkedInShown = shown.filter((t) => selectedTreeIds.has(t.id)).length;
+    const allChecked = shown.length > 0 && checkedInShown === shown.length;
+    if (selectAllChk) {
+      selectAllChk.checked = allChecked;
+      selectAllChk.indeterminate = checkedInShown > 0 && !allChecked;
+      selectAllChk.disabled = shown.length === 0;
+    }
+    if (selectAllBtnLabel) {
+      selectAllBtnLabel.innerText = allChecked && shown.length > 0 ? 'ยกเลิกเลือกทั้งหมด' : 'เลือกทั้งหมด';
+    }
+  }
+
+  function toggleSelectGisTree(treeId, checked) {
+    if (checked) selectedTreeIds.add(treeId);
+    else selectedTreeIds.delete(treeId);
+    const row = document.querySelector(`#gis-tree-tbody tr[data-tree-id="${treeId}"]`);
+    if (row) row.classList.toggle('gis-row-checked', Boolean(checked));
+    syncBulkSelectionUI();
+  }
+
+  function toggleSelectAllGisTrees(checked) {
+    const shown = getShownTrees();
+    if (checked) shown.forEach((t) => selectedTreeIds.add(t.id));
+    else shown.forEach((t) => selectedTreeIds.delete(t.id));
+    renderTreeTable();
+  }
+
+  function toggleSelectAllGisTreesFromButton() {
+    const shown = getShownTrees();
+    if (!shown.length) { toast('ไม่มีรายการต้นไม้ตามตัวกรอง', 'warning'); return; }
+    const allChecked = shown.every((t) => selectedTreeIds.has(t.id));
+    toggleSelectAllGisTrees(!allChecked);
+  }
+
+  function clearGisTreeSelection() {
+    selectedTreeIds.clear();
+    renderTreeTable();
+  }
+
   function renderTreeTable() {
     const tbody = $('gis-tree-tbody');
     if (!tbody) return;
     const trees = getFilteredTrees();
+    pruneSelectedTrees(trees);
 
     const countEl = $('gis-tree-count');
     if (countEl) countEl.innerText = `${trees.length.toLocaleString('th-TH')} ต้น`;
 
     if (!trees.length) {
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:26px;color:var(--slate-500);font-weight:600;">ยังไม่มีรายการต้นไม้ตามเงื่อนไขที่เลือก — วาดขอบเขตแปลงแล้วกด "สร้างผังระยะปลูกอัตโนมัติ" หรือกด "ปักหมุดรายต้น" บนแผนที่</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:26px;color:var(--slate-500);font-weight:600;">ยังไม่มีรายการต้นไม้ตามเงื่อนไขที่เลือก — วาดขอบเขตแปลงแล้วกด "สร้างผังระยะปลูกอัตโนมัติ" หรือกด "ปักหมุดรายต้น" บนแผนที่</td></tr>`;
+      syncBulkSelectionUI([]);
       return;
     }
 
     // แสดงสูงสุด 400 แถวต่อหน้าเพื่อความลื่นไหลบนมือถือ
-    const shown = trees.slice(0, 400);
+    const shown = getShownTrees(trees);
     tbody.innerHTML = shown.map((t) => {
       const orchard = O.getOrchard(t.orchardId);
       const plot = O.getPlot(t.plotId);
       const hCol = HEALTH_COLORS[t.health] || '#10b981';
       const isSel = t.id === selectedTreeId;
+      const isChecked = selectedTreeIds.has(t.id);
       return `
-        <tr data-tree-id="${O.esc(t.id)}" class="${isSel ? 'gis-row-selected' : ''}" style="cursor:pointer;" onclick="focusTreeOnMap('${O.esc(t.id)}')">
+        <tr data-tree-id="${O.esc(t.id)}" class="${isSel ? 'gis-row-selected' : ''} ${isChecked ? 'gis-row-checked' : ''}" style="cursor:pointer;" onclick="focusTreeOnMap('${O.esc(t.id)}')">
+          <td data-label="เลือก" class="gis-chk-cell" onclick="event.stopPropagation();">
+            <input type="checkbox" class="gis-tree-chk" ${isChecked ? 'checked' : ''} aria-label="เลือกต้น ${O.esc(t.treeCode || t.id)}" onchange="toggleSelectGisTree('${O.esc(t.id)}', this.checked)" />
+          </td>
           <td data-label="รหัสต้น"><strong>${O.esc(t.treeCode || '-')}</strong></td>
           <td data-label="สวน">${O.esc(orchard ? orchard.name : '-')}</td>
           <td data-label="แปลง">${O.esc(plot ? plot.name : '-')}</td>
@@ -672,12 +780,13 @@ const AGRI_GIS = (() => {
           <td data-label="สุขภาพต้น"><span class="gis-health-pill" style="background:${hCol}1a;color:${hCol};border:1px solid ${hCol}55;">${O.esc(t.health || 'ปกติ')}</span></td>
           <td data-label="ระยะพัฒนาการ"><span class="badge-op">${O.esc(t.stage || '-')}</span></td>
           <td data-label="จัดการ" onclick="event.stopPropagation();" style="white-space:nowrap;">
-            <button type="button" class="btn-icon" title="แก้ไข" onclick="openTreeEditModal('${O.esc(t.id)}')"><i data-lucide="pencil"></i></button>
+            <button type="button" class="btn-icon" title="แก้ไข / ย้ายแปลง" onclick="openTreeEditModal('${O.esc(t.id)}')"><i data-lucide="pencil"></i></button>
             <button type="button" class="btn-icon danger" title="ลบต้นนี้" onclick="deleteSingleTree('${O.esc(t.id)}')"><i data-lucide="trash-2"></i></button>
           </td>
         </tr>
       `;
     }).join('');
+    syncBulkSelectionUI(shown);
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
@@ -735,12 +844,14 @@ const AGRI_GIS = (() => {
     if (!resolved.plotId) { toast('กรุณาเลือกแปลงของต้นไม้', 'error'); return; }
 
     const id = $('tree-edit-id')?.value || O.newId('tr');
+    const existing = (AGRI_DATA.state.trees || []).find((x) => x.id === id);
     const latStr = ($('tree-edit-lat')?.value || '').trim();
     const lngStr = ($('tree-edit-lng')?.value || '').trim();
     const lat = latStr !== '' ? parseFloat(latStr) : null;
     const lng = lngStr !== '' ? parseFloat(lngStr) : null;
 
     const doc = {
+      ...(existing || {}),
       id,
       treeCode: ($('tree-edit-code')?.value || '').trim() || id,
       orchardId: resolved.orchardId,
@@ -768,9 +879,104 @@ const AGRI_GIS = (() => {
     }
   }
 
+  function openBulkMoveModal() {
+    if (!selectedTreeIds.size) { toast('กรุณาติ๊กเลือกต้นไม้ที่ต้องการย้ายก่อน', 'warning'); return; }
+    const activeOrcs = O.activeOrchards();
+    if (!activeOrcs.length) { toast('ยังไม่มีสวนที่เปิดใช้งาน', 'error'); return; }
+    const orcSel = $('bulk-move-orchard');
+    if (orcSel) {
+      orcSel.innerHTML = activeOrcs.map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`).join('');
+      const targetPlot = getSelectedTargetPlot();
+      if (targetPlot && activeOrcs.some((o) => o.id === targetPlot.orchardId)) {
+        orcSel.value = targetPlot.orchardId;
+      }
+    }
+    const countEl = $('bulk-move-count');
+    if (countEl) countEl.innerText = selectedTreeIds.size.toLocaleString('th-TH');
+    onBulkMoveOrchardChange();
+    $('gis-bulk-move-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons($('gis-bulk-move-modal'));
+  }
+
+  function closeBulkMoveModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    $('gis-bulk-move-modal')?.classList.add('hidden');
+  }
+
+  function onBulkMoveOrchardChange() {
+    const orcId = $('bulk-move-orchard')?.value || '';
+    const plotSel = $('bulk-move-plot');
+    if (!plotSel) return;
+    const plots = O.plotsOf(orcId, true);
+    if (!plots.length) {
+      plotSel.innerHTML = `<option value="">— สวนนี้ยังไม่มีแปลงย่อย —</option>`;
+      return;
+    }
+    plotSel.innerHTML = plots.map((p) => `<option value="${O.esc(p.id)}">${O.esc(p.name)}</option>`).join('');
+    const targetPlot = getSelectedTargetPlot();
+    if (targetPlot && targetPlot.orchardId === orcId && plots.some((p) => p.id === targetPlot.id)) {
+      plotSel.value = targetPlot.id;
+    }
+  }
+
+  async function executeBulkMoveTrees(e) {
+    if (e) e.preventDefault();
+    const targetOrchardId = $('bulk-move-orchard')?.value || '';
+    const targetPlotId = $('bulk-move-plot')?.value || '';
+    if (!targetOrchardId || !targetPlotId) {
+      toast('กรุณาเลือกสวนปลายทางและแปลงปลายทางให้ครบถ้วน', 'error');
+      return;
+    }
+    const allTrees = AGRI_DATA.state.trees || [];
+    const targetTrees = allTrees.filter((t) => !t.deletedAt && selectedTreeIds.has(t.id));
+    if (!targetTrees.length) {
+      toast('ไม่พบต้นไม้ที่เลือก', 'warning');
+      return;
+    }
+    const updatedDocs = targetTrees.map((t) => ({
+      ...t,
+      orchardId: targetOrchardId,
+      plotId: targetPlotId
+    }));
+
+    const btn = $('bulk-move-submit-btn');
+    if (btn) btn.classList.add('loading');
+    try {
+      await AGRI_DATA.saveBulk('trees', updatedDocs);
+      const orc = O.getOrchard(targetOrchardId);
+      const plt = O.getPlot(targetPlotId);
+      const destLabel = orc && plt ? `${orc.name} > ${plt.name}` : (plt?.name || '');
+      selectedTreeIds.clear();
+      closeBulkMoveModal();
+      renderMapLayers(false);
+      renderTreeTable();
+      toast(`ย้ายต้นไม้ ${updatedDocs.length.toLocaleString('th-TH')} ต้น ไปยัง "${destLabel}" และซิงค์คลาวด์เรียบร้อย`);
+    } catch (err) {
+      toast('ย้ายสวน/แปลงไม่สำเร็จ: ' + err.message, 'error');
+    } finally {
+      if (btn) btn.classList.remove('loading');
+    }
+  }
+
+  async function deleteSelectedGisTrees() {
+    const ids = Array.from(selectedTreeIds);
+    if (!ids.length) { toast('กรุณาติ๊กเลือกต้นไม้ที่ต้องการลบก่อน', 'warning'); return; }
+    if (!confirm(`ต้องการลบต้นไม้ที่เลือกทั้งหมด ${ids.length.toLocaleString('th-TH')} ต้น ออกจากทะเบียนใช่หรือไม่?`)) return;
+    try {
+      await AGRI_DATA.removeBulk('trees', ids, { hard: true });
+      selectedTreeIds.clear();
+      renderMapLayers(false);
+      renderTreeTable();
+      toast(`ลบต้นไม้ที่เลือก ${ids.length.toLocaleString('th-TH')} ต้น เรียบร้อยแล้ว`);
+    } catch (err) {
+      toast('ลบต้นไม้ไม่สำเร็จ: ' + err.message, 'error');
+    }
+  }
+
   async function deleteSingleTree(id) {
     if (!confirm('ต้องการลบต้นไม้นี้ออกจากทะเบียนใช่หรือไม่?')) return;
     await AGRI_DATA.remove('trees', id);
+    selectedTreeIds.delete(id);
     renderMapLayers(false);
     renderTreeTable();
     toast('ลบต้นไม้เรียบร้อยแล้ว');
@@ -1012,6 +1218,7 @@ const AGRI_GIS = (() => {
     ensureMap();
     renderMapLayers(true);
     renderTreeTable();
+    updateActivePlotBanner();
   }
 
   function onFilterChange() {
@@ -1023,6 +1230,7 @@ const AGRI_GIS = (() => {
     refreshSelects();
     if (map) renderMapLayers(false);
     renderTreeTable();
+    updateActivePlotBanner();
   });
   AGRI_DATA.onChange((_, reason) => {
     if (reason === 'trees' || reason === 'workspace' || reason === 'workspace-offline') {
@@ -1034,13 +1242,14 @@ const AGRI_GIS = (() => {
   Object.assign(window, {
     onGisViewShown: onViewShown,
     onGisFilterChange: onFilterChange,
-    onGisTargetPlotChange: () => { updateBoundaryInfoBar(); focusSelectedPlotOnMap(); },
+    onGisTargetPlotChange: () => { updateBoundaryInfoBar(); updateActivePlotBanner(); focusSelectedPlotOnMap(); },
     startGisDrawBoundary: startDrawBoundary,
     undoGisDrawVertex: undoDrawVertex,
     finishGisDrawBoundary: finishManualDrawBoundary,
     cancelGisDrawBoundary: cancelManualDrawBoundary,
     clearSelectedPlotBoundary,
     toggleGisAddPointMode: toggleAddPointMode,
+    changeGisTargetPlotFromBanner,
     toggleGisDragTreeMode: toggleDragTreeMode,
     setGisMarkerColorMode: setMarkerColorMode,
     openGridGeneratorModal,
@@ -1051,6 +1260,15 @@ const AGRI_GIS = (() => {
     openTreeEditModal,
     closeTreeEditModal,
     saveTreeEditForm,
+    toggleSelectGisTree,
+    toggleSelectAllGisTrees,
+    toggleSelectAllGisTreesFromButton,
+    clearGisTreeSelection,
+    openBulkMoveModal,
+    closeBulkMoveModal,
+    onBulkMoveOrchardChange,
+    executeBulkMoveTrees,
+    deleteSelectedGisTrees,
     deleteSingleTree,
     clearFilteredTrees,
     exportGisGeoJSON: exportGeoJSON,

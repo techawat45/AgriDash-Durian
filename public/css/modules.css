@@ -867,6 +867,186 @@ html[data-theme="light"] .gis-dock-btn.danger .gis-dock-icon {
   background: rgba(59, 130, 246, 0.14) !important;
   border-color: rgba(59, 130, 246, 0.35) !important;
 }
+.gis-row-checked td {
+  background: rgba(16, 185, 129, 0.11) !important;
+}
+.gis-tree-chk {
+  width: 18px !important;
+  height: 18px !important;
+  accent-color: #10B981;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.gis-chk-cell {
+  text-align: center;
+  width: 42px;
+}
+
+/* Active Plot Banner บริเวณขอบบนของแผนที่ดาวเทียม */
+.gis-active-plot-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(59, 130, 246, 0.18) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(16, 185, 129, 0.65);
+  box-shadow: 0 8px 26px rgba(16, 185, 129, 0.18);
+  color: var(--text-primary);
+}
+html[data-theme="light"] .gis-active-plot-banner {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(59, 130, 246, 0.10) 100%);
+  border-color: #059669;
+}
+.gis-active-plot-text {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  flex: 1 1 220px;
+}
+.gis-active-plot-text strong {
+  color: #34D399;
+  font-weight: 800;
+}
+html[data-theme="light"] .gis-active-plot-text strong {
+  color: #047857;
+}
+.gis-active-plot-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.20);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34D399;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+html[data-theme="light"] .gis-active-plot-icon {
+  color: #059669;
+}
+.gis-banner-change-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  font-size: 0.82rem !important;
+  border-color: rgba(16, 185, 129, 0.55) !important;
+  flex-shrink: 0;
+}
+@keyframes gisPulseHighlight {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  40% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.35); border-color: #10B981 !important; }
+}
+.gis-select-pulse {
+  animation: gisPulseHighlight 1.2s ease-in-out 1;
+}
+
+/* Floating Action Bar สำหรับจัดการต้นไม้ที่เลือกแบบกลุ่ม */
+.gis-bulk-bar {
+  position: sticky;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: rgba(19, 23, 34, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(59, 130, 246, 0.40);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+html[data-theme="light"] .gis-bulk-bar {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(59, 130, 246, 0.36);
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.16);
+}
+.gis-bulk-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gis-bulk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  color: #34D399;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+html[data-theme="light"] .gis-bulk-badge {
+  color: #047857;
+}
+.gis-bulk-clear-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 4px 6px;
+}
+.gis-bulk-clear-btn:hover {
+  color: var(--text-primary);
+}
+.gis-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gis-bulk-actions .btn {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+.gis-bulk-modal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-input);
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+@media (max-width: 1024px) {
+  .gis-bulk-bar {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 640px) {
+  .gis-bulk-bar,
+  .gis-bulk-actions {
+    width: 100%;
+  }
+  .gis-bulk-actions .btn {
+    flex: 1 1 auto;
+  }
+}
 
 /* ============ โมดูลที่ 4: ปฏิบัติการ ถังพ่นยา คลังปัจจัย และการให้น้ำ ============ */
 .plot-check-chip {
