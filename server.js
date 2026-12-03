@@ -16,6 +16,7 @@ const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
 const { issueToken, requireAuth, isValidGuestDevice } = require("./lib/auth");
+const { normalizePlotDoc, normalizeTreeDoc } = require("./lib/gisSync");
 const { makeCrudRouter } = require("./routes/crud");
 const { makeErpRouter } = require("./routes/erp");
 
@@ -99,6 +100,7 @@ const AppConfigSchema = new mongoose.Schema({
 const AppConfigModel = mongoose.model("AppConfig", AppConfigSchema);
 
 let isMongoConnected = false;
+let isMongoConnecting = false;
 let cachedSheetsConfig = null;
 
 async function syncSheetsConfigFromMongo() {
@@ -123,14 +125,20 @@ const connectMongoDB = () => {
     console.log("ℹ️ MongoDB URI empty or placeholder. Operating in local data.json mode.");
     return;
   }
-  if (isMongoConnected) return;
-  mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+  if (isMongoConnected || isMongoConnecting || mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) return;
+  isMongoConnecting = true;
+  mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
     .then(async () => {
+      isMongoConnecting = false;
       isMongoConnected = true;
       console.log("🟢 Successfully connected to MongoDB Atlas Cloud!");
       await syncSheetsConfigFromMongo();
     })
-    .catch(err => { isMongoConnected = false; console.warn("⚠️ MongoDB notice:", err.message); });
+    .catch(err => {
+      isMongoConnecting = false;
+      isMongoConnected = false;
+      console.warn("⚠️ MongoDB notice:", err.message);
+    });
 };
 
 mongoose.connection.on("disconnected", () => {
@@ -364,6 +372,7 @@ app.use("/api/orchards", makeCrudRouter(OrchardModel, {
 app.use("/api/plots", makeCrudRouter(PlotModel, {
   ...crudCtx,
   required: ["name", "orchardId"],
+  normalize: normalizePlotDoc,
   cascade: async (userEmail, plotId, hard) => {
     const filter = { userEmail, plotId };
     if (hard) await TreeModel.deleteMany(filter);
@@ -373,22 +382,7 @@ app.use("/api/plots", makeCrudRouter(PlotModel, {
 app.use("/api/trees", makeCrudRouter(TreeModel, {
   ...crudCtx,
   required: ["orchardId", "plotId"],
-  normalize: (doc) => {
-    const out = { ...doc };
-    const lat = parseFloat(out.lat);
-    const lng = parseFloat(out.lng);
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      out.lat = lat;
-      out.lng = lng;
-      out.location = { type: "Point", coordinates: [lng, lat] };
-    } else if (out.location && out.location.type === "Point" && Array.isArray(out.location.coordinates) && out.location.coordinates.length === 2) {
-      out.lng = Number(out.location.coordinates[0]);
-      out.lat = Number(out.location.coordinates[1]);
-    } else {
-      delete out.location;
-    }
-    return out;
-  }
+  normalize: normalizeTreeDoc
 }));
 app.use("/api/inventory", makeCrudRouter(erpModels.InventoryItem, { ...crudCtx, required: ["name"] }));
 app.use("/api/stock-movements", makeCrudRouter(erpModels.StockMovement, { ...crudCtx, required: ["date", "itemId", "type"] }));

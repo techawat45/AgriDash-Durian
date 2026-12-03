@@ -2,6 +2,11 @@
 const crypto = require("crypto");
 const express = require("express");
 const C = require("../public/js/lib/calc");
+const {
+  hydratePlotRead,
+  hydrateTreeRead,
+  syncGisData
+} = require("../lib/gisSync");
 
 function makeErpRouter(deps) {
   const {
@@ -43,7 +48,7 @@ function makeErpRouter(deps) {
     `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
   // ====== 1. โหลดข้อมูลทั้งระบบในคำขอเดียว ======
-  router.get("/workspace", auth, ensureReady, async (req, res) => {
+  const handleGetWorkspace = async (req, res) => {
     const userEmail = req.userEmail;
     const q = { userEmail, deletedAt: null };
     try {
@@ -83,10 +88,12 @@ function makeErpRouter(deps) {
 
       res.json({
         success: true,
+        source: "mongodb_atlas",
+        syncedAt: new Date().toISOString(),
         data: {
           orchards,
-          plots,
-          trees,
+          plots: plots.map(hydratePlotRead),
+          trees: trees.map(hydrateTreeRead),
           inventory,
           stockMovements,
           sprays,
@@ -104,7 +111,27 @@ function makeErpRouter(deps) {
     } catch (e) {
       res.status(500).json({ success: false, message: e.message });
     }
-  });
+  };
+  router.get("/workspace", auth, ensureReady, handleGetWorkspace);
+  router.get("/erp/workspace", auth, ensureReady, handleGetWorkspace);
+
+  // ====== 1.5 ซิงค์ข้อมูลแผนที่ GIS (แปลงและทะเบียนรายต้น) แบบปลอดภัย ======
+  const handleGisSync = async (req, res) => {
+    try {
+      const result = await syncGisData({
+        userEmail: req.userEmail,
+        Plot,
+        Tree,
+        body: req.body
+      });
+      res.json(result);
+    } catch (e) {
+      const status = e && e.status ? e.status : 500;
+      res.status(status).json({ success: false, message: e.message });
+    }
+  };
+  router.post("/erp/gis/sync", auth, ensureReady, handleGisSync);
+  router.post("/gis/sync", auth, ensureReady, handleGisSync);
 
   // ====== 2. ซื้อปัจจัยการผลิตเข้าคลัง + คำนวณต้นทุนเฉลี่ย + ลงสมุดบัญชีอัตโนมัติ ======
   router.post("/inventory/purchase", auth, ensureReady, async (req, res) => {

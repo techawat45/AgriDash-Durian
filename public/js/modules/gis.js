@@ -42,7 +42,175 @@ const AGRI_GIS = (() => {
   const markerById = new Map();
   const polyLayerByPlotId = new Map();
 
+  let gisDirty = false;
+  let gisSyncInFlight = false;
+  let workspaceOffline = false;
+  let lastSyncedAt = null;
+  const pendingDeletedTreeIds = new Set();
+  const pendingDeletedPlotIds = new Set();
+  let explicitEmptyTreesConfirmed = false;
+  let explicitEmptyPlotsConfirmed = false;
+
   const toast = (msg, type) => (typeof showToast === 'function' ? showToast(msg, type || 'success') : alert(msg));
+
+  function formatThaiTimeHHMM(dateInput) {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput || Date.now());
+    if (Number.isNaN(d.getTime())) return '00:00';
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function updateSaveStatusUI() {
+    const buttons = [$('gis-save-cloud-btn'), $('gis-table-save-btn')].filter(Boolean);
+    const badges = [$('gis-save-status-badge'), $('gis-table-save-status')].filter(Boolean);
+
+    buttons.forEach((btn) => {
+      btn.classList.toggle('loading', gisSyncInFlight);
+      btn.disabled = gisSyncInFlight;
+    });
+
+    let stateClass = 'is-synced';
+    let statusText = '';
+    if (gisSyncInFlight) {
+      stateClass = 'is-saving';
+      statusText = 'กำลังบันทึกลง MongoDB...';
+    } else if (gisDirty) {
+      stateClass = 'is-dirty';
+      statusText = 'ยังไม่บันทึกการเปลี่ยนแปลง';
+    } else if (workspaceOffline && !lastSyncedAt) {
+      stateClass = 'is-dirty';
+      statusText = 'โหมดออฟไลน์ — รอเชื่อมต่อ MongoDB';
+    } else {
+      stateClass = 'is-synced';
+      statusText = `บันทึกลง MongoDB แล้ว (เวลา ${formatThaiTimeHHMM(lastSyncedAt || new Date())} น.)`;
+    }
+
+    badges.forEach((badge) => {
+      badge.classList.remove('is-synced', 'is-dirty', 'is-saving');
+      badge.classList.add(stateClass);
+      const textEl = badge.querySelector('.gis-save-text');
+      if (textEl) textEl.innerText = statusText;
+      else badge.innerText = statusText;
+    });
+  }
+
+  function markGisDirty() {
+    gisDirty = true;
+    updateSaveStatusUI();
+  }
+
+  function upsertLocalTree(doc) {
+    if (!doc || !doc.id) return;
+    if (!Array.isArray(AGRI_DATA.state.trees)) AGRI_DATA.state.trees = [];
+    const list = AGRI_DATA.state.trees;
+    const idx = list.findIndex((x) => x.id === doc.id);
+    if (idx >= 0) list[idx] = { ...list[idx], ...doc, deletedAt: null };
+    else list.push({ ...doc, deletedAt: null });
+    pendingDeletedTreeIds.delete(doc.id);
+    explicitEmptyTreesConfirmed = false;
+    markGisDirty();
+  }
+
+  function upsertLocalTreesBulk(docs) {
+    if (!Array.isArray(docs) || !docs.length) return;
+    if (!Array.isArray(AGRI_DATA.state.trees)) AGRI_DATA.state.trees = [];
+    const list = AGRI_DATA.state.trees;
+    const indexById = new Map(list.map((t, i) => [t.id, i]));
+    docs.forEach((doc) => {
+      if (!doc || !doc.id) return;
+      const idx = indexById.get(doc.id);
+      if (idx !== undefined) {
+        list[idx] = { ...list[idx], ...doc, deletedAt: null };
+      } else {
+        indexById.set(doc.id, list.length);
+        list.push({ ...doc, deletedAt: null });
+      }
+      pendingDeletedTreeIds.delete(doc.id);
+    });
+    explicitEmptyTreesConfirmed = false;
+    markGisDirty();
+  }
+
+  function deleteLocalTreesByIds(ids, { isBulkOrFilterDelete = false } = {}) {
+    if (!Array.isArray(ids) || !ids.length) return;
+    const idSet = new Set(ids.map(String));
+    AGRI_DATA.state.trees = (AGRI_DATA.state.trees || []).filter((t) => !idSet.has(String(t.id)));
+    idSet.forEach((id) => pendingDeletedTreeIds.add(id));
+    const remainingActive = (AGRI_DATA.state.trees || []).filter((t) => t && !t.deletedAt);
+    if (isBulkOrFilterDelete && remainingActive.length === 0) {
+      explicitEmptyTreesConfirmed = true;
+    }
+    markGisDirty();
+  }
+
+  function updateLocalPlot(updatedPlot) {
+    if (!updatedPlot || !updatedPlot.id) return;
+    if (!Array.isArray(AGRI_DATA.state.plots)) AGRI_DATA.state.plots = [];
+    const list = AGRI_DATA.state.plots;
+    const idx = list.findIndex((p) => p.id === updatedPlot.id);
+    if (idx >= 0) list[idx] = { ...list[idx], ...updatedPlot };
+    else list.push(updatedPlot);
+    pendingDeletedPlotIds.delete(updatedPlot.id);
+    if (typeof O.syncFromState === 'function') O.syncFromState();
+    markGisDirty();
+  }
+
+  async function saveGisToMongo() {
+    if (gisSyncInFlight) return;
+    if (typeof AGRI_DATA === 'undefined' || typeof AGRI_DATA.syncGisToMongo !== 'function') {
+      toast('ระบบซิงค์ข้อมูลยังไม่พร้อม กรุณารีเฟรชหน้าจอ', 'error');
+      return;
+    }
+
+    const activePlots = (AGRI_DATA.state.plots || []).filter((p) => p && !p.deletedAt && !pendingDeletedPlotIds.has(p.id));
+    const activeTrees = (AGRI_DATA.state.trees || []).filter((t) => t && !t.deletedAt && !pendingDeletedTreeIds.has(t.id));
+    const deletedPlotIds = Array.from(pendingDeletedPlotIds);
+    const deletedTreeIds = Array.from(pendingDeletedTreeIds);
+
+    // Safe Sync: NEVER wipe MongoDB with empty arrays unless user explicitly confirmed bulk/filter delete leaving 0 items
+    const allowEmptyTrees = Boolean(explicitEmptyTreesConfirmed && activeTrees.length === 0);
+    const allowEmptyPlots = Boolean(explicitEmptyPlotsConfirmed && activePlots.length === 0);
+
+    gisSyncInFlight = true;
+    updateSaveStatusUI();
+    try {
+      const res = await AGRI_DATA.syncGisToMongo({
+        plots: activePlots,
+        trees: activeTrees,
+        deletedPlotIds,
+        deletedTreeIds,
+        allowEmptyTrees,
+        allowEmptyPlots
+      });
+
+      if (res && res.queued) {
+        toast('ขณะนี้อยู่ในโหมดออฟไลน์ — ข้อมูลถูกจัดเก็บคิวเพื่อรอซิงค์เข้า MongoDB อัตโนมัติ', 'warning');
+        return;
+      }
+      if (res && res.ok === false) {
+        throw new Error(res.message || 'ซิงค์ข้อมูลไม่สำเร็จ');
+      }
+
+      gisDirty = false;
+      workspaceOffline = false;
+      pendingDeletedTreeIds.clear();
+      pendingDeletedPlotIds.clear();
+      explicitEmptyTreesConfirmed = false;
+      explicitEmptyPlotsConfirmed = false;
+      lastSyncedAt = res && res.syncedAt ? new Date(res.syncedAt) : new Date();
+
+      renderMapLayers(false);
+      renderTreeTable();
+      updateBoundaryInfoBar();
+      updateSaveStatusUI();
+
+      toast(`บันทึกข้อมูลแปลงและต้นไม้ลง MongoDB สำเร็จ (เวลา ${formatThaiTimeHHMM(lastSyncedAt)} น.)`);
+    } catch (err) {
+      toast('บันทึกข้อมูลลง MongoDB ไม่สำเร็จ: ' + (err?.message || err), 'error');
+    } finally {
+      gisSyncInFlight = false;
+      updateSaveStatusUI();
+    }
+  }
 
   function ensureMap() {
     const box = $('gis-map-canvas');
@@ -112,13 +280,15 @@ const AGRI_GIS = (() => {
       });
 
       map.on(L.Draw.Event.EDITED, async (ev) => {
-        const layers = ev.layers;
-        layers.eachLayer(async (layer) => {
+        const edits = [];
+        ev.layers.eachLayer((layer) => {
           if (layer._agriPlotId) {
-            const gj = layer.toGeoJSON();
-            await savePlotBoundary(layer._agriPlotId, gj.geometry);
+            edits.push({ plotId: layer._agriPlotId, geometry: layer.toGeoJSON().geometry });
           }
         });
+        for (const item of edits) {
+          await savePlotBoundary(item.plotId, item.geometry);
+        }
       });
     }
 
@@ -174,13 +344,13 @@ const AGRI_GIS = (() => {
       note: ''
     };
     try {
-      await AGRI_DATA.save('trees', doc);
+      upsertLocalTree(doc);
       selectedTreeId = doc.id;
       renderMapLayers(false);
       renderTreeTable();
-      toast(`ปักหมุดต้น ${doc.treeCode} ในแปลง "${plot.name}" เรียบร้อย`);
+      toast(`ปักหมุดต้น ${doc.treeCode} ในแปลง "${plot.name}" แล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
     } catch (e) {
-      toast('บันทึกหมุดต้นไม้ไม่สำเร็จ: ' + e.message, 'error');
+      toast('ปักหมุดต้นไม้ไม่สำเร็จ: ' + e.message, 'error');
     }
   }
 
@@ -256,12 +426,12 @@ const AGRI_GIS = (() => {
       areaWah: parts.wah
     };
     try {
-      await O.savePlot(updated);
+      updateLocalPlot(updated);
       renderMapLayers(false);
       updateBoundaryInfoBar();
-      toast(`บันทึกขอบเขตแปลง "${plot.name}" สำเร็จ เนื้อที่ ${C.formatArea(parts)} (${decRai} ไร่)`);
+      toast(`วาดขอบเขตแปลง "${plot.name}" แล้ว เนื้อที่ ${C.formatArea(parts)} (${decRai} ไร่) — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
     } catch (e) {
-      toast('บันทึกขอบเขตแปลงไม่สำเร็จ: ' + e.message, 'error');
+      toast('อัปเดตขอบเขตแปลงไม่สำเร็จ: ' + e.message, 'error');
     }
   }
 
@@ -269,10 +439,10 @@ const AGRI_GIS = (() => {
     const plot = getSelectedTargetPlot();
     if (!plot || !plot.boundary) { toast('แปลงนี้ยังไม่มีเส้นขอบเขต', 'warning'); return; }
     if (!confirm(`ต้องการล้างเส้นขอบเขตของแปลง "${plot.name}" ใช่หรือไม่?`)) return;
-    await O.savePlot({ ...plot, boundary: null });
+    updateLocalPlot({ ...plot, boundary: null });
     renderMapLayers(false);
     updateBoundaryInfoBar();
-    toast('ล้างเส้นขอบเขตแปลงแล้ว');
+    toast('ล้างเส้นขอบเขตแปลงแล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB');
   }
 
   function toggleAddPointMode() {
@@ -472,18 +642,19 @@ const AGRI_GIS = (() => {
 
       m.on('popupopen', () => { if (typeof renderLucideIcons === 'function') renderLucideIcons(); });
       m.on('click', () => highlightTreeRowFromMap(t.id));
-      m.on('dragend', async () => {
+      m.on('dragend', () => {
         const pos = m.getLatLng();
         const newLat = Number(pos.lat.toFixed(6));
         const newLng = Number(pos.lng.toFixed(6));
-        await AGRI_DATA.save('trees', {
+        upsertLocalTree({
           ...t,
           lat: newLat,
           lng: newLng,
           location: { type: 'Point', coordinates: [newLng, newLat] }
         });
+        renderMapLayers(false);
         renderTreeTable();
-        toast(`ปรับตำแหน่งต้น ${t.treeCode} เรียบร้อย`);
+        toast(`ปรับตำแหน่งต้น ${t.treeCode} แล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
       });
 
       treeGroup.addLayer(m);
@@ -641,7 +812,7 @@ const AGRI_GIS = (() => {
         const oldIds = (AGRI_DATA.state.trees || [])
           .filter((t) => !t.deletedAt && t.plotId === plot.id)
           .map((t) => t.id);
-        if (oldIds.length) await AGRI_DATA.removeBulk('trees', oldIds, { hard: true });
+        if (oldIds.length) deleteLocalTreesByIds(oldIds, { isBulkOrFilterDelete: false });
       }
 
       const variety = $('grid-variety')?.value || 'หมอนทอง';
@@ -666,11 +837,11 @@ const AGRI_GIS = (() => {
         note: `แถวที่ ${pt.row} ต้นที่ ${pt.col}`
       }));
 
-      await AGRI_DATA.saveBulk('trees', docs);
+      upsertLocalTreesBulk(docs);
       closeGridGeneratorModal();
       renderMapLayers(true);
       renderTreeTable();
-      toast(`สร้างผังต้นทุเรียนอัตโนมัติ ${docs.length.toLocaleString('th-TH')} ต้น ลงในแปลง "${plot.name}" สำเร็จ`);
+      toast(`สร้างผังต้นทุเรียนอัตโนมัติ ${docs.length.toLocaleString('th-TH')} ต้น ลงในแปลง "${plot.name}" แล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
     } catch (err) {
       toast('สร้างผังระยะปลูกไม่สำเร็จ: ' + err.message, 'error');
     } finally {
@@ -870,13 +1041,13 @@ const AGRI_GIS = (() => {
     };
 
     try {
-      await AGRI_DATA.save('trees', doc);
+      upsertLocalTree(doc);
       closeTreeEditModal();
       renderMapLayers(false);
       renderTreeTable();
-      toast('บันทึกข้อมูลต้นไม้เรียบร้อย');
+      toast('อัปเดตข้อมูลต้นไม้แล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB');
     } catch (err) {
-      toast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
+      toast('อัปเดตข้อมูลไม่สำเร็จ: ' + err.message, 'error');
     }
   }
 
@@ -943,12 +1114,12 @@ const AGRI_GIS = (() => {
     const btn = $('bulk-edit-submit-btn');
     if (btn) btn.classList.add('loading');
     try {
-      await AGRI_DATA.saveBulk('trees', updatedDocs);
+      upsertLocalTreesBulk(updatedDocs);
       selectedTreeIds.clear();
       closeBulkEditModal();
       renderMapLayers(false);
       renderTreeTable();
-      toast(`อัปเดตข้อมูลสำเร็จ ${updatedDocs.length.toLocaleString('th-TH')} ต้น`);
+      toast(`อัปเดตข้อมูล ${updatedDocs.length.toLocaleString('th-TH')} ต้นแล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
     } catch (err) {
       toast('อัปเดตข้อมูลไม่สำเร็จ: ' + err.message, 'error');
     } finally {
@@ -1019,7 +1190,7 @@ const AGRI_GIS = (() => {
     const btn = $('bulk-move-submit-btn');
     if (btn) btn.classList.add('loading');
     try {
-      await AGRI_DATA.saveBulk('trees', updatedDocs);
+      upsertLocalTreesBulk(updatedDocs);
       const orc = O.getOrchard(targetOrchardId);
       const plt = O.getPlot(targetPlotId);
       const destLabel = orc && plt ? `${orc.name} > ${plt.name}` : (plt?.name || '');
@@ -1027,7 +1198,7 @@ const AGRI_GIS = (() => {
       closeBulkMoveModal();
       renderMapLayers(false);
       renderTreeTable();
-      toast(`ย้ายต้นไม้ ${updatedDocs.length.toLocaleString('th-TH')} ต้น ไปยัง "${destLabel}" และซิงค์คลาวด์เรียบร้อย`);
+      toast(`ย้ายต้นไม้ ${updatedDocs.length.toLocaleString('th-TH')} ต้น ไปยัง "${destLabel}" แล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
     } catch (err) {
       toast('ย้ายสวน/แปลงไม่สำเร็จ: ' + err.message, 'error');
     } finally {
@@ -1040,11 +1211,11 @@ const AGRI_GIS = (() => {
     if (!ids.length) { toast('กรุณาติ๊กเลือกต้นไม้ที่ต้องการลบก่อน', 'warning'); return; }
     if (!confirm(`ต้องการลบต้นไม้ที่เลือกทั้งหมด ${ids.length.toLocaleString('th-TH')} ต้น ออกจากทะเบียนใช่หรือไม่?`)) return;
     try {
-      await AGRI_DATA.removeBulk('trees', ids, { hard: true });
+      deleteLocalTreesByIds(ids, { isBulkOrFilterDelete: true });
       selectedTreeIds.clear();
       renderMapLayers(false);
       renderTreeTable();
-      toast(`ลบต้นไม้ที่เลือก ${ids.length.toLocaleString('th-TH')} ต้น เรียบร้อยแล้ว`);
+      toast(`ลบต้นไม้ที่เลือก ${ids.length.toLocaleString('th-TH')} ต้นแล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อยืนยันบน MongoDB`);
     } catch (err) {
       toast('ลบต้นไม้ไม่สำเร็จ: ' + err.message, 'error');
     }
@@ -1055,12 +1226,12 @@ const AGRI_GIS = (() => {
     const label = t?.treeCode ? ` "${t.treeCode}"` : 'นี้';
     if (!confirm(`ต้องการลบต้นไม้${label} ออกจากทะเบียนใช่หรือไม่?`)) return false;
     try {
-      await AGRI_DATA.remove('trees', id);
+      deleteLocalTreesByIds([id], { isBulkOrFilterDelete: false });
       selectedTreeIds.delete(id);
       if (selectedTreeId === id) selectedTreeId = '';
       renderMapLayers(false);
       renderTreeTable();
-      toast('ลบต้นไม้เรียบร้อยแล้ว');
+      toast('ลบต้นไม้แล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อยืนยันบน MongoDB');
       return true;
     } catch (err) {
       toast('ลบต้นไม้ไม่สำเร็จ: ' + err.message, 'error');
@@ -1079,10 +1250,11 @@ const AGRI_GIS = (() => {
     const trees = getFilteredTrees();
     if (!trees.length) { toast('ไม่มีต้นไม้ตามตัวกรองที่เลือก', 'warning'); return; }
     if (!confirm(`ต้องการลบต้นไม้ที่แสดงอยู่ทั้งหมด ${trees.length.toLocaleString('th-TH')} ต้น ใช่หรือไม่?`)) return;
-    await AGRI_DATA.removeBulk('trees', trees.map((t) => t.id), { hard: true });
+    deleteLocalTreesByIds(trees.map((t) => t.id), { isBulkOrFilterDelete: true });
+    selectedTreeIds.clear();
     renderMapLayers(false);
     renderTreeTable();
-    toast(`ลบต้นไม้ ${trees.length.toLocaleString('th-TH')} ต้น เรียบร้อยแล้ว`);
+    toast(`ลบต้นไม้ ${trees.length.toLocaleString('th-TH')} ต้นแล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อยืนยันบน MongoDB`);
   }
 
   // ====== นำเข้าและส่งออกไฟล์ .geojson และ .csv สำหรับแอป SW Maps ======
@@ -1278,11 +1450,11 @@ const AGRI_GIS = (() => {
       }
 
       if (importedBoundary) await savePlotBoundary(plot.id, importedBoundary);
-      if (importedTrees.length) await AGRI_DATA.saveBulk('trees', importedTrees);
+      if (importedTrees.length) upsertLocalTreesBulk(importedTrees);
 
       renderMapLayers(true);
       renderTreeTable();
-      toast(`นำเข้าสำเร็จ: ต้นไม้ ${importedTrees.length.toLocaleString('th-TH')} ต้น${importedBoundary ? ' และเส้นขอบเขตแปลง 1 แปลง' : ''}`);
+      toast(`นำเข้าสำเร็จ: ต้นไม้ ${importedTrees.length.toLocaleString('th-TH')} ต้น${importedBoundary ? ' และเส้นขอบเขตแปลง 1 แปลง' : ''} — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB`);
     } catch (err) {
       toast('นำเข้าไฟล์ไม่สำเร็จ: ' + err.message, 'error');
     } finally {
@@ -1312,6 +1484,8 @@ const AGRI_GIS = (() => {
     renderMapLayers(true);
     renderTreeTable();
     updateActivePlotBanner();
+    updateSaveStatusUI();
+    if (typeof renderLucideIcons === 'function') renderLucideIcons($('view-gis'));
   }
 
   function onFilterChange() {
@@ -1326,9 +1500,29 @@ const AGRI_GIS = (() => {
     updateActivePlotBanner();
   });
   AGRI_DATA.onChange((_, reason) => {
-    if (reason === 'trees' || reason === 'workspace' || reason === 'workspace-offline') {
+    if (reason === 'workspace') {
+      gisDirty = false;
+      workspaceOffline = false;
+      pendingDeletedTreeIds.clear();
+      pendingDeletedPlotIds.clear();
+      explicitEmptyTreesConfirmed = false;
+      explicitEmptyPlotsConfirmed = false;
+      lastSyncedAt = new Date();
+    } else if (reason === 'workspace-offline') {
+      workspaceOffline = true;
+    } else if (reason === 'flushed' && (!AGRI_DATA.pendingCount || AGRI_DATA.pendingCount() === 0)) {
+      gisDirty = false;
+      workspaceOffline = false;
+      pendingDeletedTreeIds.clear();
+      pendingDeletedPlotIds.clear();
+      explicitEmptyTreesConfirmed = false;
+      explicitEmptyPlotsConfirmed = false;
+      lastSyncedAt = new Date();
+    }
+    if (reason === 'trees' || reason === 'plots' || reason === 'gis-sync' || reason === 'flushed' || reason === 'workspace' || reason === 'workspace-offline') {
       if (map) renderMapLayers(false);
       renderTreeTable();
+      updateSaveStatusUI();
     }
   });
 
@@ -1336,6 +1530,7 @@ const AGRI_GIS = (() => {
     onGisViewShown: onViewShown,
     onGisFilterChange: onFilterChange,
     onGisTargetPlotChange: () => { updateBoundaryInfoBar(); updateActivePlotBanner(); focusSelectedPlotOnMap(); },
+    saveGisToMongo,
     startGisDrawBoundary: startDrawBoundary,
     undoGisDrawVertex: undoDrawVertex,
     finishGisDrawBoundary: finishManualDrawBoundary,
@@ -1373,5 +1568,5 @@ const AGRI_GIS = (() => {
     handleImportGISFile
   });
 
-  return { onViewShown, refreshSelects, renderTreeTable };
+  return { onViewShown, refreshSelects, renderTreeTable, saveGisToMongo };
 })();

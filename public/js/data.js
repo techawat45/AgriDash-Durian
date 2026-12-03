@@ -178,9 +178,8 @@ const AGRI_DATA = (() => {
 
   function applyOutbox(name, arr) {
     let out = [...(arr || [])];
-    readOutbox()
-      .filter((x) => x.kind === 'crud' && x.name === name)
-      .forEach((op) => {
+    readOutbox().forEach((op) => {
+      if (op.kind === 'crud' && op.name === name) {
         if (op.method === 'POST') {
           const i = out.findIndex((d) => d.id === op.id);
           if (i >= 0) out[i] = { ...out[i], ...op.body }; else out.push(op.body);
@@ -195,11 +194,31 @@ const AGRI_DATA = (() => {
           const idSet = new Set(op.ids || []);
           out = out.filter((d) => !idSet.has(d.id));
         }
-      });
+      } else if (op.kind === 'gis_sync' && op.body && (name === 'plots' || name === 'trees')) {
+        const items = name === 'plots' ? op.body.plots : op.body.trees;
+        const delIds = name === 'plots' ? op.body.deletedPlotIds : op.body.deletedTreeIds;
+        const allowEmpty = name === 'plots' ? op.body.allowEmptyPlots : op.body.allowEmptyTrees;
+        if (Array.isArray(items)) {
+          if (items.length === 0 && allowEmpty === true) {
+            out = [];
+          } else {
+            items.forEach((item) => {
+              if (!item || !item.id) return;
+              const i = out.findIndex((d) => d.id === item.id);
+              if (i >= 0) out[i] = { ...out[i], ...item }; else out.push(item);
+            });
+          }
+        }
+        if (Array.isArray(delIds) && delIds.length) {
+          const idSet = new Set(delIds.map(String));
+          out = out.filter((d) => !idSet.has(d.id));
+        }
+      }
+    });
     return out;
   }
 
-  // ====== โหลดข้อมูลทั้งหมดของบัญชีในคำขอเดียว ======
+  // ====== โหลดข้อมูลทั้งหมดของบัญชีในคำขอเดียว (ยึด MongoDB Atlas เป็น Source of Truth) ======
   async function loadWorkspace() {
     // 1. โหลดจากแคชก่อนเพื่อให้หน้าจอพร้อมใช้งานทันที
     for (const col of COLLECTIONS) {
@@ -209,7 +228,10 @@ const AGRI_DATA = (() => {
     }
 
     try {
-      const j = await request('GET', '/api/workspace');
+      if (typeof S.ensureToken === 'function' && !S.getToken()) {
+        await S.ensureToken();
+      }
+      const j = await request('GET', '/api/erp/workspace');
       const d = (j && j.data) || {};
       const pairs = [
         ['orchards', d.orchards],
@@ -671,16 +693,114 @@ const AGRI_DATA = (() => {
     }
   }
 
+  // ====== ซิงค์ข้อมูล GIS (แปลงและต้นไม้) ขึ้น MongoDB อย่างปลอดภัย ======
+  async function syncGisToMongo({
+    plots,
+    trees,
+    deletedPlotIds = [],
+    deletedTreeIds = [],
+    allowEmptyTrees = false,
+    allowEmptyPlots = false
+  } = {}) {
+    const hasPlots = Array.isArray(plots);
+    const hasTrees = Array.isArray(trees);
+    const plotList = hasPlots ? plots : [];
+    const treeList = hasTrees ? trees : [];
+    const delPlotIds = Array.isArray(deletedPlotIds)
+      ? [...new Set(deletedPlotIds.map((v) => String(v || '').trim()).filter(Boolean))]
+      : [];
+    const delTreeIds = Array.isArray(deletedTreeIds)
+      ? [...new Set(deletedTreeIds.map((v) => String(v || '').trim()).filter(Boolean))]
+      : [];
+
+    const beforePlots = await readCache('plots');
+    const beforeTrees = await readCache('trees');
+
+    let nextPlots;
+    if (hasPlots && plotList.length === 0 && allowEmptyPlots === true) {
+      nextPlots = [];
+    } else {
+      const plotMap = new Map(beforePlots.map((p) => [p.id, p]));
+      plotList.forEach((p) => {
+        if (p && p.id) plotMap.set(p.id, { ...(plotMap.get(p.id) || {}), ...p });
+      });
+      delPlotIds.forEach((id) => plotMap.delete(id));
+      nextPlots = [...plotMap.values()];
+    }
+
+    let nextTrees;
+    if (hasTrees && treeList.length === 0 && allowEmptyTrees === true) {
+      nextTrees = [];
+    } else {
+      const treeMap = new Map(beforeTrees.map((t) => [t.id, t]));
+      treeList.forEach((t) => {
+        if (t && t.id) treeMap.set(t.id, { ...(treeMap.get(t.id) || {}), ...t });
+      });
+      delTreeIds.forEach((id) => treeMap.delete(id));
+      nextTrees = [...treeMap.values()];
+    }
+
+    await writeCache('plots', nextPlots);
+    await writeCache('trees', nextTrees);
+
+    const payload = {
+      ...(hasPlots ? { plots: plotList } : {}),
+      ...(hasTrees ? { trees: treeList } : {}),
+      deletedPlotIds: delPlotIds,
+      deletedTreeIds: delTreeIds,
+      allowEmptyTrees: allowEmptyTrees === true,
+      allowEmptyPlots: allowEmptyPlots === true
+    };
+
+    try {
+      if (typeof S.ensureToken === 'function' && !S.getToken()) {
+        await S.ensureToken();
+      }
+      const res = await request('POST', '/api/erp/gis/sync', payload);
+      scheduleFlush();
+      emitChange('gis-sync');
+      return {
+        ok: Boolean(res && res.success !== false),
+        upsertedPlots: Number(res && res.upsertedPlots ? res.upsertedPlots : 0),
+        upsertedTrees: Number(res && res.upsertedTrees ? res.upsertedTrees : 0),
+        deletedPlots: Number(res && res.deletedPlots ? res.deletedPlots : 0),
+        deletedTrees: Number(res && res.deletedTrees ? res.deletedTrees : 0),
+        syncedAt: (res && res.syncedAt) || new Date().toISOString(),
+        queued: false
+      };
+    } catch (e) {
+      if (isPermanent(e)) {
+        await writeCache('plots', beforePlots);
+        await writeCache('trees', beforeTrees);
+        throw e;
+      }
+      enqueue({ kind: 'gis_sync', path: '/api/erp/gis/sync', method: 'POST', body: payload });
+      emitChange('gis-sync');
+      return {
+        ok: true,
+        upsertedPlots: plotList.length,
+        upsertedTrees: treeList.length,
+        deletedPlots: delPlotIds.length,
+        deletedTrees: delTreeIds.length,
+        syncedAt: new Date().toISOString(),
+        queued: true
+      };
+    }
+  }
+
   async function flush() {
     if (flushing) return { sent: 0, left: pendingCount() };
     flushing = true;
     let sent = 0;
     try {
       let q = readOutbox();
+      if (q.length && typeof S.ensureToken === 'function' && !S.getToken()) {
+        await S.ensureToken();
+      }
       while (q.length) {
         const op = q[0];
         try {
-          if (op.kind === 'tx') {
+          if (op.kind === 'tx' || op.kind === 'gis_sync') {
             await request(op.method, op.path, op.body);
           } else if (op.method === 'POST') {
             await request('POST', '/api/' + op.name, op.body);
@@ -716,6 +836,7 @@ const AGRI_DATA = (() => {
     setScope, getScope,
     loadWorkspace,
     list, save, saveBulk, remove, removeBulk,
+    syncGisToMongo,
     purchaseInventory, commitSpray, deleteSpray,
     payPayroll, deletePayroll,
     commitHarvest, deleteHarvest,
