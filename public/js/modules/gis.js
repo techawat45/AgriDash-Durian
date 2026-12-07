@@ -216,7 +216,8 @@ const AGRI_GIS = (() => {
     const box = $('gis-map-canvas');
     if (!box || typeof L === 'undefined') return null;
     if (map) {
-      setTimeout(() => map.invalidateSize(), 80);
+      map.invalidateSize({ animate: false });
+      setTimeout(() => map && map.invalidateSize({ animate: false }), 80);
       return map;
     }
 
@@ -295,6 +296,76 @@ const AGRI_GIS = (() => {
     map.on('click', onMapClick);
     renderMapLayers(true);
     return map;
+  }
+
+  function getPlotBoundaryGeoJSON(plot) {
+    if (!plot || typeof plot !== 'object') return null;
+    if (plot.boundary) return plot.boundary;
+    if (plot.boundaryGeoJSON) return plot.boundaryGeoJSON;
+    if (Array.isArray(plot.coords) && plot.coords.length >= 3) {
+      const ring = plot.coords
+        .map((pt) => {
+          if (Array.isArray(pt) && pt.length >= 2) return [Number(pt[1]), Number(pt[0])];
+          if (pt && typeof pt === 'object' && pt.lat != null && pt.lng != null) return [Number(pt.lng), Number(pt.lat)];
+          return null;
+        })
+        .filter((pt) => pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+      if (ring.length >= 3) {
+        if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) {
+          ring.push([...ring[0]]);
+        }
+        return { type: 'Polygon', coordinates: [ring] };
+      }
+    }
+    return null;
+  }
+
+  function getTreeLatLng(t) {
+    if (!t || t.deletedAt) return null;
+    const lat = t.lat != null && t.lat !== '' ? Number(t.lat) : (t.location?.coordinates?.[1] ?? null);
+    const lng = t.lng != null && t.lng !== '' ? Number(t.lng) : (t.location?.coordinates?.[0] ?? null);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    return [lat, lng];
+  }
+
+  function getPlotFocusTarget(plot) {
+    if (!plot || typeof L === 'undefined') return null;
+    const poly = polyLayerByPlotId.get(plot.id);
+    if (poly && poly.getBounds && poly.getBounds().isValid()) {
+      return { bounds: poly.getBounds(), zoom: 19 };
+    }
+    const boundary = getPlotBoundaryGeoJSON(plot);
+    if (boundary) {
+      try {
+        const tmp = L.geoJSON(boundary);
+        const b = tmp.getBounds();
+        if (b && b.isValid()) return { bounds: b, zoom: 19 };
+      } catch (e) {}
+    }
+    const plotTreePts = (AGRI_DATA.state.trees || [])
+      .filter((t) => !t.deletedAt && t.plotId === plot.id)
+      .map(getTreeLatLng)
+      .filter(Boolean);
+    if (plotTreePts.length === 1) {
+      return { center: plotTreePts[0], zoom: 18 };
+    }
+    if (plotTreePts.length > 1) {
+      return { bounds: L.latLngBounds(plotTreePts), zoom: 18 };
+    }
+    const pLat = plot.lat != null && plot.lat !== '' ? Number(plot.lat) : NaN;
+    const pLng = plot.lng != null && plot.lng !== '' ? Number(plot.lng) : NaN;
+    if (Number.isFinite(pLat) && Number.isFinite(pLng)) {
+      return { center: [pLat, pLng], zoom: 17 };
+    }
+    const orchard = O.getOrchard(plot.orchardId);
+    if (orchard) {
+      const oLat = orchard.lat != null && orchard.lat !== '' ? Number(orchard.lat) : NaN;
+      const oLng = orchard.lng != null && orchard.lng !== '' ? Number(orchard.lng) : NaN;
+      if (Number.isFinite(oLat) && Number.isFinite(oLng)) {
+        return { center: [oLat, oLng], zoom: 17 };
+      }
+    }
+    return null;
   }
 
   function getSelectedTargetPlot() {
@@ -421,6 +492,7 @@ const AGRI_GIS = (() => {
     const updated = {
       ...plot,
       boundary: geometry,
+      boundaryGeoJSON: geometry,
       areaRai: decRai,
       areaNgan: parts.ngan,
       areaWah: parts.wah
@@ -437,9 +509,9 @@ const AGRI_GIS = (() => {
 
   async function clearSelectedPlotBoundary() {
     const plot = getSelectedTargetPlot();
-    if (!plot || !plot.boundary) { toast('แปลงนี้ยังไม่มีเส้นขอบเขต', 'warning'); return; }
+    if (!plot || !getPlotBoundaryGeoJSON(plot)) { toast('แปลงนี้ยังไม่มีเส้นขอบเขต', 'warning'); return; }
     if (!confirm(`ต้องการล้างเส้นขอบเขตของแปลง "${plot.name}" ใช่หรือไม่?`)) return;
-    updateLocalPlot({ ...plot, boundary: null });
+    updateLocalPlot({ ...plot, boundary: null, boundaryGeoJSON: null, coords: null });
     renderMapLayers(false);
     updateBoundaryInfoBar();
     toast('ล้างเส้นขอบเขตแปลงแล้ว — กด "บันทึกข้อมูลแปลงและต้นไม้" เพื่อบันทึกลง MongoDB');
@@ -572,6 +644,7 @@ const AGRI_GIS = (() => {
     polyLayerByPlotId.clear();
 
     const scope = $('gis-filter-scope')?.value || 'all';
+    const activeTargetPlot = getSelectedTargetPlot();
     const plots = O.allPlots().filter((p) => {
       if (p.active === false) return false;
       if (scope.startsWith('o:')) return p.orchardId === scope.slice(2);
@@ -583,23 +656,26 @@ const AGRI_GIS = (() => {
 
     // 1. วาดขอบเขตแปลง (Polygon)
     plots.forEach((p) => {
-      if (!p.boundary) return;
+      const boundary = getPlotBoundaryGeoJSON(p);
+      if (!boundary) return;
+      const isTargetPlot = Boolean(activeTargetPlot && p.id === activeTargetPlot.id);
       try {
-        const geoLayer = L.geoJSON(p.boundary, {
+        const geoLayer = L.geoJSON(boundary, {
           style: {
             color: p.color || '#10b981',
-            weight: 3,
+            weight: isTargetPlot ? 4 : 2.5,
             fillColor: p.color || '#10b981',
-            fillOpacity: 0.16
+            fillOpacity: isTargetPlot ? 0.24 : 0.12
           }
         });
         geoLayer.eachLayer((lyr) => {
           lyr._agriPlotId = p.id;
-          const sqm = C.polygonAreaSqm(p.boundary);
+          const sqm = C.polygonAreaSqm(boundary);
           const areaTxt = C.formatArea(C.sqmToThaiParts(sqm));
           lyr.bindTooltip(`<strong>${O.esc(p.name)}</strong><br>${O.esc(areaTxt)}`, { permanent: false, direction: 'center' });
           polygonGroup.addLayer(lyr);
           polyLayerByPlotId.set(p.id, lyr);
+          if (isTargetPlot && lyr.bringToFront) lyr.bringToFront();
           if (lyr.getBounds) {
             const b = lyr.getBounds();
             if (b.isValid()) {
@@ -613,9 +689,9 @@ const AGRI_GIS = (() => {
     // 2. วาดหมุดพิกัดรายต้น (Point)
     const trees = getFilteredTrees();
     trees.forEach((t) => {
-      const lat = t.lat != null ? Number(t.lat) : (t.location?.coordinates?.[1] ?? null);
-      const lng = t.lng != null ? Number(t.lng) : (t.location?.coordinates?.[0] ?? null);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      const pt = getTreeLatLng(t);
+      if (!pt) return;
+      const [lat, lng] = pt;
 
       const isSel = t.id === selectedTreeId;
       const m = L.marker([lat, lng], {
@@ -663,11 +739,35 @@ const AGRI_GIS = (() => {
     });
 
     if (autoFit) {
-      if (boundsPts.length) {
-        map.fitBounds(L.latLngBounds(boundsPts), { padding: [28, 28], maxZoom: 18 });
+      map.invalidateSize({ animate: false });
+      if (boundsPts.length === 1) {
+        map.setView(boundsPts[0], 18, { animate: true });
+      } else if (boundsPts.length > 1) {
+        map.fitBounds(L.latLngBounds(boundsPts), { padding: [28, 28], maxZoom: 18, animate: true });
       } else {
-        const orc = O.activeOrchards().find((o) => o.lat != null && o.lng != null);
-        if (orc) map.setView([Number(orc.lat), Number(orc.lng)], 16);
+        let fallbackTarget = null;
+        if (scope.startsWith('p:')) {
+          fallbackTarget = getPlotFocusTarget(O.getPlot(scope.slice(2)));
+        } else if (scope.startsWith('o:')) {
+          const scopeOrc = O.getOrchard(scope.slice(2));
+          if (scopeOrc && scopeOrc.lat != null && scopeOrc.lng != null) {
+            fallbackTarget = { center: [Number(scopeOrc.lat), Number(scopeOrc.lng)], zoom: 16 };
+          }
+        }
+        if (!fallbackTarget) {
+          fallbackTarget = getPlotFocusTarget(activeTargetPlot);
+        }
+        if (!fallbackTarget) {
+          const orc = O.activeOrchards().find((o) => o.lat != null && o.lng != null);
+          if (orc) fallbackTarget = { center: [Number(orc.lat), Number(orc.lng)], zoom: 16 };
+        }
+        if (fallbackTarget) {
+          if (fallbackTarget.bounds && fallbackTarget.bounds.isValid()) {
+            map.fitBounds(fallbackTarget.bounds, { padding: [28, 28], maxZoom: fallbackTarget.zoom || 18, animate: true });
+          } else if (fallbackTarget.center) {
+            map.setView(fallbackTarget.center, fallbackTarget.zoom || 16, { animate: true });
+          }
+        }
       }
     }
     updateBoundaryInfoBar();
@@ -682,8 +782,9 @@ const AGRI_GIS = (() => {
       return;
     }
     const treeCount = (AGRI_DATA.state.trees || []).filter((t) => !t.deletedAt && t.plotId === plot.id).length;
-    if (plot.boundary) {
-      const sqm = C.polygonAreaSqm(plot.boundary);
+    const boundary = getPlotBoundaryGeoJSON(plot);
+    if (boundary) {
+      const sqm = C.polygonAreaSqm(boundary);
       const areaTxt = C.formatArea(C.sqmToThaiParts(sqm));
       el.innerHTML = `<i data-lucide="ruler"></i> แปลง "${O.esc(plot.name)}": วาดขอบเขตแล้ว เนื้อที่ ${O.esc(areaTxt)} · ต้นไม้ในทะเบียน ${treeCount.toLocaleString('th-TH')} ต้น`;
     } else {
@@ -721,14 +822,13 @@ const AGRI_GIS = (() => {
     ensureMap();
     const plot = getSelectedTargetPlot();
     if (!plot || !map) return;
-    const poly = polyLayerByPlotId.get(plot.id);
-    if (poly && poly.getBounds && poly.getBounds().isValid()) {
-      map.fitBounds(poly.getBounds(), { padding: [24, 24], maxZoom: 19 });
-      return;
-    }
-    const orchard = O.getOrchard(plot.orchardId);
-    if (orchard && orchard.lat != null && orchard.lng != null) {
-      map.setView([Number(orchard.lat), Number(orchard.lng)], 17);
+    map.invalidateSize({ animate: false });
+    const target = getPlotFocusTarget(plot);
+    if (!target) return;
+    if (target.bounds && target.bounds.isValid()) {
+      map.fitBounds(target.bounds, { padding: [28, 28], maxZoom: target.zoom || 19, animate: true });
+    } else if (target.center) {
+      map.setView(target.center, target.zoom || 17, { animate: true });
     }
   }
 
@@ -739,7 +839,7 @@ const AGRI_GIS = (() => {
       toast('กรุณาสร้างและเลือกแปลงก่อนสร้างผังระยะปลูก', 'error');
       return;
     }
-    if (!plot.boundary) {
+    if (!getPlotBoundaryGeoJSON(plot)) {
       toast(`กรุณาวาดเส้นขอบเขตของแปลง "${plot.name}" บนแผนที่ก่อน เพื่อให้ระบบวางผังต้นไม้ลงในขอบเขตแปลง`, 'error');
       return;
     }
@@ -772,8 +872,9 @@ const AGRI_GIS = (() => {
   function previewGridGenerator() {
     const plot = getSelectedTargetPlot();
     const el = $('grid-preview-count');
-    if (!plot || !plot.boundary || !el) return;
-    const pts = C.generateTreeGrid(plot.boundary, {
+    const boundary = getPlotBoundaryGeoJSON(plot);
+    if (!plot || !boundary || !el) return;
+    const pts = C.generateTreeGrid(boundary, {
       spacingX: $('grid-sx')?.value,
       spacingY: $('grid-sy')?.value,
       angleDeg: $('grid-angle')?.value,
@@ -787,11 +888,12 @@ const AGRI_GIS = (() => {
   async function executeGridGenerator(e) {
     if (e) e.preventDefault();
     const plot = getSelectedTargetPlot();
-    if (!plot || !plot.boundary) return;
+    const boundary = getPlotBoundaryGeoJSON(plot);
+    if (!plot || !boundary) return;
 
     const sx = Math.max(2, C.num($('grid-sx')?.value) || 8);
     const sy = Math.max(2, C.num($('grid-sy')?.value) || 8);
-    const pts = C.generateTreeGrid(plot.boundary, {
+    const pts = C.generateTreeGrid(boundary, {
       spacingX: sx,
       spacingY: sy,
       angleDeg: $('grid-angle')?.value,
@@ -1272,7 +1374,8 @@ const AGRI_GIS = (() => {
     const features = [];
     const scope = $('gis-filter-scope')?.value || 'all';
     O.allPlots().forEach((p) => {
-      if (p.active === false || !p.boundary) return;
+      const boundary = getPlotBoundaryGeoJSON(p);
+      if (p.active === false || !boundary) return;
       if (scope.startsWith('o:') && p.orchardId !== scope.slice(2)) return;
       if (scope.startsWith('p:') && p.id !== scope.slice(2)) return;
       const orc = O.getOrchard(p.orchardId);
@@ -1287,7 +1390,7 @@ const AGRI_GIS = (() => {
           main_variety: p.mainVariety || '',
           spacing: `${p.spacingX || 8}x${p.spacingY || 8}`
         },
-        geometry: p.boundary.type === 'Feature' ? p.boundary.geometry : p.boundary
+        geometry: boundary.type === 'Feature' ? boundary.geometry : boundary
       });
     });
 
@@ -1489,8 +1592,51 @@ const AGRI_GIS = (() => {
   }
 
   function onFilterChange() {
+    const scope = $('gis-filter-scope')?.value || 'all';
+    const targetSel = $('gis-target-plot');
+    if (targetSel) {
+      if (scope.startsWith('p:') && Array.from(targetSel.options).some((op) => op.value === scope)) {
+        targetSel.value = scope;
+      } else if (scope.startsWith('o:')) {
+        const oid = scope.slice(2);
+        const curPlot = getSelectedTargetPlot();
+        if (!curPlot || curPlot.orchardId !== oid) {
+          const firstPlot = O.plotsOf(oid, true)[0];
+          if (firstPlot && Array.from(targetSel.options).some((op) => op.value === 'p:' + firstPlot.id)) {
+            targetSel.value = 'p:' + firstPlot.id;
+          }
+        }
+      }
+    }
+    updateBoundaryInfoBar();
+    updateActivePlotBanner();
     renderMapLayers(true);
     renderTreeTable();
+  }
+
+  function onTargetPlotChange() {
+    const plot = getSelectedTargetPlot();
+    const filterSel = $('gis-filter-scope');
+    let filterAdjusted = false;
+    if (plot && filterSel) {
+      const fVal = filterSel.value || 'all';
+      const targetVal = 'p:' + plot.id;
+      const excludedByPlot = fVal.startsWith('p:') && fVal !== targetVal;
+      const excludedByOrchard = fVal.startsWith('o:') && fVal.slice(2) !== plot.orchardId;
+      if (excludedByPlot || excludedByOrchard) {
+        if (Array.from(filterSel.options).some((op) => op.value === targetVal)) {
+          filterSel.value = targetVal;
+        } else {
+          filterSel.value = 'all';
+        }
+        filterAdjusted = true;
+      }
+    }
+    updateBoundaryInfoBar();
+    updateActivePlotBanner();
+    if (map) renderMapLayers(false);
+    if (filterAdjusted) renderTreeTable();
+    focusSelectedPlotOnMap();
   }
 
   O.onChange(() => {
@@ -1529,7 +1675,7 @@ const AGRI_GIS = (() => {
   Object.assign(window, {
     onGisViewShown: onViewShown,
     onGisFilterChange: onFilterChange,
-    onGisTargetPlotChange: () => { updateBoundaryInfoBar(); updateActivePlotBanner(); focusSelectedPlotOnMap(); },
+    onGisTargetPlotChange: onTargetPlotChange,
     saveGisToMongo,
     startGisDrawBoundary: startDrawBoundary,
     undoGisDrawVertex: undoDrawVertex,
