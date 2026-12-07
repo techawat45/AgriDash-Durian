@@ -50,6 +50,7 @@ const AGRI_GIS = (() => {
   const pendingDeletedPlotIds = new Set();
   let explicitEmptyTreesConfirmed = false;
   let explicitEmptyPlotsConfirmed = false;
+  let hasExplicitFilterScope = false;
 
   const toast = (msg, type) => (typeof showToast === 'function' ? showToast(msg, type || 'success') : alert(msg));
 
@@ -442,6 +443,7 @@ const AGRI_GIS = (() => {
     if (bar) bar.classList.remove('hidden');
     const hint = $('gis-draw-hint');
     if (hint) hint.innerText = `กำลังวาดขอบเขตแปลง "${plot.name}" — แตะปักมุมรอบแปลงบนแผนที่อย่างน้อย 3 จุด`;
+    updateEmptyPlotNotice();
   }
 
   function undoDrawVertex() {
@@ -472,6 +474,7 @@ const AGRI_GIS = (() => {
     manualDrawPts = [];
     if (manualDrawPolyline && map) { map.removeLayer(manualDrawPolyline); manualDrawPolyline = null; }
     $('gis-draw-toolbar')?.classList.add('hidden');
+    updateEmptyPlotNotice();
   }
 
   async function saveDrawnBoundaryForSelectedPlot(geometry) {
@@ -523,6 +526,23 @@ const AGRI_GIS = (() => {
     updateModeButtons();
     updateActivePlotBanner();
     if (addPointMode) toast('โหมดปักหมุดรายต้นเปิดแล้ว — แตะตำแหน่งต้นทุเรียนบนแผนที่ได้เลย');
+  }
+
+  function updateEmptyPlotNotice() {
+    const notice = $('gis-empty-plot-notice');
+    const nameEl = $('gis-empty-plot-name');
+    if (!notice || !nameEl) return;
+    const scope = $('gis-filter-scope')?.value || 'all';
+    const plot = getSelectedTargetPlot();
+    const isIsolated = Boolean(plot && scope === ('p:' + plot.id));
+    const hasBoundary = plot ? Boolean(getPlotBoundaryGeoJSON(plot)) : false;
+    const plotTrees = plot ? (AGRI_DATA.state.trees || []).filter((t) => !t.deletedAt && t.plotId === plot.id).length : 0;
+    const shouldShow = isIsolated && !hasBoundary && plotTrees === 0 && !manualDrawMode;
+    notice.classList.toggle('hidden', !shouldShow);
+    if (!shouldShow) return;
+    const orchard = O.getOrchard(plot.orchardId);
+    nameEl.innerText = orchard ? `${orchard.name} > ${plot.name}` : plot.name;
+    if (typeof renderLucideIcons === 'function') renderLucideIcons(notice);
   }
 
   function updateActivePlotBanner() {
@@ -771,6 +791,7 @@ const AGRI_GIS = (() => {
       }
     }
     updateBoundaryInfoBar();
+    updateEmptyPlotNotice();
   }
 
   function updateBoundaryInfoBar() {
@@ -1576,7 +1597,13 @@ const AGRI_GIS = (() => {
     if (filterSel) {
       const prev = filterSel.value || 'all';
       filterSel.innerHTML = O.optionsHTML({ includeAll: true, allLabel: 'ทุกสวนและทุกแปลง', includeCommon: false, allowOrchardLevel: true });
-      if (Array.from(filterSel.options).some((op) => op.value === prev)) filterSel.value = prev;
+      const activePlot = getSelectedTargetPlot();
+      const targetScope = activePlot ? ('p:' + activePlot.id) : '';
+      if (!hasExplicitFilterScope && targetScope && Array.from(filterSel.options).some((op) => op.value === targetScope)) {
+        filterSel.value = targetScope;
+      } else if (Array.from(filterSel.options).some((op) => op.value === prev)) {
+        filterSel.value = prev;
+      }
     }
   }
 
@@ -1587,6 +1614,7 @@ const AGRI_GIS = (() => {
     renderMapLayers(true);
     renderTreeTable();
     updateActivePlotBanner();
+    updateEmptyPlotNotice();
     updateSaveStatusUI();
     if (typeof renderLucideIcons === 'function') renderLucideIcons($('view-gis'));
   }
@@ -1594,10 +1622,14 @@ const AGRI_GIS = (() => {
   function onFilterChange() {
     const scope = $('gis-filter-scope')?.value || 'all';
     const targetSel = $('gis-target-plot');
-    if (targetSel) {
-      if (scope.startsWith('p:') && Array.from(targetSel.options).some((op) => op.value === scope)) {
+    if (scope.startsWith('p:')) {
+      hasExplicitFilterScope = false;
+      if (targetSel && Array.from(targetSel.options).some((op) => op.value === scope)) {
         targetSel.value = scope;
-      } else if (scope.startsWith('o:')) {
+      }
+    } else {
+      hasExplicitFilterScope = true;
+      if (targetSel && scope.startsWith('o:')) {
         const oid = scope.slice(2);
         const curPlot = getSelectedTargetPlot();
         if (!curPlot || curPlot.orchardId !== oid) {
@@ -1610,6 +1642,7 @@ const AGRI_GIS = (() => {
     }
     updateBoundaryInfoBar();
     updateActivePlotBanner();
+    updateEmptyPlotNotice();
     renderMapLayers(true);
     renderTreeTable();
   }
@@ -1617,25 +1650,20 @@ const AGRI_GIS = (() => {
   function onTargetPlotChange() {
     const plot = getSelectedTargetPlot();
     const filterSel = $('gis-filter-scope');
-    let filterAdjusted = false;
+    let filterChanged = false;
+    hasExplicitFilterScope = false;
     if (plot && filterSel) {
-      const fVal = filterSel.value || 'all';
       const targetVal = 'p:' + plot.id;
-      const excludedByPlot = fVal.startsWith('p:') && fVal !== targetVal;
-      const excludedByOrchard = fVal.startsWith('o:') && fVal.slice(2) !== plot.orchardId;
-      if (excludedByPlot || excludedByOrchard) {
-        if (Array.from(filterSel.options).some((op) => op.value === targetVal)) {
-          filterSel.value = targetVal;
-        } else {
-          filterSel.value = 'all';
-        }
-        filterAdjusted = true;
+      if (filterSel.value !== targetVal && Array.from(filterSel.options).some((op) => op.value === targetVal)) {
+        filterSel.value = targetVal;
+        filterChanged = true;
       }
     }
     updateBoundaryInfoBar();
     updateActivePlotBanner();
+    updateEmptyPlotNotice();
     if (map) renderMapLayers(false);
-    if (filterAdjusted) renderTreeTable();
+    if (filterChanged) renderTreeTable();
     focusSelectedPlotOnMap();
   }
 
@@ -1644,6 +1672,7 @@ const AGRI_GIS = (() => {
     if (map) renderMapLayers(false);
     renderTreeTable();
     updateActivePlotBanner();
+    updateEmptyPlotNotice();
   });
   AGRI_DATA.onChange((_, reason) => {
     if (reason === 'workspace') {

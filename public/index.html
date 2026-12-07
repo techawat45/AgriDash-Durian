@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
   <link rel="stylesheet" href="css/style.css?v=8.3">
-  <link rel="stylesheet" href="css/modules.css?v=8.5">
+  <link rel="stylesheet" href="css/modules.css?v=8.7">
   <script>
     (function () {
       try {
@@ -941,6 +941,16 @@
           </div>
           <button type="button" id="gis-banner-change-plot-btn" class="btn btn-outline gis-banner-change-btn" onclick="changeGisTargetPlotFromBanner()">
             <i data-lucide="arrow-left-right"></i> เปลี่ยนแปลง
+          </button>
+        </div>
+
+        <div id="gis-empty-plot-notice" class="gis-empty-plot-notice hidden" role="status" aria-live="polite">
+          <div class="gis-empty-plot-text">
+            <span class="gis-empty-plot-icon"><i data-lucide="compass"></i></span>
+            <span>แปลง "<strong id="gis-empty-plot-name">-</strong>" ยังไม่มีขอบเขตแปลงและยังไม่มีต้นไม้ — กด <strong>"วาดขอบเขตแปลง"</strong> เพื่อเริ่มสร้างผังของแปลงนี้ได้เลย</span>
+          </div>
+          <button type="button" id="gis-empty-draw-btn" class="btn btn-primary gis-empty-draw-btn" onclick="startGisDrawBoundary()">
+            <i data-lucide="pentagon"></i> วาดขอบเขตแปลง
           </button>
         </div>
 
@@ -3613,7 +3623,7 @@
   <script src="js/modules/orchards.js?v=8.4"></script>
   <script src="js/modules/dashboard.js?v=7.5"></script>
   <script src="js/modules/bento.js?v=7.9"></script>
-  <script src="js/modules/gis.js?v=8.6"></script>
+  <script src="js/modules/gis.js?v=8.7"></script>
   <script src="js/modules/operations.js?v=8.4"></script>
   <script src="js/modules/workforce.js?v=8.4"></script>
   <script src="js/modules/harvest.js?v=8.4"></script>

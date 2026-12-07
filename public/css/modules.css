@@ -1092,6 +1092,62 @@ html[data-theme="light"] .gis-active-plot-text strong {
 html[data-theme="light"] .gis-active-plot-icon {
   color: #059669;
 }
+.gis-empty-plot-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, rgba(59, 130, 246, 0.14) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(245, 158, 11, 0.5);
+  color: var(--text-primary);
+}
+html[data-theme="light"] .gis-empty-plot-notice {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, rgba(59, 130, 246, 0.08) 100%);
+  border-color: #d97706;
+}
+.gis-empty-plot-text {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  flex: 1 1 240px;
+}
+.gis-empty-plot-text strong {
+  color: #fbbf24;
+  font-weight: 800;
+}
+html[data-theme="light"] .gis-empty-plot-text strong {
+  color: #b45309;
+}
+.gis-empty-plot-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+html[data-theme="light"] .gis-empty-plot-icon {
+  color: #b45309;
+}
+.gis-empty-draw-btn {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
 .gis-banner-change-btn {
   height: 36px !important;
   min-height: 36px !important;
