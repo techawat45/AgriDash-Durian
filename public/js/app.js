@@ -575,13 +575,27 @@ function renderFieldLogs() {
     const tr = document.createElement('tr');
     const cost = safeNum(log.cost);
     const plotLabel = typeof AGRI_ORCHARDS !== 'undefined' ? (AGRI_ORCHARDS.entryLabel(log) || log.plot || '') : (log.plot || '');
+    const sprayId = log.refType === 'spray' && log.refId ? String(log.refId) : '';
+    const hasSprayModal = Boolean(sprayId && typeof openSprayDetailModal === 'function');
+    if (hasSprayModal) {
+      tr.className = 'spray-clickable-row';
+      tr.title = 'คลิกเพื่อดูรายละเอียดสูตรพ่นยาของวันนี้';
+      tr.onclick = () => openSprayDetailModal(sprayId);
+    }
+    const actionBtns = hasSprayModal
+      ? `<span class="table-actions-group">` +
+        `<button type="button" class="btn-icon" onclick="event.stopPropagation(); openSprayDetailModal('${escapeHtml(sprayId)}')" title="ดูรายละเอียด"><i data-lucide="eye"></i></button>` +
+        `<button type="button" class="btn-icon" onclick="event.stopPropagation(); openSprayDetailModal('${escapeHtml(sprayId)}', true)" title="แก้ไข"><i data-lucide="pencil"></i></button>` +
+        `<button type="button" class="btn-icon danger" onclick="event.stopPropagation(); deleteFieldLog('${escapeHtml(log.id || '')}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button>` +
+        `</span>`
+      : `<button type="button" class="btn-icon danger" onclick="deleteFieldLog('${escapeHtml(log.id || '')}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button>`;
     tr.innerHTML = `
       <td data-label="วันที่" style="font-weight:700;white-space:nowrap;">${escapeHtml(formatDateSlashThai(log.date))}</td>
       <td data-label="สวน / แปลง" style="font-weight:800;color:var(--text-primary)">${escapeHtml(plotLabel)}</td>
       <td data-label="กิจกรรม"><span class="badge-op">${escapeHtml(log.activity || '')}</span></td>
       <td data-label="รายละเอียด" style="font-size:0.88rem;color:var(--text-secondary)">${escapeHtml(log.detail || '-')}</td>
       <td data-label="ค่าใช้จ่าย" style="text-align:right;font-weight:800;color:var(--text-primary)">฿${cost.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-      <td data-label="จัดการ" style="text-align:center"><button class="btn-icon danger" onclick="deleteFieldLog('${escapeHtml(log.id || '')}')" title="ลบรายการ"><i data-lucide="trash-2"></i></button></td>
+      <td data-label="จัดการ" style="text-align:center;white-space:nowrap;">${actionBtns}</td>
     `;
     tbody.appendChild(tr);
   });

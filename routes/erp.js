@@ -257,13 +257,245 @@ function makeErpRouter(deps) {
     }
   });
 
-  // ====== 3. บันทึกการพ่นยา 1 คลิก → ตัดสต็อก + บันทึก PHI + ลงสมุดบัญชีแยกตามแปลง ======
+  // ====== 3. บันทึกและแก้ไขการพ่นยา → ตัด/คืนสต็อก + บันทึก PHI + ลงสมุดบัญชีแยกตามแปลง ======
+  function normalizeSprayIngredients(raw) {
+    return Array.isArray(raw)
+      ? raw.filter((x) => C.num(x.ratePer200L) > 0 && (x.itemId || x.name))
+      : [];
+  }
+
+  async function reverseSprayEffects({ userEmail, sprayId, deleteFieldLog = false }) {
+    const movs = await StockMovement.find({ userEmail, refType: "spray", refId: sprayId, deletedAt: null });
+    const reversedItemIds = [];
+    for (const m of movs) {
+      if (m.itemId) reversedItemIds.push(m.itemId);
+      if (m.itemId && m.qty > 0) {
+        await InventoryItem.updateOne(
+          { id: m.itemId, userEmail },
+          { $inc: { stockQty: C.round4(m.qty) } }
+        );
+      }
+      m.deletedAt = new Date();
+      await m.save();
+    }
+
+    await AccEntryModel.deleteMany({ userEmail, refType: "spray", refId: sprayId });
+    if (deleteFieldLog) {
+      await FieldLogModel.deleteMany({ userEmail, refType: "spray", refId: sprayId });
+    }
+    return { reversedMovements: movs.length, reversedItemIds };
+  }
+
+  async function applySprayPlan({ userEmail, sprayId, body, extraInventoryItemIds = [] }) {
+    const b = body || {};
+    const date = b.date || new Date().toISOString().slice(0, 10);
+    const rawIngs = normalizeSprayIngredients(b.ingredients);
+
+    const itemIds = rawIngs.map((x) => x.itemId).filter(Boolean);
+    const invDocs = itemIds.length
+      ? await InventoryItem.find({ userEmail, id: { $in: itemIds }, deletedAt: null })
+      : [];
+    const invMap = new Map(invDocs.map((d) => [d.id, d]));
+
+    const plan = C.calculateSprayPlan({
+      date,
+      tankSize: b.tankSize || 1000,
+      tanks: b.tanks || 1,
+      ingredients: rawIngs.map((ing) => ({
+        ...ing,
+        inventoryItem: ing.itemId ? invMap.get(ing.itemId) : undefined
+      }))
+    });
+
+    // ตัดสต็อกจากคลังและสร้าง StockMovement
+    const movements = [];
+    for (let idx = 0; idx < plan.items.length; idx++) {
+      const line = plan.items[idx];
+      if (line.itemId && invMap.has(line.itemId) && line.stockDeducted > 0) {
+        const doc = invMap.get(line.itemId);
+        doc.stockQty = Math.max(0, C.round4(C.num(doc.stockQty) - line.stockDeducted));
+        await doc.save();
+
+        const movId = `mov-${sprayId}-${idx + 1}`;
+        const mov = await StockMovement.findOneAndUpdate(
+          { id: movId, userEmail },
+          {
+            $set: {
+              id: movId,
+              userEmail,
+              date,
+              itemId: doc.id,
+              itemName: doc.name,
+              type: "out",
+              qty: line.stockDeducted,
+              unit: doc.unit,
+              unitPrice: line.unitCost,
+              totalCost: line.cost,
+              orchardId: b.orchardId || "",
+              plotId: Array.isArray(b.plotIds) && b.plotIds.length === 1 ? b.plotIds[0] : "",
+              refType: "spray",
+              refId: sprayId,
+              note: `พ่นยา ${plan.totalWaterLiters.toLocaleString("th-TH")} ลิตร`,
+              deletedAt: null
+            }
+          },
+          { upsert: true, new: true }
+        ).lean();
+        movements.push(mov);
+      }
+    }
+
+    // เตรียมรายชื่อแปลงเป้าหมายและสัดส่วนพื้นที่สำหรับกระจายต้นทุนลงสมุดบัญชี
+    const plotIds = Array.isArray(b.plotIds) ? b.plotIds.filter(Boolean) : (b.plotId ? [b.plotId] : []);
+    const targetPlots = plotIds.length
+      ? await Plot.find({ userEmail, id: { $in: plotIds }, deletedAt: null }).lean()
+      : [];
+    const orchardDoc = b.orchardId
+      ? await Orchard.findOne({ userEmail, id: b.orchardId, deletedAt: null }).lean()
+      : null;
+
+    const plotNames = targetPlots.length
+      ? targetPlots.map((p) => (orchardDoc ? `${orchardDoc.name} › ${p.name}` : p.name)).join(", ")
+      : (orchardDoc ? `${orchardDoc.name} (ทั้งสวน)` : (b.plotNames || "กองกลาง / ใช้ร่วมกัน"));
+
+    const ingSummary = plan.items
+      .map((i) => `${i.name} (${i.totalDose.toLocaleString("th-TH")} ${i.doseUnit})`)
+      .join(" + ");
+
+    const ledgerEntries = [];
+    const ledgerIds = [];
+    if (b.postToLedger !== false && plan.totalCost > 0) {
+      if (targetPlots.length > 1) {
+        const sumArea = targetPlots.reduce((s, p) => s + Math.max(0, C.num(p.areaRai)), 0);
+        let allocatedSoFar = 0;
+        for (let i = 0; i < targetPlots.length; i++) {
+          const p = targetPlots[i];
+          const isLast = i === targetPlots.length - 1;
+          const share = sumArea > 0 ? Math.max(0, C.num(p.areaRai)) / sumArea : 1 / targetPlots.length;
+          const amt = isLast ? C.round2(plan.totalCost - allocatedSoFar) : C.round2(plan.totalCost * share);
+          allocatedSoFar = C.round2(allocatedSoFar + amt);
+          if (amt <= 0) continue;
+
+          const lid = `acc-spr-${sprayId}-${i + 1}`;
+          const label = orchardDoc ? `${orchardDoc.name} › ${p.name}` : p.name;
+          const entry = await AccEntryModel.findOneAndUpdate(
+            { id: lid, userEmail },
+            {
+              $set: {
+                id: lid,
+                userEmail,
+                date,
+                type: "expense",
+                plot: label,
+                orchardId: p.orchardId,
+                plotId: p.id,
+                category: "ยาและฮอร์โมน",
+                detail: `พ่นสาร (${plan.tankSize} ล. × ${plan.tanks} ถัง) | ${ingSummary}${b.note ? " | " + b.note : ""}`,
+                amount: amt,
+                refType: "spray",
+                refId: sprayId
+              }
+            },
+            { upsert: true, new: true }
+          ).lean();
+          ledgerEntries.push(entry);
+          ledgerIds.push(lid);
+        }
+      } else {
+        const singlePlot = targetPlots[0] || null;
+        const lid = `acc-spr-${sprayId}`;
+        const entry = await AccEntryModel.findOneAndUpdate(
+          { id: lid, userEmail },
+          {
+            $set: {
+              id: lid,
+              userEmail,
+              date,
+              type: "expense",
+              plot: plotNames,
+              orchardId: singlePlot ? singlePlot.orchardId : (b.orchardId || ""),
+              plotId: singlePlot ? singlePlot.id : "",
+              category: "ยาและฮอร์โมน",
+              detail: `พ่นสาร (${plan.tankSize} ล. × ${plan.tanks} ถัง) | ${ingSummary}${b.note ? " | " + b.note : ""}`,
+              amount: plan.totalCost,
+              refType: "spray",
+              refId: sprayId
+            }
+          },
+          { upsert: true, new: true }
+        ).lean();
+        ledgerEntries.push(entry);
+        ledgerIds.push(lid);
+      }
+    }
+
+    // บันทึกเข้าประวัติงานแปลงด้วยเพื่อให้เห็นในไทม์ไลน์เดียว
+    const fieldLog = await FieldLogModel.findOneAndUpdate(
+      { id: `field-${sprayId}`, userEmail },
+      {
+        $set: {
+          id: `field-${sprayId}`,
+          userEmail,
+          date,
+          plot: plotNames,
+          orchardId: b.orchardId || (targetPlots[0] && targetPlots[0].orchardId) || "",
+          plotId: targetPlots.length === 1 ? targetPlots[0].id : "",
+          activity: `💦 พ่นสารและปุ๋ยทางใบ${b.stage ? " (" + b.stage + ")" : ""}`,
+          detail: `${ingSummary} | น้ำรวม ${plan.totalWaterLiters.toLocaleString("th-TH")} ลิตร${plan.phiUntil ? " | ปลอดภัยเก็บเกี่ยวหลัง " + plan.phiUntil : ""}`,
+          cost: plan.totalCost,
+          refType: "spray",
+          refId: sprayId
+        }
+      },
+      { upsert: true, new: true }
+    ).lean();
+
+    const spray = await SprayLog.findOneAndUpdate(
+      { id: sprayId, userEmail },
+      {
+        $set: {
+          id: sprayId,
+          userEmail,
+          date,
+          orchardId: b.orchardId || (targetPlots[0] && targetPlots[0].orchardId) || "",
+          plotIds: targetPlots.map((p) => p.id),
+          plotNames,
+          stage: b.stage || "",
+          tankSize: plan.tankSize,
+          tanks: plan.tanks,
+          totalWaterLiters: plan.totalWaterLiters,
+          ingredients: plan.items,
+          totalCost: plan.totalCost,
+          costPerTank: plan.costPerTank,
+          maxPhiDays: plan.maxPhiDays,
+          phiUntil: plan.phiUntil,
+          ledgerIds,
+          weatherSnapshot: b.weatherSnapshot || null,
+          note: b.note || "",
+          deletedAt: null
+        }
+      },
+      { upsert: true, new: true }
+    ).lean();
+
+    if (syncSheetHelper) {
+      for (const le of ledgerEntries) syncSheetHelper(userEmail, { accEntry: le }).catch(() => {});
+      syncSheetHelper(userEmail, { fieldLog }).catch(() => {});
+    }
+
+    const allInvIds = [...new Set([...itemIds, ...extraInventoryItemIds.filter(Boolean)])];
+    const updatedInventory = allInvIds.length
+      ? await InventoryItem.find({ userEmail, id: { $in: allInvIds }, deletedAt: null }).lean()
+      : [];
+
+    return { success: true, spray, movements, ledgerEntries, fieldLog, updatedInventory };
+  }
+
   router.post("/spray/commit", auth, ensureReady, async (req, res) => {
     const userEmail = req.userEmail;
     const b = req.body || {};
     const sprayId = b.id || genId("spr");
-    const date = b.date || new Date().toISOString().slice(0, 10);
-    const rawIngs = Array.isArray(b.ingredients) ? b.ingredients.filter((x) => C.num(x.ratePer200L) > 0 && (x.itemId || x.name)) : [];
+    const rawIngs = normalizeSprayIngredients(b.ingredients);
 
     if (!rawIngs.length) {
       return res.status(400).json({ success: false, message: "กรุณาเลือกสารหรือปุ๋ยทางใบอย่างน้อย 1 รายการ" });
@@ -274,204 +506,45 @@ function makeErpRouter(deps) {
       if (existing) {
         return res.json({ success: true, duplicate: true, spray: existing });
       }
+      const result = await applySprayPlan({ userEmail, sprayId, body: b });
+      res.json(result);
+    } catch (e) {
+      res.status(500).json({ success: false, message: e.message });
+    }
+  });
 
-      const itemIds = rawIngs.map((x) => x.itemId).filter(Boolean);
-      const invDocs = itemIds.length
-        ? await InventoryItem.find({ userEmail, id: { $in: itemIds }, deletedAt: null })
-        : [];
-      const invMap = new Map(invDocs.map((d) => [d.id, d]));
+  router.put("/spray/:id", auth, ensureReady, async (req, res) => {
+    const userEmail = req.userEmail;
+    const sprayId = req.params.id;
+    const b = req.body || {};
+    const rawIngs = normalizeSprayIngredients(b.ingredients);
 
-      const plan = C.calculateSprayPlan({
-        date,
-        tankSize: b.tankSize || 1000,
-        tanks: b.tanks || 1,
-        ingredients: rawIngs.map((ing) => ({
-          ...ing,
-          inventoryItem: ing.itemId ? invMap.get(ing.itemId) : undefined
-        }))
+    if (!rawIngs.length) {
+      return res.status(400).json({ success: false, message: "กรุณาเลือกสารหรือปุ๋ยทางใบอย่างน้อย 1 รายการ" });
+    }
+
+    try {
+      const existing = await SprayLog.findOne({ id: sprayId, userEmail, deletedAt: null }).lean();
+      if (!existing) {
+        return res.status(404).json({ success: false, message: "ไม่พบรายการพ่นสาร" });
+      }
+
+      const { reversedItemIds } = await reverseSprayEffects({ userEmail, sprayId, deleteFieldLog: false });
+      const postToLedger = b.postToLedger !== undefined
+        ? Boolean(b.postToLedger)
+        : Boolean(Array.isArray(existing.ledgerIds) && existing.ledgerIds.length > 0);
+
+      const result = await applySprayPlan({
+        userEmail,
+        sprayId,
+        body: {
+          ...b,
+          weatherSnapshot: b.weatherSnapshot !== undefined ? b.weatherSnapshot : existing.weatherSnapshot,
+          postToLedger
+        },
+        extraInventoryItemIds: reversedItemIds
       });
-
-      // ตัดสต็อกจากคลังและสร้าง StockMovement
-      const movements = [];
-      for (let idx = 0; idx < plan.items.length; idx++) {
-        const line = plan.items[idx];
-        if (line.itemId && invMap.has(line.itemId) && line.stockDeducted > 0) {
-          const doc = invMap.get(line.itemId);
-          doc.stockQty = Math.max(0, C.round4(C.num(doc.stockQty) - line.stockDeducted));
-          await doc.save();
-
-          const movId = `mov-${sprayId}-${idx + 1}`;
-          const mov = await StockMovement.findOneAndUpdate(
-            { id: movId, userEmail },
-            {
-              $set: {
-                id: movId,
-                userEmail,
-                date,
-                itemId: doc.id,
-                itemName: doc.name,
-                type: "out",
-                qty: line.stockDeducted,
-                unit: doc.unit,
-                unitPrice: line.unitCost,
-                totalCost: line.cost,
-                orchardId: b.orchardId || "",
-                plotId: Array.isArray(b.plotIds) && b.plotIds.length === 1 ? b.plotIds[0] : "",
-                refType: "spray",
-                refId: sprayId,
-                note: `พ่นยา ${plan.totalWaterLiters.toLocaleString("th-TH")} ลิตร`,
-                deletedAt: null
-              }
-            },
-            { upsert: true, new: true }
-          ).lean();
-          movements.push(mov);
-        }
-      }
-
-      // เตรียมรายชื่อแปลงเป้าหมายและสัดส่วนพื้นที่สำหรับกระจายต้นทุนลงสมุดบัญชี
-      const plotIds = Array.isArray(b.plotIds) ? b.plotIds.filter(Boolean) : (b.plotId ? [b.plotId] : []);
-      const targetPlots = plotIds.length
-        ? await Plot.find({ userEmail, id: { $in: plotIds }, deletedAt: null }).lean()
-        : [];
-      const orchardDoc = b.orchardId
-        ? await Orchard.findOne({ userEmail, id: b.orchardId, deletedAt: null }).lean()
-        : null;
-
-      const plotNames = targetPlots.length
-        ? targetPlots.map((p) => (orchardDoc ? `${orchardDoc.name} › ${p.name}` : p.name)).join(", ")
-        : (orchardDoc ? `${orchardDoc.name} (ทั้งสวน)` : (b.plotNames || "กองกลาง / ใช้ร่วมกัน"));
-
-      const ingSummary = plan.items
-        .map((i) => `${i.name} (${i.totalDose.toLocaleString("th-TH")} ${i.doseUnit})`)
-        .join(" + ");
-
-      const ledgerEntries = [];
-      const ledgerIds = [];
-      if (b.postToLedger !== false && plan.totalCost > 0) {
-        if (targetPlots.length > 1) {
-          const sumArea = targetPlots.reduce((s, p) => s + Math.max(0, C.num(p.areaRai)), 0);
-          let allocatedSoFar = 0;
-          for (let i = 0; i < targetPlots.length; i++) {
-            const p = targetPlots[i];
-            const isLast = i === targetPlots.length - 1;
-            const share = sumArea > 0 ? Math.max(0, C.num(p.areaRai)) / sumArea : 1 / targetPlots.length;
-            const amt = isLast ? C.round2(plan.totalCost - allocatedSoFar) : C.round2(plan.totalCost * share);
-            allocatedSoFar = C.round2(allocatedSoFar + amt);
-            if (amt <= 0) continue;
-
-            const lid = `acc-spr-${sprayId}-${i + 1}`;
-            const label = orchardDoc ? `${orchardDoc.name} › ${p.name}` : p.name;
-            const entry = await AccEntryModel.findOneAndUpdate(
-              { id: lid, userEmail },
-              {
-                $set: {
-                  id: lid,
-                  userEmail,
-                  date,
-                  type: "expense",
-                  plot: label,
-                  orchardId: p.orchardId,
-                  plotId: p.id,
-                  category: "ยาและฮอร์โมน",
-                  detail: `พ่นสาร (${plan.tankSize} ล. × ${plan.tanks} ถัง) | ${ingSummary}${b.note ? " | " + b.note : ""}`,
-                  amount: amt,
-                  refType: "spray",
-                  refId: sprayId
-                }
-              },
-              { upsert: true, new: true }
-            ).lean();
-            ledgerEntries.push(entry);
-            ledgerIds.push(lid);
-          }
-        } else {
-          const singlePlot = targetPlots[0] || null;
-          const lid = `acc-spr-${sprayId}`;
-          const entry = await AccEntryModel.findOneAndUpdate(
-            { id: lid, userEmail },
-            {
-              $set: {
-                id: lid,
-                userEmail,
-                date,
-                type: "expense",
-                plot: plotNames,
-                orchardId: singlePlot ? singlePlot.orchardId : (b.orchardId || ""),
-                plotId: singlePlot ? singlePlot.id : "",
-                category: "ยาและฮอร์โมน",
-                detail: `พ่นสาร (${plan.tankSize} ล. × ${plan.tanks} ถัง) | ${ingSummary}${b.note ? " | " + b.note : ""}`,
-                amount: plan.totalCost,
-                refType: "spray",
-                refId: sprayId
-              }
-            },
-            { upsert: true, new: true }
-          ).lean();
-          ledgerEntries.push(entry);
-          ledgerIds.push(lid);
-        }
-      }
-
-      // บันทึกเข้าประวัติงานแปลงด้วยเพื่อให้เห็นในไทม์ไลน์เดียว
-      const fieldLog = await FieldLogModel.findOneAndUpdate(
-        { id: `field-${sprayId}`, userEmail },
-        {
-          $set: {
-            id: `field-${sprayId}`,
-            userEmail,
-            date,
-            plot: plotNames,
-            orchardId: b.orchardId || (targetPlots[0] && targetPlots[0].orchardId) || "",
-            plotId: targetPlots.length === 1 ? targetPlots[0].id : "",
-            activity: `💦 พ่นสารและปุ๋ยทางใบ${b.stage ? " (" + b.stage + ")" : ""}`,
-            detail: `${ingSummary} | น้ำรวม ${plan.totalWaterLiters.toLocaleString("th-TH")} ลิตร${plan.phiUntil ? " | ปลอดภัยเก็บเกี่ยวหลัง " + plan.phiUntil : ""}`,
-            cost: plan.totalCost,
-            refType: "spray",
-            refId: sprayId
-          }
-        },
-        { upsert: true, new: true }
-      ).lean();
-
-      const spray = await SprayLog.findOneAndUpdate(
-        { id: sprayId, userEmail },
-        {
-          $set: {
-            id: sprayId,
-            userEmail,
-            date,
-            orchardId: b.orchardId || (targetPlots[0] && targetPlots[0].orchardId) || "",
-            plotIds: targetPlots.map((p) => p.id),
-            plotNames,
-            stage: b.stage || "",
-            tankSize: plan.tankSize,
-            tanks: plan.tanks,
-            totalWaterLiters: plan.totalWaterLiters,
-            ingredients: plan.items,
-            totalCost: plan.totalCost,
-            costPerTank: plan.costPerTank,
-            maxPhiDays: plan.maxPhiDays,
-            phiUntil: plan.phiUntil,
-            ledgerIds,
-            weatherSnapshot: b.weatherSnapshot || null,
-            note: b.note || "",
-            deletedAt: null
-          }
-        },
-        { upsert: true, new: true }
-      ).lean();
-
-      if (syncSheetHelper) {
-        for (const le of ledgerEntries) syncSheetHelper(userEmail, { accEntry: le }).catch(() => {});
-        syncSheetHelper(userEmail, { fieldLog }).catch(() => {});
-      }
-
-      const updatedInventory = itemIds.length
-        ? await InventoryItem.find({ userEmail, id: { $in: itemIds }, deletedAt: null }).lean()
-        : [];
-
-      res.json({ success: true, spray, movements, ledgerEntries, fieldLog, updatedInventory });
+      res.json(result);
     } catch (e) {
       res.status(500).json({ success: false, message: e.message });
     }
@@ -484,24 +557,11 @@ function makeErpRouter(deps) {
       const spray = await SprayLog.findOne({ id: sprayId, userEmail, deletedAt: null });
       if (!spray) return res.status(404).json({ success: false, message: "ไม่พบรายการพ่นสาร" });
 
-      const movs = await StockMovement.find({ userEmail, refType: "spray", refId: sprayId, deletedAt: null });
-      for (const m of movs) {
-        if (m.itemId && m.qty > 0) {
-          await InventoryItem.updateOne(
-            { id: m.itemId, userEmail },
-            { $inc: { stockQty: C.round4(m.qty) } }
-          );
-        }
-        m.deletedAt = new Date();
-        await m.save();
-      }
-
-      await AccEntryModel.deleteMany({ userEmail, refType: "spray", refId: sprayId });
-      await FieldLogModel.deleteMany({ userEmail, refType: "spray", refId: sprayId });
+      const { reversedMovements } = await reverseSprayEffects({ userEmail, sprayId, deleteFieldLog: true });
       spray.deletedAt = new Date();
       await spray.save();
 
-      res.json({ success: true, reversedMovements: movs.length });
+      res.json({ success: true, reversedMovements });
     } catch (e) {
       res.status(500).json({ success: false, message: e.message });
     }

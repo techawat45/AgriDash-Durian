@@ -13,6 +13,8 @@ const AGRI_OPS = (() => {
     { itemId: '', name: 'แคลเซียมโบรอน', category: 'ปุ๋ยทางใบ/ธาตุอาหาร', formulation: 'ธาตุรอง', ratePer200L: 200, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 220, phiDays: 0 },
     { itemId: '', name: 'สารจับใบ', category: 'สารจับใบ/ปรับสภาพน้ำ', formulation: 'สารจับใบ', ratePer200L: 40, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 180, phiDays: 0 }
   ];
+  let sprayEditRows = [];
+  let currentSprayModalId = '';
 
   const FORMULATION_GROUPS = [
     {
@@ -148,15 +150,15 @@ const AGRI_OPS = (() => {
   // ====== 1. เครื่องคำนวณสูตรผสมถังพ่นยา 100–1,000 ลิตร ======
   const TANK_PRESET_VALUES = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
 
-  function syncTankPresetButtons(liters) {
-    const sel = $('ops-tank-preset');
+  function syncTankPresetButtons(liters, presetId = 'ops-tank-preset') {
+    const sel = $(presetId);
     if (!sel) return;
     const val = Number(liters);
     sel.value = TANK_PRESET_VALUES.includes(val) ? String(val) : 'custom';
   }
 
-  function setSprayTankSize(liters) {
-    const inp = $('ops-tank-size');
+  function applyTankPresetValue({ liters, sizeInputId, presetId, onRecalc }) {
+    const inp = $(sizeInputId);
     if (String(liters) === 'custom') {
       if (inp) {
         inp.focus();
@@ -166,14 +168,18 @@ const AGRI_OPS = (() => {
     }
     const numLiters = C.num(liters) || 1000;
     if (inp) inp.value = numLiters;
-    syncTankPresetButtons(numLiters);
-    recalcSprayBuilder();
+    syncTankPresetButtons(numLiters, presetId);
+    if (typeof onRecalc === 'function') onRecalc();
   }
 
-  function refreshSprayTargetSelectors() {
-    const orcSel = $('ops-spray-orchard');
+  function setSprayTankSize(liters) {
+    applyTankPresetValue({ liters, sizeInputId: 'ops-tank-size', presetId: 'ops-tank-preset', onRecalc: recalcSprayBuilder });
+  }
+
+  function populateOrchardSelect(selectId, preferredOrchardId) {
+    const orcSel = $(selectId);
     if (!orcSel) return;
-    const prevOrc = orcSel.value;
+    const prevOrc = preferredOrchardId !== undefined ? preferredOrchardId : orcSel.value;
     const activeOrcs = O.activeOrchards();
     orcSel.innerHTML = activeOrcs.length
       ? activeOrcs.map((o) => `<option value="${O.esc(o.id)}">${O.esc(o.name)}</option>`).join('')
@@ -184,12 +190,11 @@ const AGRI_OPS = (() => {
     } else if (activeOrcs[0]) {
       orcSel.value = activeOrcs[0].id;
     }
-    renderSprayPlotCheckboxes();
   }
 
-  function renderSprayPlotCheckboxes() {
-    const box = $('ops-spray-plots-box');
-    const orcId = $('ops-spray-orchard')?.value || '';
+  function renderPlotCheckboxesInto({ boxId, orchardSelectId, chkClass, selectedIds = null, defaultFirst = true }) {
+    const box = $(boxId);
+    const orcId = $(orchardSelectId)?.value || '';
     if (!box) return;
     if (!orcId) {
       box.innerHTML = `<span style="font-size:0.84rem;color:var(--slate-500);">กรุณาสร้างสวนและแปลงก่อนเลือกแปลงย่อยที่จะพ่น</span>`;
@@ -200,18 +205,45 @@ const AGRI_OPS = (() => {
       box.innerHTML = `<span style="font-size:0.84rem;color:var(--slate-500);">สวนนี้ยังไม่มีแปลงย่อย — จะบันทึกในระดับทั้งสวน</span>`;
       return;
     }
-    box.innerHTML = plots.map((p, idx) => `
-      <label class="plot-check-chip">
-        <input type="checkbox" class="ops-spray-plot-chk" value="${O.esc(p.id)}" ${idx === 0 ? 'checked' : ''} />
-        <span>${O.esc(p.name)} (${C.num(p.areaRai)} ไร่)</span>
-      </label>
-    `).join('');
+    const selectedSet = Array.isArray(selectedIds) ? new Set(selectedIds.filter(Boolean)) : null;
+    box.innerHTML = plots.map((p, idx) => {
+      const isChecked = selectedSet ? selectedSet.has(p.id) : (defaultFirst && idx === 0);
+      return `
+        <label class="plot-check-chip">
+          <input type="checkbox" class="${O.esc(chkClass)}" value="${O.esc(p.id)}" ${isChecked ? 'checked' : ''} />
+          <span>${O.esc(p.name)} (${C.num(p.areaRai)} ไร่)</span>
+        </label>
+      `;
+    }).join('');
   }
 
-  function addSprayIngredientRow() {
+  function refreshSprayTargetSelectors() {
+    populateOrchardSelect('ops-spray-orchard');
+    renderSprayPlotCheckboxes();
+  }
+
+  function renderSprayPlotCheckboxes(selectedIds = null) {
+    renderPlotCheckboxesInto({
+      boxId: 'ops-spray-plots-box',
+      orchardSelectId: 'ops-spray-orchard',
+      chkClass: 'ops-spray-plot-chk',
+      selectedIds,
+      defaultFirst: !Array.isArray(selectedIds)
+    });
+  }
+
+  function getSprayCtx(mode = 'builder') {
+    if (mode === 'edit') {
+      return { rows: sprayEditRows, hostId: 'spray-edit-rows', render: renderSprayEditRows, recalc: recalcSprayEditPreview };
+    }
+    return { rows: sprayRows, hostId: 'ops-spray-rows', render: renderSprayRows, recalc: recalcSprayBuilder };
+  }
+
+  function addSprayIngredientRow(mode = 'builder') {
+    const ctx = getSprayCtx(mode);
     const firstInv = (AGRI_DATA.state.inventory || []).find((i) => i.active !== false);
     if (firstInv) {
-      sprayRows.push({
+      ctx.rows.push({
         itemId: firstInv.id,
         name: firstInv.name,
         category: firstInv.category,
@@ -224,23 +256,25 @@ const AGRI_OPS = (() => {
         phiDays: C.num(firstInv.phiDays)
       });
     } else {
-      sprayRows.push({ itemId: '', name: '', category: 'สารป้องกันกำจัดแมลง', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 7 });
+      ctx.rows.push({ itemId: '', name: '', category: 'สารป้องกันกำจัดแมลง', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 });
     }
-    renderSprayRows();
+    ctx.render();
   }
 
-  function removeSprayIngredientRow(idx) {
-    if (sprayRows.length <= 1) { toast('ต้องมีรายการสารในถังอย่างน้อย 1 รายการ', 'warning'); return; }
-    sprayRows.splice(idx, 1);
-    renderSprayRows();
+  function removeSprayIngredientRow(idx, mode = 'builder') {
+    const ctx = getSprayCtx(mode);
+    if (ctx.rows.length <= 1) { toast('ต้องมีรายการสารในถังอย่างน้อย 1 รายการ', 'warning'); return; }
+    ctx.rows.splice(idx, 1);
+    ctx.render();
   }
 
-  function onSprayItemPick(idx, itemId) {
-    const row = sprayRows[idx];
+  function onSprayItemPick(idx, itemId, mode = 'builder') {
+    const ctx = getSprayCtx(mode);
+    const row = ctx.rows[idx];
     if (!row) return;
     if (!itemId) {
       row.itemId = '';
-      renderSprayRows();
+      ctx.render();
       return;
     }
     const inv = (AGRI_DATA.state.inventory || []).find((x) => x.id === itemId);
@@ -256,15 +290,16 @@ const AGRI_OPS = (() => {
       row.unitCost = C.num(inv.avgCost);
       row.phiDays = C.num(inv.phiDays);
     }
-    renderSprayRows();
+    ctx.render();
   }
 
-  function updateSprayRowField(idx, field, value) {
-    const row = sprayRows[idx];
+  function updateSprayRowField(idx, field, value, mode = 'builder') {
+    const ctx = getSprayCtx(mode);
+    const row = ctx.rows[idx];
     if (!row) return;
     if (field === 'ratePer200L' || field === 'unitCost' || field === 'phiDays') {
       row[field] = C.num(value);
-      recalcSprayBuilder();
+      ctx.recalc();
       return;
     }
     row[field] = value;
@@ -274,22 +309,23 @@ const AGRI_OPS = (() => {
       } else if ((value === 'ซีซี' || value === 'ลิตร') && row.stockUnit === 'กิโลกรัม') {
         row.stockUnit = 'ลิตร';
       }
-      renderSprayRows();
+      ctx.render();
       return;
     }
     if (field === 'stockUnit') {
-      renderSprayRows();
+      ctx.render();
       return;
     }
-    recalcSprayBuilder();
+    ctx.recalc();
   }
 
-  function renderSprayRows() {
-    const host = $('ops-spray-rows');
+  function renderIngredientRowsInto(hostId, rows, mode = 'builder') {
+    const host = $(hostId);
     if (!host) return;
     const invList = (AGRI_DATA.state.inventory || []).filter((i) => i.active !== false);
+    const modeArg = `'${mode}'`;
 
-    host.innerHTML = sprayRows.map((r, i) => {
+    host.innerHTML = rows.map((r, i) => {
       const invOpts = `<option value="">— พิมพ์ระบุเอง (ไม่ตัดคลัง) —</option>` +
         invList.map((inv) => `<option value="${O.esc(inv.id)}" ${inv.id === r.itemId ? 'selected' : ''}>${O.esc(inv.name)} (คงเหลือ ${C.num(inv.stockQty)}${inv.unit ? ' ' + O.esc(inv.unit) : ''} · @฿${C.num(inv.avgCost).toLocaleString('th-TH')})</option>`).join('');
       const rowForm = normalizeFormulation(r.formulation);
@@ -302,65 +338,83 @@ const AGRI_OPS = (() => {
           <div style="display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:end;" class="ops-ing-top">
             <div>
               <span class="purchase-field-label">เลือกสาร/ปุ๋ยจากคลัง</span>
-              <select class="form-control" onchange="onSprayItemPick(${i}, this.value)">${invOpts}</select>
+              <select class="form-control" onchange="onSprayItemPick(${i}, this.value, ${modeArg})">${invOpts}</select>
             </div>
             <div>
               <span class="purchase-field-label">ชื่อสารที่พ่น</span>
-              <input type="text" list="agri-product-suggestions" class="form-control" value="${O.esc(r.name)}" placeholder="เช่น อะบาเมกติน" oninput="updateSprayRowField(${i}, 'name', this.value)" />
+              <input type="text" list="agri-product-suggestions" class="form-control" value="${O.esc(r.name)}" placeholder="เช่น อะบาเมกติน" oninput="updateSprayRowField(${i}, 'name', this.value, ${modeArg})" />
             </div>
-            <button type="button" class="btn btn-outline" style="height:46px;width:44px;padding:0;color:var(--rose-600);border-color:var(--rose-200);" onclick="removeSprayIngredientRow(${i})" title="ลบสารนี้"><i data-lucide="x"></i></button>
+            <button type="button" class="btn btn-outline" style="height:46px;width:44px;padding:0;color:var(--rose-600);border-color:var(--rose-200);" onclick="removeSprayIngredientRow(${i}, ${modeArg})" title="ลบสารนี้"><i data-lucide="x"></i></button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:10px;margin-top:10px;">
             <div>
               <span class="purchase-field-label">อัตราใช้ต่อน้ำ 200 ลิตร</span>
-              <input type="number" step="any" min="0" class="form-control" value="${C.num(r.ratePer200L)}" oninput="updateSprayRowField(${i}, 'ratePer200L', this.value)" />
+              <input type="number" step="any" min="0" class="form-control" value="${C.num(r.ratePer200L)}" oninput="updateSprayRowField(${i}, 'ratePer200L', this.value, ${modeArg})" />
             </div>
             <div>
               <span class="purchase-field-label">หน่วยตวง</span>
-              <select class="form-control" onchange="updateSprayRowField(${i}, 'doseUnit', this.value)">
+              <select class="form-control" onchange="updateSprayRowField(${i}, 'doseUnit', this.value, ${modeArg})">
                 ${['ซีซี', 'กรัม', 'ลิตร', 'กิโลกรัม'].map((u) => `<option value="${u}" ${r.doseUnit === u ? 'selected' : ''}>${u}</option>`).join('')}
               </select>
             </div>
             <div>
               <span class="purchase-field-label">ชนิดของสาร (จัดลำดับผสม)</span>
-              <select class="form-control" onchange="updateSprayRowField(${i}, 'formulation', this.value)">
+              <select class="form-control" onchange="updateSprayRowField(${i}, 'formulation', this.value, ${modeArg})">
                 ${buildFormulationOptionsHTML(rowForm)}
               </select>
             </div>
             <div>
               <span class="purchase-field-label">หน่วยคิดราคา/สต็อก</span>
-              <select class="form-control" onchange="updateSprayRowField(${i}, 'stockUnit', this.value)">
+              <select class="form-control" onchange="updateSprayRowField(${i}, 'stockUnit', this.value, ${modeArg})">
                 ${unitChoices.map((u) => `<option value="${O.esc(u)}" ${currentStockUnit === u ? 'selected' : ''}>ต่อ${O.esc(u)}</option>`).join('')}
               </select>
             </div>
             <div>
               <span class="purchase-field-label">ราคาต่อ${O.esc(currentStockUnit)} (บาท)</span>
-              <input type="number" step="any" min="0" class="form-control" value="${C.num(r.unitCost)}" oninput="updateSprayRowField(${i}, 'unitCost', this.value)" />
+              <input type="number" step="any" min="0" class="form-control" value="${C.num(r.unitCost)}" oninput="updateSprayRowField(${i}, 'unitCost', this.value, ${modeArg})" />
             </div>
             <div>
               <span class="purchase-field-label">หยุดพ่นก่อนตัด (วัน)</span>
-              <input type="number" min="0" class="form-control" value="${C.num(r.phiDays)}" oninput="updateSprayRowField(${i}, 'phiDays', this.value)" />
+              <input type="number" min="0" class="form-control" value="${C.num(r.phiDays)}" oninput="updateSprayRowField(${i}, 'phiDays', this.value, ${modeArg})" />
             </div>
           </div>
         </div>
       `;
     }).join('');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
+  }
+
+  function renderSprayRows() {
+    renderIngredientRowsInto('ops-spray-rows', sprayRows, 'builder');
     recalcSprayBuilder();
   }
 
-  function getCurrentSprayPlan() {
+  function renderSprayEditRows() {
+    renderIngredientRowsInto('spray-edit-rows', sprayEditRows, 'edit');
+    recalcSprayEditPreview();
+  }
+
+  function buildSprayPlan({ dateId, tankSizeId, tankCountId, rows }) {
     const invMap = new Map((AGRI_DATA.state.inventory || []).map((x) => [x.id, x]));
-    const date = $('ops-spray-date')?.value || (typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10));
-    const tankSize = C.num($('ops-tank-size')?.value) || 1000;
-    const tanks = C.num($('ops-tank-count')?.value) || 1;
+    const date = $(dateId)?.value || (typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10));
+    const tankSize = C.num($(tankSizeId)?.value) || 1000;
+    const tanks = C.num($(tankCountId)?.value) || 1;
     return C.calculateSprayPlan({
       date,
       tankSize,
       tanks,
-      ingredients: sprayRows
+      ingredients: rows
         .filter((r) => String(r.name || '').trim() !== '' && C.num(r.ratePer200L) > 0)
         .map((r) => ({ ...r, inventoryItem: r.itemId ? invMap.get(r.itemId) : undefined }))
     });
+  }
+
+  function getCurrentSprayPlan() {
+    return buildSprayPlan({ dateId: 'ops-spray-date', tankSizeId: 'ops-tank-size', tankCountId: 'ops-tank-count', rows: sprayRows });
+  }
+
+  function getEditSprayPlan() {
+    return buildSprayPlan({ dateId: 'spray-edit-date', tankSizeId: 'spray-edit-tank-size', tankCountId: 'spray-edit-tank-count', rows: sprayEditRows });
   }
 
   function recalcSprayBuilder() {
@@ -399,6 +453,25 @@ const AGRI_OPS = (() => {
     }
   }
 
+  function confirmSprayStockIfLacking(plan, oldSpray = null) {
+    const oldMap = new Map();
+    if (oldSpray && Array.isArray(oldSpray.ingredients)) {
+      oldSpray.ingredients.forEach((ing) => {
+        if (ing.itemId) oldMap.set(ing.itemId, C.num(oldMap.get(ing.itemId)) + C.num(ing.stockDeducted));
+      });
+    }
+    const invMap = new Map((AGRI_DATA.state.inventory || []).map((x) => [x.id, x]));
+    const lacking = plan.items.filter((i) => {
+      if (!i.itemId || !invMap.has(i.itemId)) return false;
+      const effectiveAvail = C.num(invMap.get(i.itemId).stockQty) + C.num(oldMap.get(i.itemId));
+      return C.num(i.stockDeducted) > effectiveAvail + 1e-6;
+    });
+    if (lacking.length && !confirm(`สาร "${lacking.map((x) => x.name).join(', ')}" มีสต็อกในคลังน้อยกว่าปริมาณที่ใช้ ต้องการบันทึกพ่นและปรับสต็อกเป็น 0 หรือไม่?`)) {
+      return false;
+    }
+    return true;
+  }
+
   async function submitSprayCommit(e) {
     if (e) e.preventDefault();
     const plan = getCurrentSprayPlan();
@@ -406,20 +479,17 @@ const AGRI_OPS = (() => {
       toast('กรุณาเลือกหรือกรอกชื่อสารอย่างน้อย 1 รายการ', 'error');
       return;
     }
-    const lacking = plan.items.filter((i) => i.insufficientStock);
-    if (lacking.length && !confirm(`สาร "${lacking.map((x) => x.name).join(', ')}" มีสต็อกในคลังน้อยกว่าปริมาณที่ใช้ ต้องการบันทึกพ่นและปรับสต็อกเป็น 0 หรือไม่?`)) {
-      return;
-    }
+    if (!confirmSprayStockIfLacking(plan)) return;
 
     const orcId = $('ops-spray-orchard')?.value || '';
     if (!orcId) {
       toast('กรุณาสร้างและเลือกสวนก่อนบันทึกการพ่นสาร', 'error');
       return;
     }
-    const plotIds = Array.from(document.querySelectorAll('.ops-spray-plot-chk:checked')).map((el) => el.value);
+    const plotIds = Array.from(document.querySelectorAll('.ops-spray-plot-chk:checked')).map((el) => el.value).filter(Boolean);
     const orc = O.getOrchard(orcId);
     const plotNames = plotIds.length
-      ? plotIds.map((pid) => O.plotLabel(O.getPlot(pid))).join(', ')
+      ? plotIds.map((pid) => O.plotLabel(O.getPlot(pid))).filter(Boolean).join(', ')
       : (orc ? O.orchardLabel(orc) : '');
 
     const btn = $('ops-spray-submit-btn');
@@ -452,6 +522,13 @@ const AGRI_OPS = (() => {
     }
   }
 
+  function formatPhiBadge(phiUntil, today) {
+    if (!phiUntil) return '-';
+    const phiActive = phiUntil >= today;
+    const dateTxt = typeof formatDateSlashThai === 'function' ? formatDateSlashThai(phiUntil) : phiUntil;
+    return `<span class="${phiActive ? 'badge-expense' : 'badge-income'}"><i data-lucide="${phiActive ? 'shield-alert' : 'check-circle-2'}"></i> ${phiActive ? 'ห้ามตัดถึง ' : 'พ้นระยะ '}${O.esc(dateTxt)}</span>`;
+  }
+
   function renderSprayHistory() {
     const tbody = $('ops-spray-history-tbody');
     if (!tbody) return;
@@ -463,25 +540,310 @@ const AGRI_OPS = (() => {
     }
     tbody.innerHTML = list.map((s) => {
       const ings = (s.ingredients || []).map((i) => `${i.name} (${i.totalDose} ${i.doseUnit})`).join(' + ');
-      const phiActive = s.phiUntil && s.phiUntil >= today;
-      const phiBadge = s.phiUntil
-        ? `<span class="${phiActive ? 'badge-expense' : 'badge-income'}"><i data-lucide="${phiActive ? 'shield-alert' : 'check-circle-2'}"></i> ${phiActive ? 'ห้ามตัดถึง ' : 'พ้นระยะ '}${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.phiUntil) : s.phiUntil}</span>`
-        : '-';
+      const phiBadge = formatPhiBadge(s.phiUntil, today);
+      const sid = O.esc(s.id);
       return `
-        <tr>
+        <tr class="spray-clickable-row" onclick="openSprayDetailModal('${sid}')" title="คลิกเพื่อดูรายละเอียดสูตรพ่นยาของวันนี้">
           <td data-label="วันที่">${O.esc(typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.date) : s.date)}</td>
-          <td data-label="สวน / แปลง"><strong>${O.esc(s.plotNames || '-')}</strong></td>
+          <td data-label="สวน / แปลง">
+            <strong>${O.esc(s.plotNames || '-')}</strong>
+            ${s.stage ? `<div style="font-size:0.75rem;color:var(--text-muted);">${O.esc(s.stage)}</div>` : ''}
+          </td>
           <td data-label="ขนาดและจำนวนถัง">${C.num(s.tankSize).toLocaleString('th-TH')} ล. × ${C.num(s.tanks)} ถัง</td>
           <td data-label="รายการสารที่ผสม" style="font-size:0.84rem;">${O.esc(ings || '-')}</td>
           <td data-label="ระยะปลอดภัยเก็บเกี่ยว">${phiBadge}</td>
           <td data-label="ต้นทุนรวม" style="text-align:right;font-weight:800;">${formatMoney(s.totalCost)}</td>
-          <td data-label="จัดการ" style="text-align:center;">
-            <button type="button" class="btn-icon danger" title="ลบและคืนสต็อก" onclick="removeSprayRecord('${O.esc(s.id)}')"><i data-lucide="trash-2"></i></button>
+          <td data-label="จัดการ" style="text-align:center;white-space:nowrap;">
+            <span class="table-actions-group">
+              <button type="button" class="btn-icon" title="ดูรายละเอียด" onclick="event.stopPropagation(); openSprayDetailModal('${sid}')"><i data-lucide="eye"></i></button>
+              <button type="button" class="btn-icon" title="แก้ไข" onclick="event.stopPropagation(); openSprayDetailModal('${sid}', true)"><i data-lucide="pencil"></i></button>
+              <button type="button" class="btn-icon danger" title="ลบและคืนสต็อก" onclick="event.stopPropagation(); removeSprayRecord('${sid}')"><i data-lucide="trash-2"></i></button>
+            </span>
           </td>
         </tr>
       `;
     }).join('');
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
+  }
+
+  function cloneSprayIngredientsForEdit(s) {
+    const invMap = new Map((AGRI_DATA.state.inventory || []).map((x) => [x.id, x]));
+    const rows = (s.ingredients || []).map((ing) => {
+      const inv = ing.itemId ? invMap.get(ing.itemId) : null;
+      const doseUnit = ing.doseUnit || inv?.doseUnit || 'ซีซี';
+      const fallbackStock = doseUnit === 'กรัม' || doseUnit === 'กิโลกรัม' ? 'กิโลกรัม' : 'ลิตร';
+      return {
+        itemId: ing.itemId || '',
+        name: ing.name || inv?.name || '',
+        category: ing.category || inv?.category || 'สารป้องกันกำจัดแมลง',
+        formulation: normalizeFormulation(ing.formulation || inv?.formulation || 'SC'),
+        ratePer200L: C.num(ing.ratePer200L),
+        doseUnit,
+        stockUnit: ing.stockUnit || inv?.unit || fallbackStock,
+        packSize: ing.packSize ?? inv?.packSize,
+        unitCost: C.num(ing.unitCost ?? inv?.avgCost),
+        phiDays: C.num(ing.phiDays)
+      };
+    });
+    return rows.length ? rows : [{ itemId: '', name: '', category: 'สารป้องกันกำจัดแมลง', formulation: 'SC', ratePer200L: 100, doseUnit: 'ซีซี', stockUnit: 'ลิตร', unitCost: 0, phiDays: 0 }];
+  }
+
+  function renderSprayDetailView(s) {
+    const today = typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10);
+    const dateTxt = typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.date) : s.date;
+    const hasLedger = Array.isArray(s.ledgerIds) && s.ledgerIds.length > 0;
+
+    $('spray-modal-title').innerHTML = `<i data-lucide="spray-can"></i> รายละเอียดการพ่นยา (${O.esc(dateTxt)})`;
+    $('spray-modal-meta').innerHTML = `
+      <span class="badge-op"><i data-lucide="map-pin"></i> ${O.esc(s.plotNames || '-')}</span>
+      ${s.stage ? `<span class="badge-stage">${O.esc(s.stage)}</span>` : ''}
+      <span class="${hasLedger ? 'badge-income' : 'badge-muted'}">${hasLedger ? 'ลงสมุดบัญชีแล้ว' : 'ไม่ลงสมุดบัญชี'}</span>
+    `;
+
+    const phiTxt = s.phiUntil
+      ? `${C.num(s.maxPhiDays)} วัน (${s.phiUntil >= today ? 'ห้ามตัดถึง ' : 'พ้นระยะ '}${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.phiUntil) : s.phiUntil})`
+      : 'ไม่ติดระยะเว้นเก็บเกี่ยว';
+
+    $('spray-detail-kpis').innerHTML = `
+      <div class="spray-detail-kpi">
+        <div class="spray-detail-kpi-label">ขนาดและจำนวนถัง</div>
+        <div class="spray-detail-kpi-val tabular-nums">${C.num(s.tankSize).toLocaleString('th-TH')} ล. × ${C.num(s.tanks)} ถัง</div>
+        <div class="spray-detail-kpi-sub tabular-nums">น้ำรวม ${C.num(s.totalWaterLiters).toLocaleString('th-TH')} ลิตร</div>
+      </div>
+      <div class="spray-detail-kpi">
+        <div class="spray-detail-kpi-label">ต้นทุนรวมรอบนี้</div>
+        <div class="spray-detail-kpi-val tabular-nums">${formatMoney(s.totalCost)}</div>
+        <div class="spray-detail-kpi-sub tabular-nums">เฉลี่ย ${formatMoney(s.costPerTank)} / ถัง</div>
+      </div>
+      <div class="spray-detail-kpi">
+        <div class="spray-detail-kpi-label">ระยะปลอดภัย (PHI)</div>
+        <div class="spray-detail-kpi-val" style="font-size:0.9rem;">${O.esc(phiTxt)}</div>
+      </div>
+    `;
+
+    const noteEl = $('spray-detail-note-box');
+    if (noteEl) {
+      noteEl.innerHTML = s.note
+        ? `<strong>หมายเหตุ:</strong> ${O.esc(s.note)}`
+        : `<span style="color:var(--text-muted);">ไม่มีหมายเหตุเพิ่มเติมสำหรับรอบนี้</span>`;
+    }
+
+    const sortedIngs = [...(s.ingredients || [])].sort((a, b) => C.num(a.mixOrder) - C.num(b.mixOrder));
+    $('spray-detail-ing-list').innerHTML = sortedIngs.length ? sortedIngs.map((it, idx) => {
+      const stepName = it.mixStepName || formulationLabel(it.formulation);
+      const stockUnit = it.stockUnit || (it.doseUnit === 'กรัม' || it.doseUnit === 'กิโลกรัม' ? 'กิโลกรัม' : 'ลิตร');
+      return `
+        <div class="spray-detail-ing-row">
+          <div style="display:flex; gap:10px; align-items:flex-start; flex:1; min-width:0;">
+            <div class="spray-detail-ing-num">${idx + 1}</div>
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; color:var(--text-primary);">${O.esc(it.name)} <span style="font-weight:600; font-size:0.78rem; color:var(--text-income);">(${O.esc(stepName)})</span></div>
+              <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:2px;">
+                อัตรา ${C.num(it.ratePer200L).toLocaleString('th-TH')} ${O.esc(it.doseUnit)}/200 ล.
+                · ตวงถังละ <strong>${C.num(it.dosePerTank).toLocaleString('th-TH')} ${O.esc(it.doseUnit)}</strong>
+                · รวม <strong>${C.num(it.totalDose).toLocaleString('th-TH')} ${O.esc(it.doseUnit)}</strong>
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
+                ราคา ${formatMoney(it.unitCost)}/${O.esc(stockUnit)}
+                ${C.num(it.phiDays) > 0 ? ` · หยุดพ่นก่อนตัด ${C.num(it.phiDays)} วัน` : ''}
+                ${it.itemId ? ` · ตัดคลัง ${C.num(it.stockDeducted)} ${O.esc(stockUnit)}` : ' · ระบุเอง (ไม่ตัดคลัง)'}
+              </div>
+            </div>
+          </div>
+          <div style="font-weight:800; color:var(--text-primary); white-space:nowrap;">${formatMoney(it.cost)}</div>
+        </div>
+      `;
+    }).join('') : `<div style="color:var(--text-muted);font-size:0.88rem;">ไม่มีรายการสารเคมี</div>`;
+  }
+
+  function populateSprayEditForm(s) {
+    $('spray-edit-id').value = s.id || '';
+    $('spray-edit-date').value = s.date || (typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10));
+
+    const stageSel = $('spray-edit-stage');
+    const srcStage = $('ops-spray-stage');
+    if (stageSel && srcStage) {
+      stageSel.innerHTML = srcStage.innerHTML;
+      const st = s.stage || '';
+      if (st && !Array.from(stageSel.options).some((o) => o.value === st)) {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        stageSel.prepend(opt);
+      }
+      stageSel.value = st;
+    }
+
+    populateOrchardSelect('spray-edit-orchard', s.orchardId || '');
+    renderPlotCheckboxesInto({
+      boxId: 'spray-edit-plots-box',
+      orchardSelectId: 'spray-edit-orchard',
+      chkClass: 'spray-edit-plot-chk',
+      selectedIds: Array.isArray(s.plotIds) ? s.plotIds : [],
+      defaultFirst: false
+    });
+
+    const tankSize = C.num(s.tankSize) || 1000;
+    $('spray-edit-tank-size').value = tankSize;
+    syncTankPresetButtons(tankSize, 'spray-edit-tank-preset');
+    $('spray-edit-tank-count').value = C.num(s.tanks) || 1;
+    $('spray-edit-note').value = s.note || '';
+    $('spray-edit-post-ledger').checked = Boolean(Array.isArray(s.ledgerIds) && s.ledgerIds.length > 0);
+
+    sprayEditRows = cloneSprayIngredientsForEdit(s);
+    renderSprayEditRows();
+  }
+
+  function setSprayModalMode(editMode) {
+    const viewEl = $('spray-detail-view');
+    const editEl = $('spray-detail-edit-form');
+    if (viewEl) viewEl.classList.toggle('hidden', editMode);
+    if (editEl) editEl.classList.toggle('hidden', !editMode);
+    const s = (AGRI_DATA.state.sprays || []).find((x) => x.id === currentSprayModalId);
+    if (s) {
+      const dateTxt = typeof formatDateSlashThai === 'function' ? formatDateSlashThai(s.date) : s.date;
+      $('spray-modal-title').innerHTML = editMode
+        ? `<i data-lucide="pencil"></i> แก้ไขรอบพ่นยา (${O.esc(dateTxt)})`
+        : `<i data-lucide="spray-can"></i> รายละเอียดการพ่นยา (${O.esc(dateTxt)})`;
+    }
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
+  }
+
+  function openSprayDetailModal(id, startInEdit = false) {
+    const s = (AGRI_DATA.state.sprays || []).find((x) => x.id === id);
+    if (!s) {
+      toast('ไม่พบรายละเอียดการพ่นสารรายการนี้ (อาจถูกลบแล้ว)', 'warning');
+      return;
+    }
+    currentSprayModalId = s.id;
+    renderSprayDetailView(s);
+    populateSprayEditForm(s);
+    setSprayModalMode(Boolean(startInEdit));
+    $('spray-detail-modal')?.classList.remove('hidden');
+    if (typeof renderLucideIcons === 'function') renderLucideIcons();
+  }
+
+  function switchSprayModalToEdit() {
+    const s = (AGRI_DATA.state.sprays || []).find((x) => x.id === currentSprayModalId);
+    if (!s) return;
+    populateSprayEditForm(s);
+    setSprayModalMode(true);
+  }
+
+  function cancelSprayEditMode() {
+    const s = (AGRI_DATA.state.sprays || []).find((x) => x.id === currentSprayModalId);
+    if (!s) { closeSprayModal(); return; }
+    renderSprayDetailView(s);
+    setSprayModalMode(false);
+  }
+
+  function closeSprayModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    $('spray-detail-modal')?.classList.add('hidden');
+  }
+
+  function setSprayEditTankSize(liters) {
+    applyTankPresetValue({ liters, sizeInputId: 'spray-edit-tank-size', presetId: 'spray-edit-tank-preset', onRecalc: recalcSprayEditPreview });
+  }
+
+  function renderSprayEditPlotCheckboxes() {
+    renderPlotCheckboxesInto({
+      boxId: 'spray-edit-plots-box',
+      orchardSelectId: 'spray-edit-orchard',
+      chkClass: 'spray-edit-plot-chk',
+      selectedIds: [],
+      defaultFirst: false
+    });
+  }
+
+  function recalcSprayEditPreview() {
+    const plan = getEditSprayPlan();
+    syncTankPresetButtons(plan.tankSize, 'spray-edit-tank-preset');
+    const set = (id, v) => { const el = $(id); if (el) el.innerText = v; };
+    set('spray-edit-sum-water', `${plan.totalWaterLiters.toLocaleString('th-TH')} ลิตร`);
+    set('spray-edit-sum-tank-cost', `${formatMoney(plan.costPerTank)} / ถัง`);
+    set('spray-edit-sum-total', formatMoney(plan.totalCost));
+    set('spray-edit-sum-phi', plan.maxPhiDays > 0
+      ? `${plan.maxPhiDays} วัน (ถึง ${typeof formatDateSlashThai === 'function' ? formatDateSlashThai(plan.phiUntil) : plan.phiUntil})`
+      : 'ไม่ติดระยะ');
+  }
+
+  async function saveSprayEditForm(e) {
+    if (e) e.preventDefault();
+    const sprayId = $('spray-edit-id')?.value || currentSprayModalId;
+    if (!sprayId) return;
+
+    const plan = getEditSprayPlan();
+    if (!plan.items.length) {
+      toast('กรุณาเลือกหรือกรอกชื่อสารอย่างน้อย 1 รายการ', 'error');
+      return;
+    }
+    const oldSpray = (AGRI_DATA.state.sprays || []).find((x) => x.id === sprayId) || null;
+    if (!confirmSprayStockIfLacking(plan, oldSpray)) return;
+
+    const orcId = $('spray-edit-orchard')?.value || '';
+    const plotIds = Array.from(document.querySelectorAll('.spray-edit-plot-chk:checked')).map((el) => el.value).filter(Boolean);
+    const orc = orcId ? O.getOrchard(orcId) : null;
+    const plotNames = plotIds.length
+      ? plotIds.map((pid) => O.plotLabel(O.getPlot(pid))).filter(Boolean).join(', ')
+      : (orc ? O.orchardLabel(orc) : 'กองกลาง / ใช้ร่วมกัน');
+
+    const btn = $('spray-edit-save-btn');
+    if (btn) btn.classList.add('loading');
+    try {
+      const res = await AGRI_DATA.updateSpray(sprayId, {
+        date: $('spray-edit-date')?.value || getTodayISO(),
+        orchardId: orcId,
+        plotIds,
+        plotNames,
+        stage: $('spray-edit-stage')?.value || '',
+        tankSize: plan.tankSize,
+        tanks: plan.tanks,
+        ingredients: sprayEditRows.filter((r) => String(r.name || '').trim() !== '' && C.num(r.ratePer200L) > 0),
+        postToLedger: Boolean($('spray-edit-post-ledger')?.checked),
+        note: ($('spray-edit-note')?.value || '').trim()
+      });
+      renderSprayRows();
+      renderSprayHistory();
+      renderInventoryPanel();
+      if (typeof renderFieldLogs === 'function') renderFieldLogs();
+      if (res.spray) {
+        renderSprayDetailView(res.spray);
+        populateSprayEditForm(res.spray);
+      }
+      setSprayModalMode(false);
+      toast(res.queued
+        ? `บันทึกการแก้ไข ${formatMoney(plan.totalCost)} ในเครื่องแล้ว (รอซิงค์เมื่อมีสัญญาณ)`
+        : `อัปเดตรายการพ่นยา ${formatMoney(plan.totalCost)} เรียบร้อยแล้ว`);
+    } catch (err) {
+      toast('แก้ไขรายการพ่นไม่สำเร็จ: ' + err.message, 'error');
+    } finally {
+      if (btn) btn.classList.remove('loading');
+    }
+  }
+
+  function reuseSprayInBuilder() {
+    const s = (AGRI_DATA.state.sprays || []).find((x) => x.id === currentSprayModalId);
+    if (!s) return;
+    sprayRows = cloneSprayIngredientsForEdit(s);
+    if ($('ops-spray-date')) $('ops-spray-date').value = typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10);
+    if ($('ops-spray-stage') && s.stage) $('ops-spray-stage').value = s.stage;
+    if ($('ops-spray-orchard') && s.orchardId) {
+      populateOrchardSelect('ops-spray-orchard', s.orchardId);
+    }
+    renderSprayPlotCheckboxes(Array.isArray(s.plotIds) ? s.plotIds : []);
+    if ($('ops-tank-size')) $('ops-tank-size').value = C.num(s.tankSize) || 1000;
+    syncTankPresetButtons(C.num(s.tankSize) || 1000, 'ops-tank-preset');
+    if ($('ops-tank-count')) $('ops-tank-count').value = C.num(s.tanks) || 1;
+    if ($('ops-spray-note')) $('ops-spray-note').value = s.note || '';
+    closeSprayModal();
+    openOpsTab('spray');
+    renderSprayRows();
+    const formEl = $('ops-spray-form');
+    if (formEl && typeof formEl.scrollIntoView === 'function') {
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    toast('นำสูตรพ่นยามาใส่เครื่องคำนวณรอบใหม่แล้ว');
   }
 
   async function removeSprayRecord(id) {
@@ -1017,6 +1379,15 @@ const AGRI_OPS = (() => {
     recalcSprayBuilder,
     submitSprayCommit,
     removeSprayRecord,
+    openSprayDetailModal,
+    closeSprayModal,
+    switchSprayModalToEdit,
+    cancelSprayEditMode,
+    reuseSprayInBuilder,
+    setSprayEditTankSize,
+    renderSprayEditPlotCheckboxes,
+    recalcSprayEditPreview,
+    saveSprayEditForm,
     openPurchaseModal,
     closePurchaseModal,
     onPurchaseItemSelectChange,

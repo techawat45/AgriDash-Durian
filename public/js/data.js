@@ -365,11 +365,16 @@ const AGRI_DATA = (() => {
     if (typeof renderAccEntries === 'function') renderAccEntries();
   }
 
-  function removeLedgerByRefLocal(refType, refId) {
+  function removeLedgerEntriesOnlyLocal(refType, refId) {
     if (typeof accEntries === 'undefined') return;
     for (let i = accEntries.length - 1; i >= 0; i--) {
       if (accEntries[i].refType === refType && accEntries[i].refId === refId) accEntries.splice(i, 1);
     }
+  }
+
+  function removeLedgerByRefLocal(refType, refId) {
+    if (typeof accEntries === 'undefined') return;
+    removeLedgerEntriesOnlyLocal(refType, refId);
     if (typeof fieldLogs !== 'undefined') {
       for (let i = fieldLogs.length - 1; i >= 0; i--) {
         if (fieldLogs[i].refType === refType && fieldLogs[i].refId === refId) fieldLogs.splice(i, 1);
@@ -377,6 +382,17 @@ const AGRI_DATA = (() => {
     }
     S.saveDataCache({ fieldLogs, plantSurveys, accEntries }, scope);
     if (typeof renderAllTables === 'function') renderAllTables();
+  }
+
+  function upsertSprayFieldLogLocal(sprayId, entry) {
+    if (!entry || typeof fieldLogs === 'undefined') return;
+    const idx = fieldLogs.findIndex((x) => x.id === entry.id || (x.refType === 'spray' && x.refId === sprayId));
+    if (idx >= 0) fieldLogs[idx] = entry; else fieldLogs.unshift(entry);
+    S.saveDataCache({ fieldLogs, plantSurveys, accEntries }, scope);
+    if (typeof renderFieldLogs === 'function') renderFieldLogs();
+    if (typeof AGRI_DASHBOARD !== 'undefined' && typeof AGRI_DASHBOARD.refreshAll === 'function') {
+      AGRI_DASHBOARD.refreshAll();
+    }
   }
 
   async function purchaseInventory(payload) {
@@ -457,70 +473,111 @@ const AGRI_DATA = (() => {
     }
   }
 
+  async function applySprayServerResult(res, existingSprayId = '') {
+    if (Array.isArray(res.updatedInventory)) {
+      const map = new Map(state.inventory.map((x) => [x.id, x]));
+      res.updatedInventory.forEach((u) => map.set(u.id, u));
+      await writeCache('inventory', [...map.values()]);
+    }
+    if (Array.isArray(res.movements)) {
+      const baseMovs = existingSprayId
+        ? state.stockMovements.filter((m) => !(m.refType === 'spray' && m.refId === existingSprayId))
+        : state.stockMovements;
+      if (res.movements.length || existingSprayId) {
+        await writeCache('stock-movements', [...res.movements, ...baseMovs]);
+      }
+    }
+    if (res.spray) {
+      const nextSprays = [...state.sprays];
+      const idx = nextSprays.findIndex((s) => s.id === res.spray.id);
+      if (idx >= 0) nextSprays[idx] = res.spray; else nextSprays.unshift(res.spray);
+      await writeCache('sprays', nextSprays);
+    }
+    if (existingSprayId) removeLedgerEntriesOnlyLocal('spray', existingSprayId);
+    if (Array.isArray(res.ledgerEntries) && res.ledgerEntries.length) {
+      res.ledgerEntries.forEach(pushLedgerLocal);
+    } else if (existingSprayId && typeof accEntries !== 'undefined') {
+      S.saveDataCache({ fieldLogs, plantSurveys, accEntries }, scope);
+      if (typeof renderAccEntries === 'function') renderAccEntries();
+    }
+    if (res.fieldLog) {
+      upsertSprayFieldLogLocal(res.spray?.id || existingSprayId, res.fieldLog);
+    }
+  }
+
+  function applySprayOffline(sprayId, payload, isUpdate = false) {
+    const C = AGRI_CALC;
+    const target = isUpdate ? state.sprays.find((s) => s.id === sprayId) : null;
+    const inv = state.inventory.map((d) => ({ ...d }));
+    const invMap = new Map(inv.map((d) => [d.id, d]));
+
+    if (isUpdate && target && Array.isArray(target.ingredients)) {
+      target.ingredients.forEach((ing) => {
+        if (ing.itemId && invMap.has(ing.itemId)) {
+          const it = invMap.get(ing.itemId);
+          it.stockQty = C.round4(C.num(it.stockQty) + C.num(ing.stockDeducted));
+        }
+      });
+    }
+
+    const plan = C.calculateSprayPlan({
+      date: payload.date,
+      tankSize: payload.tankSize,
+      tanks: payload.tanks,
+      ingredients: (payload.ingredients || []).map((ing) => ({
+        ...ing,
+        inventoryItem: ing.itemId ? invMap.get(ing.itemId) : undefined
+      }))
+    });
+    plan.items.forEach((line) => {
+      if (line.itemId && invMap.has(line.itemId)) {
+        const it = invMap.get(line.itemId);
+        it.stockQty = Math.max(0, C.round4(C.num(it.stockQty) - line.stockDeducted));
+      }
+    });
+
+    const postToLedger = payload.postToLedger !== undefined
+      ? payload.postToLedger !== false
+      : Boolean(target && Array.isArray(target.ledgerIds) && target.ledgerIds.length > 0);
+
+    const ledgerId = `acc-spr-${sprayId}`;
+    const spray = {
+      id: sprayId,
+      date: payload.date,
+      orchardId: payload.orchardId || '',
+      plotIds: payload.plotIds || [],
+      plotNames: payload.plotNames || 'กองกลาง / ใช้ร่วมกัน',
+      stage: payload.stage || '',
+      tankSize: plan.tankSize,
+      tanks: plan.tanks,
+      totalWaterLiters: plan.totalWaterLiters,
+      ingredients: plan.items,
+      totalCost: plan.totalCost,
+      costPerTank: plan.costPerTank,
+      maxPhiDays: plan.maxPhiDays,
+      phiUntil: plan.phiUntil,
+      ledgerIds: postToLedger && plan.totalCost > 0 ? [ledgerId] : [],
+      note: payload.note || ''
+    };
+    return { inv, plan, spray, postToLedger, ledgerId };
+  }
+
   async function commitSpray(payload) {
     try {
       const res = await request('POST', '/api/spray/commit', payload);
-      if (Array.isArray(res.updatedInventory)) {
-        const map = new Map(state.inventory.map((x) => [x.id, x]));
-        res.updatedInventory.forEach((u) => map.set(u.id, u));
-        await writeCache('inventory', [...map.values()]);
-      }
-      if (Array.isArray(res.movements) && res.movements.length) {
-        await writeCache('stock-movements', [...res.movements, ...state.stockMovements]);
-      }
-      if (res.spray) await writeCache('sprays', [res.spray, ...state.sprays]);
-      if (Array.isArray(res.ledgerEntries)) res.ledgerEntries.forEach(pushLedgerLocal);
-      if (res.fieldLog && typeof fieldLogs !== 'undefined') {
-        fieldLogs.unshift(res.fieldLog);
-        if (typeof renderFieldLogs === 'function') renderFieldLogs();
-      }
+      await applySprayServerResult(res);
       emitChange('sprays');
       return { ...res, queued: false };
     } catch (e) {
       if (isPermanent(e)) throw e;
-      const C = AGRI_CALC;
       const sprayId = payload.id || ('spr-' + Date.now().toString(36));
-      const inv = [...state.inventory];
-      const invMap = new Map(inv.map((d) => [d.id, d]));
-      const plan = C.calculateSprayPlan({
-        date: payload.date,
-        tankSize: payload.tankSize,
-        tanks: payload.tanks,
-        ingredients: (payload.ingredients || []).map((ing) => ({
-          ...ing,
-          inventoryItem: ing.itemId ? invMap.get(ing.itemId) : undefined
-        }))
-      });
-      plan.items.forEach((line) => {
-        if (line.itemId && invMap.has(line.itemId)) {
-          const it = invMap.get(line.itemId);
-          it.stockQty = Math.max(0, C.round4(C.num(it.stockQty) - line.stockDeducted));
-        }
-      });
+      const { inv, plan, spray, postToLedger, ledgerId } = applySprayOffline(sprayId, payload, false);
       await writeCache('inventory', inv);
-
-      const spray = {
-        id: sprayId,
-        date: payload.date,
-        orchardId: payload.orchardId || '',
-        plotIds: payload.plotIds || [],
-        plotNames: payload.plotNames || 'กองกลาง / ใช้ร่วมกัน',
-        stage: payload.stage || '',
-        tankSize: plan.tankSize,
-        tanks: plan.tanks,
-        totalWaterLiters: plan.totalWaterLiters,
-        ingredients: plan.items,
-        totalCost: plan.totalCost,
-        costPerTank: plan.costPerTank,
-        maxPhiDays: plan.maxPhiDays,
-        phiUntil: plan.phiUntil,
-        note: payload.note || ''
-      };
       await writeCache('sprays', [spray, ...state.sprays]);
 
-      if (payload.postToLedger !== false && plan.totalCost > 0) {
+      if (postToLedger && plan.totalCost > 0) {
         pushLedgerLocal({
-          id: `acc-spr-${sprayId}`,
+          id: ledgerId,
           date: payload.date,
           type: 'expense',
           plot: spray.plotNames,
@@ -534,6 +591,56 @@ const AGRI_DATA = (() => {
         });
       }
       enqueue({ kind: 'tx', path: '/api/spray/commit', method: 'POST', body: { ...payload, id: sprayId } });
+      emitChange('sprays');
+      return { success: true, spray, queued: true };
+    }
+  }
+
+  async function updateSpray(id, payload) {
+    try {
+      const res = await request('PUT', `/api/spray/${encodeURIComponent(id)}`, payload);
+      await applySprayServerResult(res, id);
+      emitChange('sprays');
+      return { ...res, queued: false };
+    } catch (e) {
+      if (isPermanent(e)) throw e;
+      const { inv, plan, spray, postToLedger, ledgerId } = applySprayOffline(id, payload, true);
+      await writeCache('inventory', inv);
+      const nextSprays = [...state.sprays];
+      const idx = nextSprays.findIndex((s) => s.id === id);
+      if (idx >= 0) nextSprays[idx] = spray; else nextSprays.unshift(spray);
+      await writeCache('sprays', nextSprays);
+
+      removeLedgerEntriesOnlyLocal('spray', id);
+      if (postToLedger && plan.totalCost > 0) {
+        pushLedgerLocal({
+          id: ledgerId,
+          date: payload.date,
+          type: 'expense',
+          plot: spray.plotNames,
+          orchardId: spray.orchardId,
+          plotId: (spray.plotIds && spray.plotIds.length === 1) ? spray.plotIds[0] : '',
+          category: 'ยาและฮอร์โมน',
+          detail: `พ่นสาร (${plan.tankSize} ล. × ${plan.tanks} ถัง)`,
+          amount: plan.totalCost,
+          refType: 'spray',
+          refId: id
+        });
+      }
+      const ingSummary = plan.items.map((i) => `${i.name} (${i.totalDose.toLocaleString('th-TH')} ${i.doseUnit})`).join(' + ');
+      upsertSprayFieldLogLocal(id, {
+        id: `field-${id}`,
+        date: payload.date,
+        plot: spray.plotNames,
+        orchardId: spray.orchardId,
+        plotId: (spray.plotIds && spray.plotIds.length === 1) ? spray.plotIds[0] : '',
+        activity: `💦 พ่นสารและปุ๋ยทางใบ${spray.stage ? ' (' + spray.stage + ')' : ''}`,
+        detail: `${ingSummary} | น้ำรวม ${plan.totalWaterLiters.toLocaleString('th-TH')} ลิตร${plan.phiUntil ? ' | ปลอดภัยเก็บเกี่ยวหลัง ' + plan.phiUntil : ''}`,
+        cost: plan.totalCost,
+        refType: 'spray',
+        refId: id
+      });
+      enqueue({ kind: 'tx', path: `/api/spray/${encodeURIComponent(id)}`, method: 'PUT', body: { ...payload, id } });
       emitChange('sprays');
       return { success: true, spray, queued: true };
     }
@@ -837,7 +944,7 @@ const AGRI_DATA = (() => {
     loadWorkspace,
     list, save, saveBulk, remove, removeBulk,
     syncGisToMongo,
-    purchaseInventory, commitSpray, deleteSpray,
+    purchaseInventory, commitSpray, updateSpray, deleteSpray,
     payPayroll, deletePayroll,
     commitHarvest, deleteHarvest,
     request,

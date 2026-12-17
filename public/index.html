@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
   <link rel="stylesheet" href="css/style.css?v=8.3">
-  <link rel="stylesheet" href="css/modules.css?v=8.7">
+  <link rel="stylesheet" href="css/modules.css?v=8.8">
   <script>
     (function () {
       try {
@@ -3349,6 +3349,125 @@
     </form>
   </div>
 
+  <!-- ป็อปอัปดูรายละเอียดและแก้ไขรอบพ่นยา -->
+  <div id="spray-detail-modal" class="auth-overlay hidden" onclick="closeSprayModal(event)">
+    <div class="auth-card erp-modal-card spray-modal-card" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close-btn" onclick="closeSprayModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="spray-modal-title" style="text-align:left; margin-bottom:10px;"><i data-lucide="spray-can"></i> รายละเอียดการพ่นยา</div>
+      <div id="spray-modal-meta" class="spray-detail-meta"></div>
+
+      <!-- โหมดดูรายละเอียด -->
+      <div id="spray-detail-view">
+        <div id="spray-detail-kpis" class="spray-detail-kpis"></div>
+        <div id="spray-detail-note-box" class="spray-detail-note"></div>
+
+        <div style="font-size:0.86rem; font-weight:800; color:var(--text-primary); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+          <i data-lucide="layers"></i> ลำดับและรายละเอียดสารที่ผสมในวันนั้น
+        </div>
+        <div id="spray-detail-ing-list" class="spray-detail-ing-list"></div>
+
+        <div class="modal-actions-row">
+          <button type="button" class="btn btn-primary" style="flex:1; min-height:48px;" onclick="switchSprayModalToEdit()"><i data-lucide="pencil"></i> แก้ไขรอบนี้</button>
+          <button type="button" class="btn btn-outline" style="min-height:48px;" onclick="reuseSprayInBuilder()"><i data-lucide="copy"></i> นำสูตรนี้ไปใช้ซ้ำ</button>
+          <button type="button" class="btn btn-outline" style="min-height:48px;" onclick="closeSprayModal()">ปิด</button>
+        </div>
+      </div>
+
+      <!-- โหมดแก้ไข -->
+      <form id="spray-detail-edit-form" class="hidden" onsubmit="saveSprayEditForm(event)">
+        <input type="hidden" id="spray-edit-id" />
+
+        <div class="modal-grid-3 form-group">
+          <div>
+            <label for="spray-edit-date">วันที่พ่นสาร</label>
+            <input type="date" id="spray-edit-date" class="form-control" required />
+          </div>
+          <div>
+            <label for="spray-edit-stage">ระยะของต้นทุเรียน</label>
+            <select id="spray-edit-stage" class="form-control"></select>
+          </div>
+          <div>
+            <label for="spray-edit-orchard">เลือกสวนที่พ่น</label>
+            <select id="spray-edit-orchard" class="form-control" onchange="renderSprayEditPlotCheckboxes()"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:0.84rem;">ติ๊กเลือกแปลงย่อยที่จะพ่น (หากไม่ติ๊กแปลงย่อย ระบบจะบันทึกเป็นระดับทั้งสวน)</label>
+          <div id="spray-edit-plots-box" style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; background:var(--bg-subtle); border-radius:14px; border:1px solid var(--border-subtle);"></div>
+        </div>
+
+        <div class="modal-grid-3 form-group">
+          <div>
+            <label for="spray-edit-tank-preset">ขนาดถังผสมหลัก</label>
+            <select id="spray-edit-tank-preset" class="form-control" onchange="setSprayEditTankSize(this.value)">
+              <option value="100">ถัง 100 ลิตร</option>
+              <option value="200">ถัง 200 ลิตร</option>
+              <option value="300">ถัง 300 ลิตร</option>
+              <option value="400">ถัง 400 ลิตร</option>
+              <option value="500">ถัง 500 ลิตร</option>
+              <option value="600">ถัง 600 ลิตร</option>
+              <option value="700">ถัง 700 ลิตร</option>
+              <option value="800">ถัง 800 ลิตร</option>
+              <option value="900">ถัง 900 ลิตร</option>
+              <option value="1000">ถัง 1,000 ลิตร</option>
+              <option value="custom">กำหนดปริมาตรเอง</option>
+            </select>
+          </div>
+          <div>
+            <label for="spray-edit-tank-size">ปริมาตรถังจริง (ลิตร)</label>
+            <input type="number" id="spray-edit-tank-size" class="form-control" value="1000" min="50" step="50" oninput="recalcSprayEditPreview()" />
+          </div>
+          <div>
+            <label for="spray-edit-tank-count">จำนวนถัง (ถัง)</label>
+            <input type="number" id="spray-edit-tank-count" class="form-control" value="1" min="0.5" step="0.5" oninput="recalcSprayEditPreview()" />
+          </div>
+        </div>
+
+        <div class="itemized-box" style="margin-bottom:14px;">
+          <strong style="color:var(--text-income); font-size:0.92rem; display:inline-flex; align-items:center; gap:6px; margin-bottom:10px;"><i data-lucide="list-checks"></i> รายการสารเคมีและปุ๋ยทางใบ</strong>
+          <div id="spray-edit-rows"></div>
+          <button type="button" class="btn btn-outline" style="width:100%; min-height:44px; height:auto; border:1.5px dashed rgba(59, 130, 246, 0.45); color:#60A5FA; border-radius:14px;" onclick="addSprayIngredientRow('edit')">
+            <i data-lucide="plus"></i> เพิ่มตัวยา / ธาตุอาหาร
+          </button>
+        </div>
+
+        <div class="spray-detail-kpis" style="margin-bottom:12px;">
+          <div class="spray-detail-kpi">
+            <div class="spray-detail-kpi-label">น้ำพ่นรวม</div>
+            <div class="spray-detail-kpi-val tabular-nums" id="spray-edit-sum-water">1,000 ลิตร</div>
+          </div>
+          <div class="spray-detail-kpi">
+            <div class="spray-detail-kpi-label">ต้นทุนต่อถัง / รวม</div>
+            <div class="spray-detail-kpi-val tabular-nums" id="spray-edit-sum-total">฿0.00</div>
+            <div class="spray-detail-kpi-sub tabular-nums" id="spray-edit-sum-tank-cost">฿0.00 / ถัง</div>
+          </div>
+          <div class="spray-detail-kpi">
+            <div class="spray-detail-kpi-label">ระยะปลอดภัย (PHI)</div>
+            <div class="spray-detail-kpi-val tabular-nums" id="spray-edit-sum-phi" style="font-size:0.92rem;">ไม่ติดระยะ</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="spray-edit-note">หมายเหตุ</label>
+          <input type="text" id="spray-edit-note" class="form-control" placeholder="หมายเหตุเพิ่มเติม..." />
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.86rem; cursor:pointer;">
+            <input type="checkbox" id="spray-edit-post-ledger" style="margin-top:3px; width:18px; height:18px;" />
+            <span>บันทึก / อัปเดตต้นทุนการพ่นรอบนี้ลงสมุดบัญชีอัตโนมัติ (หากไม่ติ๊ก ระบบจะเอาออกจากสมุดบัญชีหรือคงไม่ลงบัญชี)</span>
+          </label>
+        </div>
+
+        <div class="modal-actions-row">
+          <button type="submit" id="spray-edit-save-btn" class="btn btn-primary" style="flex:1; min-height:48px;"><i data-lucide="save"></i> บันทึกการแก้ไข</button>
+          <button type="button" class="btn btn-outline" style="min-height:48px;" onclick="cancelSprayEditMode()">ย้อนกลับ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ป็อปอัปเพิ่ม/แก้ไขคนงาน -->
   <div id="wf-worker-modal" class="auth-overlay hidden" onclick="closeWorkerModal(event)">
     <form onsubmit="saveWorkerForm(event)" class="auth-card erp-modal-card" style="max-width:520px;" onclick="event.stopPropagation()">
@@ -3619,15 +3738,15 @@
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
   <script src="js/lib/calc.js?v=7.5"></script>
   <script src="js/storage.js?v=7.5"></script>
-  <script src="js/data.js?v=8.5"></script>
+  <script src="js/data.js?v=8.6"></script>
   <script src="js/modules/orchards.js?v=8.4"></script>
   <script src="js/modules/dashboard.js?v=7.5"></script>
   <script src="js/modules/bento.js?v=7.9"></script>
   <script src="js/modules/gis.js?v=8.7"></script>
-  <script src="js/modules/operations.js?v=8.4"></script>
+  <script src="js/modules/operations.js?v=8.5"></script>
   <script src="js/modules/workforce.js?v=8.4"></script>
   <script src="js/modules/harvest.js?v=8.4"></script>
   <script src="js/modules/ledger.js?v=8.4"></script>
-  <script src="js/app.js?v=8.4"></script>
+  <script src="js/app.js?v=8.5"></script>
 </body>
 </html>

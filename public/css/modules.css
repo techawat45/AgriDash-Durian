@@ -48,6 +48,95 @@
   padding: 26px 24px;
   overflow-x: hidden;
 }
+.spray-modal-card {
+  max-width: 840px;
+}
+.spray-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.spray-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.spray-detail-kpi {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.spray-detail-kpi-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.spray-detail-kpi-val {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.spray-detail-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.spray-detail-note {
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+.spray-detail-ing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.spray-detail-ing-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.spray-detail-ing-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--badge-emerald-bg);
+  color: var(--badge-emerald-fg);
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.spray-clickable-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.spray-clickable-row:hover {
+  background: var(--bg-hover);
+}
+.table-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
 .erp-modal-card .form-control {
   min-width: 0;
   max-width: 100%;
