@@ -748,26 +748,15 @@ const AGRI_GIS = (() => {
         </div>
       `, {
         maxWidth: 255,
-        autoPan: true,
-        autoPanPaddingTopLeft: L.point(16, 18),
-        autoPanPaddingBottomRight: L.point(16, 16)
+        // Handle framing ourselves after Lucide icon expansion so Leaflet's animated pan doesn't stop short
+        autoPan: false
       });
 
       m.on('popupopen', (ev) => {
         if (typeof renderLucideIcons === 'function') renderLucideIcons();
-        // Ensure tall photo popups stay completely inside the map viewport after openPopup layout
-        const popupEl = ev && ev.popup && typeof ev.popup.getElement === 'function' ? ev.popup.getElement() : null;
-        const mapEl = map && typeof map.getContainer === 'function' ? map.getContainer() : null;
-        if (!popupEl || !mapEl) return;
-        requestAnimationFrame(() => {
-          if (!map || !ev.popup || (typeof ev.popup.isOpen === 'function' && !ev.popup.isOpen())) return;
-          const pRect = popupEl.getBoundingClientRect();
-          const mRect = mapEl.getBoundingClientRect();
-          const topGap = pRect.top - mRect.top;
-          if (topGap < 14) {
-            map.panBy([0, Math.round(topGap - 16)], { animate: false });
-          }
-        });
+        const popup = ev && ev.popup;
+        frameOpenPopupInMap(popup);
+        requestAnimationFrame(() => frameOpenPopupInMap(popup));
       });
       m.on('click', () => highlightTreeRowFromMap(t.id));
       m.on('dragend', () => {
@@ -852,6 +841,26 @@ const AGRI_GIS = (() => {
     document.querySelectorAll('#gis-tree-tbody tr').forEach((tr) => {
       tr.classList.toggle('gis-row-selected', tr.dataset.treeId === treeId);
     });
+  }
+
+  function frameOpenPopupInMap(popup) {
+    if (!map || !popup || (typeof popup.isOpen === 'function' && !popup.isOpen())) return;
+    const popupEl = typeof popup.getElement === 'function' ? popup.getElement() : null;
+    const mapEl = typeof map.getContainer === 'function' ? map.getContainer() : null;
+    if (!popupEl || !mapEl) return;
+    const pRect = popupEl.getBoundingClientRect();
+    const mRect = mapEl.getBoundingClientRect();
+    const pad = 18;
+    let panX = 0;
+    let panY = 0;
+    if (pRect.left < mRect.left + pad) panX = Math.round(pRect.left - (mRect.left + pad));
+    else if (pRect.right > mRect.right - pad) panX = Math.round(pRect.right - (mRect.right - pad));
+    if (pRect.top < mRect.top + pad) panY = Math.round(pRect.top - (mRect.top + pad));
+    else if (pRect.bottom > mRect.bottom - pad) panY = Math.round(pRect.bottom - (mRect.bottom - pad));
+    if (panX !== 0 || panY !== 0) {
+      map.stop();
+      map.panBy([panX, panY], { animate: false });
+    }
   }
 
   function focusTreeOnMap(treeId) {
