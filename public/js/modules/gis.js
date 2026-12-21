@@ -730,11 +730,11 @@ const AGRI_GIS = (() => {
         ? `<div style="font-size:0.76rem;color:#047857;font-weight:700;margin-top:4px;"><i data-lucide="paperclip"></i> แนบรูป/ไฟล์ ${attCnt} รายการ</div>`
         : '';
       m.bindPopup(`
-        <div style="min-width:205px;font-family:'Inter','Noto Sans Thai',sans-serif;line-height:1.6;">
+        <div style="min-width:205px;font-family:'Inter','Noto Sans Thai',sans-serif;line-height:1.5;">
           ${popupPhotoHtml}
           <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-weight:700;font-size:0.96rem;color:#065f46;display:flex;align-items:center;gap:5px;"><i data-lucide="tree-deciduous"></i> ${O.esc(t.treeCode || t.id)}</div>
-          <div style="font-size:0.8rem;color:#475569;margin-bottom:6px;">${O.esc(orchard ? orchard.name : '')}${plot ? ' › ' + O.esc(plot.name) : ''}</div>
-          <div style="font-size:0.82rem;line-height:1.55;">
+          <div style="font-size:0.8rem;color:#475569;margin-bottom:5px;">${O.esc(orchard ? orchard.name : '')}${plot ? ' › ' + O.esc(plot.name) : ''}</div>
+          <div style="font-size:0.82rem;line-height:1.5;">
             <strong>พันธุ์:</strong> ${O.esc(t.variety || '-')}<br>
             <strong>สุขภาพ:</strong> ${O.esc(t.health || 'ปกติ')}<br>
             <strong>ระยะ:</strong> ${O.esc(t.stage || '-')}<br>
@@ -746,9 +746,29 @@ const AGRI_GIS = (() => {
             <button type="button" class="btn btn-outline" onclick="openTreeEditModal('${O.esc(t.id)}', true)" style="padding:6px 10px;border-radius:10px;font-size:0.82rem;cursor:pointer;background:#fff;color:#0f172a;border:1px solid #cbd5e1;" title="แนบหรือดูรูป/ไฟล์"><i data-lucide="paperclip"></i></button>
           </div>
         </div>
-      `);
+      `, {
+        maxWidth: 255,
+        autoPan: true,
+        autoPanPaddingTopLeft: L.point(16, 18),
+        autoPanPaddingBottomRight: L.point(16, 16)
+      });
 
-      m.on('popupopen', () => { if (typeof renderLucideIcons === 'function') renderLucideIcons(); });
+      m.on('popupopen', (ev) => {
+        if (typeof renderLucideIcons === 'function') renderLucideIcons();
+        // Ensure tall photo popups stay completely inside the map viewport after openPopup layout
+        const popupEl = ev && ev.popup && typeof ev.popup.getElement === 'function' ? ev.popup.getElement() : null;
+        const mapEl = map && typeof map.getContainer === 'function' ? map.getContainer() : null;
+        if (!popupEl || !mapEl) return;
+        requestAnimationFrame(() => {
+          if (!map || !ev.popup || (typeof ev.popup.isOpen === 'function' && !ev.popup.isOpen())) return;
+          const pRect = popupEl.getBoundingClientRect();
+          const mRect = mapEl.getBoundingClientRect();
+          const topGap = pRect.top - mRect.top;
+          if (topGap < 14) {
+            map.panBy([0, Math.round(topGap - 16)], { animate: false });
+          }
+        });
+      });
       m.on('click', () => highlightTreeRowFromMap(t.id));
       m.on('dragend', () => {
         const pos = m.getLatLng();
@@ -843,7 +863,10 @@ const AGRI_GIS = (() => {
     const marker = markerById.get(treeId);
     if (marker && map) {
       const ll = marker.getLatLng();
-      map.setView(ll, Math.max(map.getZoom(), 19), { animate: true });
+      // Stop any prior pan/zoom animation synchronously so openPopup autoPan frames the full card & photo
+      map.stop();
+      map.invalidateSize({ animate: false });
+      map.setView(ll, Math.max(map.getZoom(), 19), { animate: false });
       marker.openPopup();
       $('gis-map-canvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
