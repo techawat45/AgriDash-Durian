@@ -753,10 +753,15 @@ const AGRI_GIS = (() => {
       });
 
       m.on('popupopen', (ev) => {
-        if (typeof renderLucideIcons === 'function') renderLucideIcons();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          try { window.lucide.createIcons(); } catch (_) {}
+        } else if (typeof renderLucideIcons === 'function') {
+          renderLucideIcons();
+        }
         const popup = ev && ev.popup;
         frameOpenPopupInMap(popup);
         requestAnimationFrame(() => frameOpenPopupInMap(popup));
+        setTimeout(() => frameOpenPopupInMap(popup), 120);
       });
       m.on('click', () => highlightTreeRowFromMap(t.id));
       m.on('dragend', () => {
@@ -782,9 +787,9 @@ const AGRI_GIS = (() => {
     if (autoFit) {
       map.invalidateSize({ animate: false });
       if (boundsPts.length === 1) {
-        map.setView(boundsPts[0], 18, { animate: true });
+        map.setView(boundsPts[0], 18, { animate: false });
       } else if (boundsPts.length > 1) {
-        map.fitBounds(L.latLngBounds(boundsPts), { padding: [28, 28], maxZoom: 18, animate: true });
+        map.fitBounds(L.latLngBounds(boundsPts), { padding: [28, 28], maxZoom: 18, animate: false });
       } else {
         let fallbackTarget = null;
         if (scope.startsWith('p:')) {
@@ -804,9 +809,9 @@ const AGRI_GIS = (() => {
         }
         if (fallbackTarget) {
           if (fallbackTarget.bounds && fallbackTarget.bounds.isValid()) {
-            map.fitBounds(fallbackTarget.bounds, { padding: [28, 28], maxZoom: fallbackTarget.zoom || 18, animate: true });
+            map.fitBounds(fallbackTarget.bounds, { padding: [28, 28], maxZoom: fallbackTarget.zoom || 18, animate: false });
           } else if (fallbackTarget.center) {
-            map.setView(fallbackTarget.center, fallbackTarget.zoom || 16, { animate: true });
+            map.setView(fallbackTarget.center, fallbackTarget.zoom || 16, { animate: false });
           }
         }
       }
@@ -858,8 +863,10 @@ const AGRI_GIS = (() => {
     if (pRect.top < mRect.top + pad) panY = Math.round(pRect.top - (mRect.top + pad));
     else if (pRect.bottom > mRect.bottom - pad) panY = Math.round(pRect.bottom - (mRect.bottom - pad));
     if (panX !== 0 || panY !== 0) {
+      const z = map.getZoom();
+      const nextCenter = map.unproject(map.project(map.getCenter(), z).add([panX, panY]), z);
       map.stop();
-      map.panBy([panX, panY], { animate: false });
+      map.setView(nextCenter, z, { animate: false });
     }
   }
 
@@ -872,10 +879,12 @@ const AGRI_GIS = (() => {
     const marker = markerById.get(treeId);
     if (marker && map) {
       const ll = marker.getLatLng();
-      // Stop any prior pan/zoom animation synchronously so openPopup autoPan frames the full card & photo
+      const wasOpen = typeof marker.isPopupOpen === 'function' && marker.isPopupOpen();
+      // Cancel animations and toggle popup so popupopen + frameOpenPopupInMap always re-frame the card
       map.stop();
       map.invalidateSize({ animate: false });
       map.setView(ll, Math.max(map.getZoom(), 19), { animate: false });
+      if (wasOpen) marker.closePopup();
       marker.openPopup();
       $('gis-map-canvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
