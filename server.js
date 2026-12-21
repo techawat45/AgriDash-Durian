@@ -89,7 +89,7 @@ const PlantSurveyModel = mongoose.model("PlantSurvey", PlantSurveySchema);
 const AccEntryModel = mongoose.model("AccEntry", AccEntrySchema);
 
 const erpModels = require("./models")(mongoose);
-const { Orchard: OrchardModel, Plot: PlotModel, Tree: TreeModel } = erpModels;
+const { Orchard: OrchardModel, Plot: PlotModel, Tree: TreeModel, TreeAttachment: TreeAttachmentModel } = erpModels;
 
 const AppConfigSchema = new mongoose.Schema({
   key: { type: String, unique: true, required: true },
@@ -361,11 +361,15 @@ app.use("/api/orchards", makeCrudRouter(OrchardModel, {
   required: ["name"],
   cascade: async (userEmail, orchardId, hard) => {
     const filter = { userEmail, orchardId };
-    if (hard) { await PlotModel.deleteMany(filter); await TreeModel.deleteMany(filter); }
-    else {
+    if (hard) {
+      await PlotModel.deleteMany(filter);
+      await TreeModel.deleteMany(filter);
+      await TreeAttachmentModel.deleteMany(filter);
+    } else {
       const now = new Date();
       await PlotModel.updateMany(filter, { $set: { deletedAt: now } });
       await TreeModel.updateMany(filter, { $set: { deletedAt: now } });
+      await TreeAttachmentModel.updateMany(filter, { $set: { deletedAt: now } });
     }
   }
 }));
@@ -375,14 +379,25 @@ app.use("/api/plots", makeCrudRouter(PlotModel, {
   normalize: normalizePlotDoc,
   cascade: async (userEmail, plotId, hard) => {
     const filter = { userEmail, plotId };
-    if (hard) await TreeModel.deleteMany(filter);
-    else await TreeModel.updateMany(filter, { $set: { deletedAt: new Date() } });
+    if (hard) {
+      await TreeModel.deleteMany(filter);
+      await TreeAttachmentModel.deleteMany(filter);
+    } else {
+      const now = new Date();
+      await TreeModel.updateMany(filter, { $set: { deletedAt: now } });
+      await TreeAttachmentModel.updateMany(filter, { $set: { deletedAt: now } });
+    }
   }
 }));
 app.use("/api/trees", makeCrudRouter(TreeModel, {
   ...crudCtx,
   required: ["orchardId", "plotId"],
-  normalize: normalizeTreeDoc
+  normalize: normalizeTreeDoc,
+  cascade: async (userEmail, treeId, hard) => {
+    const filter = { userEmail, treeId };
+    if (hard) await TreeAttachmentModel.deleteMany(filter);
+    else await TreeAttachmentModel.updateMany(filter, { $set: { deletedAt: new Date() } });
+  }
 }));
 app.use("/api/inventory", makeCrudRouter(erpModels.InventoryItem, { ...crudCtx, required: ["name"] }));
 app.use("/api/stock-movements", makeCrudRouter(erpModels.StockMovement, { ...crudCtx, required: ["date", "itemId", "type"] }));

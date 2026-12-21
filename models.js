@@ -78,12 +78,37 @@ module.exports = function defineModels(mongoose) {
       lat: { type: Number, default: null },
       lng: { type: Number, default: null },
       location: { type: Schema.Types.Mixed, default: undefined },
+      photoThumb: { type: String, default: "" },
+      coverAttachmentId: { type: String, default: "" },
+      attachmentCount: { type: Number, default: 0 },
       note: { type: String, default: "" }
     },
     { timestamps: true }
   );
   TreeSchema.index({ userEmail: 1, id: 1 }, { unique: true });
   TreeSchema.index({ location: "2dsphere" }, { sparse: true });
+
+  // 3.5 รูปภาพและไฟล์แนบประจำต้น (TreeAttachment) — แยกเก็บเพื่อไม่ให้ Tree/Workspace payload บวม
+  const TreeAttachmentSchema = new Schema(
+    {
+      ...base,
+      treeId: { type: String, required: true, index: true },
+      orchardId: { type: String, default: "" },
+      plotId: { type: String, default: "" },
+      kind: { type: String, enum: ["image", "file"], default: "image" },
+      fileName: { type: String, required: true, trim: true, maxlength: 240 },
+      mimeType: { type: String, required: true, trim: true, maxlength: 120 },
+      sizeBytes: { type: Number, default: 0 },
+      takenAt: { type: String, default: "" },
+      caption: { type: String, default: "", trim: true, maxlength: 300 },
+      isCover: { type: Boolean, default: false },
+      thumbDataUrl: { type: String, default: "" },
+      dataUrl: { type: String, required: true }
+    },
+    { timestamps: true }
+  );
+  TreeAttachmentSchema.index({ userEmail: 1, id: 1 }, { unique: true });
+  TreeAttachmentSchema.index({ userEmail: 1, treeId: 1, deletedAt: 1 });
 
   // 4. คลังปุ๋ย สารเคมี และปัจจัยการผลิต (InventoryItem)
   const InventoryItemSchema = new Schema(
@@ -318,6 +343,7 @@ module.exports = function defineModels(mongoose) {
     Orchard: mongoose.model("Orchard", OrchardSchema),
     Plot: mongoose.model("Plot", PlotSchema),
     Tree: mongoose.model("Tree", TreeSchema),
+    TreeAttachment: mongoose.model("TreeAttachment", TreeAttachmentSchema),
     InventoryItem: mongoose.model("InventoryItem", InventoryItemSchema),
     StockMovement: mongoose.model("StockMovement", StockMovementSchema),
     SprayLog: mongoose.model("SprayLog", SprayLogSchema),

@@ -23,6 +23,7 @@ function makeErpRouter(deps) {
     Orchard,
     Plot,
     Tree,
+    TreeAttachment,
     InventoryItem,
     StockMovement,
     SprayLog,
@@ -122,6 +123,7 @@ function makeErpRouter(deps) {
         userEmail: req.userEmail,
         Plot,
         Tree,
+        TreeAttachment,
         body: req.body
       });
       res.json(result);
@@ -132,6 +134,212 @@ function makeErpRouter(deps) {
   };
   router.post("/erp/gis/sync", auth, ensureReady, handleGisSync);
   router.post("/gis/sync", auth, ensureReady, handleGisSync);
+
+  // ====== 1.6 รูปภาพและไฟล์แนบประจำต้น (TreeAttachment) ======
+  const BLOCKED_MIMES = new Set([
+    "image/svg+xml",
+    "text/html",
+    "application/xhtml+xml",
+    "application/javascript",
+    "text/javascript",
+    "application/x-msdownload",
+    "application/x-sh"
+  ]);
+  const MAX_ATTACHMENT_DATAURL_LEN = 3_800_000;
+  const MAX_THUMB_DATAURL_LEN = 80_000;
+
+  function sanitizeAttachmentMeta(doc) {
+    if (!doc) return null;
+    const out = { ...doc };
+    delete out._id;
+    delete out.__v;
+    delete out.userEmail;
+    delete out.dataUrl;
+    return out;
+  }
+
+  async function syncTreeAttachmentSummary({ userEmail, treeId }) {
+    if (!TreeAttachment) return { attachmentCount: 0, coverAttachmentId: "", photoThumb: "" };
+    const active = await TreeAttachment.find(
+      { userEmail, treeId, deletedAt: null },
+      "id kind isCover thumbDataUrl createdAt"
+    )
+      .sort({ isCover: -1, createdAt: 1 })
+      .lean();
+    const images = active.filter((a) => a.kind === "image");
+    const cover = images.find((a) => a.isCover) || images[0] || null;
+    if (cover) {
+      await TreeAttachment.updateMany(
+        { userEmail, treeId, deletedAt: null, id: { $ne: cover.id }, isCover: true },
+        { $set: { isCover: false } }
+      );
+      if (!cover.isCover) {
+        await TreeAttachment.updateOne(
+          { userEmail, id: cover.id, deletedAt: null },
+          { $set: { isCover: true } }
+        );
+      }
+    }
+    const summary = {
+      attachmentCount: active.length,
+      coverAttachmentId: cover ? cover.id : "",
+      photoThumb: cover ? (cover.thumbDataUrl || "") : ""
+    };
+    await Tree.updateOne({ userEmail, id: treeId, deletedAt: null }, { $set: summary });
+    return summary;
+  }
+
+  router.get("/trees/:treeId/attachments", auth, ensureReady, async (req, res) => {
+    const userEmail = req.userEmail;
+    const treeId = String(req.params.treeId || "").trim();
+    if (!TreeAttachment) return res.json({ success: true, data: [] });
+    try {
+      const tree = await Tree.findOne({ id: treeId, userEmail, deletedAt: null }).lean();
+      if (!tree) return res.status(404).json({ success: false, message: "ไม่พบข้อมูลต้นไม้" });
+      const items = await TreeAttachment.find({ userEmail, treeId, deletedAt: null }, "-dataUrl")
+        .sort({ isCover: -1, takenAt: -1, createdAt: -1 })
+        .lean();
+      res.json({ success: true, data: items.map(sanitizeAttachmentMeta) });
+    } catch (e) {
+      res.status(500).json({ success: false, message: e.message });
+    }
+  });
+
+  router.get("/tree-attachments/:id", auth, ensureReady, async (req, res) => {
+    const userEmail = req.userEmail;
+    const id = String(req.params.id || "").trim();
+    if (!TreeAttachment) return res.status(404).json({ success: false, message: "ไม่พบไฟล์แนบ" });
+    try {
+      const doc = await TreeAttachment.findOne({ id, userEmail, deletedAt: null }).lean();
+      if (!doc) return res.status(404).json({ success: false, message: "ไม่พบไฟล์แนบ" });
+      const out = { ...doc };
+      delete out._id;
+      delete out.__v;
+      delete out.userEmail;
+      res.json({ success: true, data: out });
+    } catch (e) {
+      res.status(500).json({ success: false, message: e.message });
+    }
+  });
+
+  router.post("/trees/:treeId/attachments", auth, ensureReady, async (req, res) => {
+    const userEmail = req.userEmail;
+    const treeId = String(req.params.treeId || "").trim();
+    if (!TreeAttachment) return res.status(503).json({ success: false, message: "ระบบไฟล์แนบยังไม่พร้อม" });
+    const b = req.body || {};
+    const fileName = String(b.fileName || "").trim().slice(0, 240);
+    const mimeType = String(b.mimeType || "application/octet-stream").split(";")[0].trim().toLowerCase();
+    const dataUrl = String(b.dataUrl || "");
+    const thumbDataUrl = String(b.thumbDataUrl || "");
+
+    if (!fileName) return res.status(400).json({ success: false, message: "กรุณาระบุชื่อไฟล์" });
+    if (BLOCKED_MIMES.has(mimeType)) {
+      return res.status(400).json({ success: false, message: "ไม่อนุญาตให้อัปโหลดไฟล์ประเภทนี้เพื่อความปลอดภัย" });
+    }
+    if (!/^data:(?:[a-z0-9.+-]+\/[a-z0-9.+-]+)?(?:;[a-z0-9.=+-]+)*;base64,[A-Za-z0-9+/=\r\n]+$/i.test(dataUrl)) {
+      return res.status(400).json({ success: false, message: "รูปแบบข้อมูลไฟล์ไม่ถูกต้อง" });
+    }
+    if (dataUrl.length > MAX_ATTACHMENT_DATAURL_LEN) {
+      return res.status(400).json({ success: false, message: "ไฟล์มีขนาดใหญ่เกินกำหนด (สูงสุดประมาณ 2.5 MB)" });
+    }
+    if (thumbDataUrl && (thumbDataUrl.length > MAX_THUMB_DATAURL_LEN || !/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\r\n]+$/i.test(thumbDataUrl))) {
+      return res.status(400).json({ success: false, message: "รูปย่อไม่ถูกต้องหรือมีขนาดใหญ่เกินกำหนด" });
+    }
+
+    try {
+      const tree = await Tree.findOne({ id: treeId, userEmail, deletedAt: null }).lean();
+      if (!tree) return res.status(404).json({ success: false, message: "ไม่พบข้อมูลต้นไม้ กรุณาบันทึกต้นไม้ก่อนแนบไฟล์" });
+
+      const kind = mimeType.startsWith("image/") ? "image" : "file";
+      const attId = String(b.id || genId("att")).trim();
+      const setCover = kind === "image" && (Boolean(b.isCover) || !tree.coverAttachmentId);
+      if (setCover) {
+        await TreeAttachment.updateMany(
+          { userEmail, treeId, deletedAt: null, isCover: true },
+          { $set: { isCover: false } }
+        );
+      }
+
+      const saved = await TreeAttachment.findOneAndUpdate(
+        { id: attId, userEmail },
+        {
+          $set: {
+            id: attId,
+            userEmail,
+            treeId,
+            orchardId: tree.orchardId || "",
+            plotId: tree.plotId || "",
+            kind,
+            fileName,
+            mimeType,
+            sizeBytes: Math.max(0, Math.round(Number(b.sizeBytes) || 0)),
+            takenAt: String(b.takenAt || new Date().toISOString().slice(0, 10)).slice(0, 20),
+            caption: String(b.caption || "").trim().slice(0, 300),
+            isCover: setCover,
+            thumbDataUrl: kind === "image" ? thumbDataUrl : "",
+            dataUrl,
+            deletedAt: null
+          }
+        },
+        { upsert: true, new: true }
+      ).lean();
+
+      const treeSummary = await syncTreeAttachmentSummary({ userEmail, treeId });
+      res.json({ success: true, attachment: sanitizeAttachmentMeta(saved), treeSummary });
+    } catch (e) {
+      res.status(500).json({ success: false, message: e.message });
+    }
+  });
+
+  router.patch("/tree-attachments/:id", auth, ensureReady, async (req, res) => {
+    const userEmail = req.userEmail;
+    const attId = String(req.params.id || "").trim();
+    if (!TreeAttachment) return res.status(404).json({ success: false, message: "ไม่พบไฟล์แนบ" });
+    const b = req.body || {};
+    try {
+      const existing = await TreeAttachment.findOne({ id: attId, userEmail, deletedAt: null }).lean();
+      if (!existing) return res.status(404).json({ success: false, message: "ไม่พบไฟล์แนบ" });
+
+      const updates = {};
+      if (b.caption !== undefined) updates.caption = String(b.caption || "").trim().slice(0, 300);
+      if (b.takenAt !== undefined) updates.takenAt = String(b.takenAt || "").slice(0, 20);
+      if (b.isCover === true && existing.kind === "image") {
+        await TreeAttachment.updateMany(
+          { userEmail, treeId: existing.treeId, deletedAt: null, isCover: true },
+          { $set: { isCover: false } }
+        );
+        updates.isCover = true;
+      }
+
+      const updated = await TreeAttachment.findOneAndUpdate(
+        { id: attId, userEmail, deletedAt: null },
+        { $set: updates },
+        { new: true }
+      ).lean();
+      const treeSummary = await syncTreeAttachmentSummary({ userEmail, treeId: existing.treeId });
+      res.json({ success: true, attachment: sanitizeAttachmentMeta(updated), treeSummary });
+    } catch (e) {
+      res.status(500).json({ success: false, message: e.message });
+    }
+  });
+
+  router.delete("/tree-attachments/:id", auth, ensureReady, async (req, res) => {
+    const userEmail = req.userEmail;
+    const attId = String(req.params.id || "").trim();
+    if (!TreeAttachment) return res.status(404).json({ success: false, message: "ไม่พบไฟล์แนบ" });
+    try {
+      const existing = await TreeAttachment.findOne({ id: attId, userEmail, deletedAt: null });
+      if (!existing) return res.status(404).json({ success: false, message: "ไม่พบไฟล์แนบ" });
+      existing.deletedAt = new Date();
+      existing.isCover = false;
+      await existing.save();
+
+      const treeSummary = await syncTreeAttachmentSummary({ userEmail, treeId: existing.treeId });
+      res.json({ success: true, deleted: true, treeId: existing.treeId, treeSummary });
+    } catch (e) {
+      res.status(500).json({ success: false, message: e.message });
+    }
+  });
 
   // ====== 2. ซื้อปัจจัยการผลิตเข้าคลัง + คำนวณต้นทุนเฉลี่ย + ลงสมุดบัญชีอัตโนมัติ ======
   router.post("/inventory/purchase", auth, ensureReady, async (req, res) => {

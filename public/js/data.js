@@ -938,12 +938,68 @@ const AGRI_DATA = (() => {
 
   if (typeof window !== 'undefined') window.addEventListener('online', () => flush());
 
+  const syncGisCacheKey = 'trees';
+  const treeAttachmentCache = new Map();
+
+  function applyTreeAttachmentSummary(treeId, summary) {
+    if (!treeId || !summary) return;
+    const next = (state.trees || []).map((t) => (
+      t.id === treeId
+        ? {
+            ...t,
+            photoThumb: typeof summary.photoThumb === 'string' ? summary.photoThumb : (t.photoThumb || ''),
+            coverAttachmentId: typeof summary.coverAttachmentId === 'string' ? summary.coverAttachmentId : (t.coverAttachmentId || ''),
+            attachmentCount: Math.max(0, Math.round(Number(summary.attachmentCount) || 0))
+          }
+        : t
+    ));
+    state.trees = next;
+    writeCache(syncGisCacheKey, next).catch(() => {});
+    emitChange('tree-attachments');
+  }
+
+  async function listTreeAttachments(treeId) {
+    const j = await request('GET', `/api/trees/${encodeURIComponent(treeId)}/attachments`);
+    return Array.isArray(j && j.data) ? j.data : [];
+  }
+
+  async function getTreeAttachment(attId) {
+    if (treeAttachmentCache.has(attId)) return treeAttachmentCache.get(attId);
+    const j = await request('GET', `/api/tree-attachments/${encodeURIComponent(attId)}`);
+    if (j && j.data) treeAttachmentCache.set(attId, j.data);
+    return (j && j.data) || null;
+  }
+
+  async function uploadTreeAttachment(treeId, payload) {
+    const res = await request('POST', `/api/trees/${encodeURIComponent(treeId)}/attachments`, payload);
+    if (res && res.treeSummary) applyTreeAttachmentSummary(treeId, res.treeSummary);
+    return res;
+  }
+
+  async function updateTreeAttachment(attId, payload) {
+    const res = await request('PATCH', `/api/tree-attachments/${encodeURIComponent(attId)}`, payload);
+    if (res && res.attachment && res.treeSummary) {
+      applyTreeAttachmentSummary(res.attachment.treeId, res.treeSummary);
+    }
+    return res;
+  }
+
+  async function deleteTreeAttachment(attId) {
+    const res = await request('DELETE', `/api/tree-attachments/${encodeURIComponent(attId)}`);
+    treeAttachmentCache.delete(attId);
+    if (res && res.treeId && res.treeSummary) {
+      applyTreeAttachmentSummary(res.treeId, res.treeSummary);
+    }
+    return res;
+  }
+
   return {
     state,
     setScope, getScope,
     loadWorkspace,
     list, save, saveBulk, remove, removeBulk,
     syncGisToMongo,
+    listTreeAttachments, getTreeAttachment, uploadTreeAttachment, updateTreeAttachment, deleteTreeAttachment,
     purchaseInventory, commitSpray, updateSpray, deleteSpray,
     payPayroll, deletePayroll,
     commitHarvest, deleteHarvest,

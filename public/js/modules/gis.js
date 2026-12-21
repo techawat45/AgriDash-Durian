@@ -41,6 +41,8 @@ const AGRI_GIS = (() => {
 
   const markerById = new Map();
   const polyLayerByPlotId = new Map();
+  let activeModalAttachments = [];
+  let lightboxState = { treeId: '', images: [], index: 0 };
 
   let gisDirty = false;
   let gisSyncInFlight = false;
@@ -720,8 +722,16 @@ const AGRI_GIS = (() => {
       });
       const plot = O.getPlot(t.plotId);
       const orchard = O.getOrchard(t.orchardId);
+      const attCnt = C.num(t.attachmentCount);
+      const popupPhotoHtml = t.photoThumb
+        ? `<img src="${O.esc(t.photoThumb)}" class="tree-popup-photo" onclick="openTreeAttachmentViewer('${O.esc(t.id)}')" alt="รูปต้น ${O.esc(t.treeCode || '')}" title="คลิกเพื่อดูรูปขนาดเต็ม" />`
+        : '';
+      const popupAttInfo = attCnt > 0
+        ? `<div style="font-size:0.76rem;color:#047857;font-weight:700;margin-top:4px;"><i data-lucide="paperclip"></i> แนบรูป/ไฟล์ ${attCnt} รายการ</div>`
+        : '';
       m.bindPopup(`
-        <div style="min-width:190px;font-family:'Inter','Noto Sans Thai',sans-serif;line-height:1.6;">
+        <div style="min-width:205px;font-family:'Inter','Noto Sans Thai',sans-serif;line-height:1.6;">
+          ${popupPhotoHtml}
           <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-weight:700;font-size:0.96rem;color:#065f46;display:flex;align-items:center;gap:5px;"><i data-lucide="tree-deciduous"></i> ${O.esc(t.treeCode || t.id)}</div>
           <div style="font-size:0.8rem;color:#475569;margin-bottom:6px;">${O.esc(orchard ? orchard.name : '')}${plot ? ' › ' + O.esc(plot.name) : ''}</div>
           <div style="font-size:0.82rem;line-height:1.55;">
@@ -730,8 +740,10 @@ const AGRI_GIS = (() => {
             <strong>ระยะ:</strong> ${O.esc(t.stage || '-')}<br>
             <strong>วาล์วน้ำ:</strong> ${O.esc(t.valveZone || '-')} · อายุ ${C.num(t.age)} ปี
           </div>
+          ${popupAttInfo}
           <div style="margin-top:8px;display:flex;gap:6px;">
             <button type="button" class="btn-cta-primary" onclick="openTreeEditModal('${O.esc(t.id)}')" style="flex:1;padding:6px 10px;border-radius:10px;font-size:0.82rem;cursor:pointer;"><i data-lucide="pencil"></i> แก้ไขต้นนี้</button>
+            <button type="button" class="btn btn-outline" onclick="openTreeEditModal('${O.esc(t.id)}', true)" style="padding:6px 10px;border-radius:10px;font-size:0.82rem;cursor:pointer;background:#fff;color:#0f172a;border:1px solid #cbd5e1;" title="แนบหรือดูรูป/ไฟล์"><i data-lucide="paperclip"></i></button>
           </div>
         </div>
       `);
@@ -1036,6 +1048,18 @@ const AGRI_GIS = (() => {
     renderTreeTable();
   }
 
+  function renderTreePhotoCell(t) {
+    const tid = O.esc(t.id);
+    const cnt = C.num(t.attachmentCount);
+    if (t.photoThumb) {
+      return `<button type="button" class="tree-thumb-btn" onclick="openTreeAttachmentViewer('${tid}')" title="ดูรูป / ไฟล์แนบ (${cnt || 1} รายการ)"><img src="${O.esc(t.photoThumb)}" alt="รูปต้น ${O.esc(t.treeCode || '')}" />${cnt > 1 ? `<span class="tree-thumb-badge">+${cnt - 1}</span>` : ''}</button>`;
+    }
+    if (cnt > 0) {
+      return `<button type="button" class="tree-att-pill" onclick="openTreeEditModal('${tid}', true)" title="เปิดดูไฟล์แนบ (${cnt} รายการ)"><i data-lucide="paperclip"></i> ${cnt}</button>`;
+    }
+    return `<button type="button" class="tree-att-add-btn" onclick="openTreeEditModal('${tid}', true)" title="แนบรูปภาพหรือไฟล์"><i data-lucide="camera"></i></button>`;
+  }
+
   function renderTreeTable() {
     const tbody = $('gis-tree-tbody');
     if (!tbody) return;
@@ -1046,7 +1070,7 @@ const AGRI_GIS = (() => {
     if (countEl) countEl.innerText = `${trees.length.toLocaleString('th-TH')} ต้น`;
 
     if (!trees.length) {
-      tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:26px;color:var(--slate-500);font-weight:600;">ยังไม่มีรายการต้นไม้ตามเงื่อนไขที่เลือก — วาดขอบเขตแปลงแล้วกด "สร้างผังระยะปลูกอัตโนมัติ" หรือกด "ปักหมุดรายต้น" บนแผนที่</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:26px;color:var(--slate-500);font-weight:600;">ยังไม่มีรายการต้นไม้ตามเงื่อนไขที่เลือก — วาดขอบเขตแปลงแล้วกด "สร้างผังระยะปลูกอัตโนมัติ" หรือกด "ปักหมุดรายต้น" บนแผนที่</td></tr>`;
       syncBulkSelectionUI([]);
       return;
     }
@@ -1073,6 +1097,7 @@ const AGRI_GIS = (() => {
           <td data-label="โซนวาล์วน้ำ">${O.esc(t.valveZone || '-')}</td>
           <td data-label="สุขภาพต้น"><span class="gis-health-pill" style="background:${hCol}1a;color:${hCol};border:1px solid ${hCol}55;">${O.esc(t.health || 'ปกติ')}</span></td>
           <td data-label="ระยะพัฒนาการ"><span class="badge-op">${O.esc(t.stage || '-')}</span></td>
+          <td data-label="รูป / ไฟล์" style="text-align:center;" onclick="event.stopPropagation();">${renderTreePhotoCell(t)}</td>
           <td data-label="จัดการ" onclick="event.stopPropagation();" style="white-space:nowrap;">
             <button type="button" class="btn-icon" title="แก้ไข / ย้ายแปลง" onclick="openTreeEditModal('${O.esc(t.id)}')"><i data-lucide="pencil"></i></button>
             <button type="button" class="btn-icon danger" title="ลบต้นนี้" onclick="deleteSingleTree('${O.esc(t.id)}')"><i data-lucide="trash-2"></i></button>
@@ -1084,12 +1109,418 @@ const AGRI_GIS = (() => {
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
-  function openTreeEditModal(treeId) {
+  function formatFileBytes(bytes) {
+    const n = C.num(bytes);
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${n} B`;
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error(`ไม่สามารถอ่านไฟล์ ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : '';
+      const img = new Image();
+      img.onload = () => {
+        if (url && URL.revokeObjectURL) URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = async () => {
+        if (url && URL.revokeObjectURL) URL.revokeObjectURL(url);
+        try {
+          const fallbackUrl = await readFileAsDataUrl(file);
+          const img2 = new Image();
+          img2.onload = () => resolve(img2);
+          img2.onerror = () => reject(new Error(`ไม่สามารถประมวลผลรูปภาพ ${file.name}`));
+          img2.src = fallbackUrl;
+        } catch (err) {
+          reject(err);
+        }
+      };
+      if (url) img.src = url;
+      else readFileAsDataUrl(file).then((u) => { img.src = u; }).catch(reject);
+    });
+  }
+
+  function drawResizedCanvas(img, maxDim, quality = 0.82) {
+    const w = img.naturalWidth || img.width || 1;
+    const h = img.naturalHeight || img.height || 1;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * scale));
+    const ch = Math.max(1, Math.round(h * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, cw, ch);
+    return canvas.toDataURL('image/jpeg', quality);
+  }
+
+  async function prepareTreeAttachmentPayload(file, { takenAt, caption }) {
+    const mime = String(file.type || 'application/octet-stream').toLowerCase();
+    const blocked = new Set(['image/svg+xml', 'text/html', 'application/xhtml+xml', 'application/javascript', 'text/javascript']);
+    if (blocked.has(mime)) {
+      throw new Error(`ไม่อนุญาตให้อัปโหลดไฟล์ชนิด ${mime}`);
+    }
+    if (mime.startsWith('image/')) {
+      const img = await loadImageFromFile(file);
+      let dataUrl = drawResizedCanvas(img, 1280, 0.82);
+      if (dataUrl.length > 3_600_000) {
+        dataUrl = drawResizedCanvas(img, 960, 0.68);
+      }
+      if (dataUrl.length > 3_800_000) {
+        throw new Error(`รูปภาพ ${file.name} มีขนาดใหญ่เกินไปหลังบีบอัด`);
+      }
+      const thumbDataUrl = drawResizedCanvas(img, 140, 0.74);
+      return {
+        fileName: file.name,
+        mimeType: 'image/jpeg',
+        sizeBytes: Math.round((dataUrl.length * 3) / 4),
+        takenAt,
+        caption,
+        thumbDataUrl,
+        dataUrl
+      };
+    }
+
+    const maxRawBytes = 2.5 * 1024 * 1024;
+    if (file.size > maxRawBytes) {
+      throw new Error(`ไฟล์ "${file.name}" มีขนาดเกิน 2.5 MB (${formatFileBytes(file.size)})`);
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    return {
+      fileName: file.name,
+      mimeType: mime || 'application/octet-stream',
+      sizeBytes: file.size || Math.round((dataUrl.length * 3) / 4),
+      takenAt,
+      caption,
+      thumbDataUrl: '',
+      dataUrl
+    };
+  }
+
+  function renderTreeModalAttachments() {
+    const host = $('tree-att-list');
+    const badge = $('tree-att-count-badge');
+    if (badge) badge.innerText = `${activeModalAttachments.length.toLocaleString('th-TH')} รายการ`;
+    if (!host) return;
+
+    if (!activeModalAttachments.length) {
+      host.innerHTML = `<div style="padding:8px 0;color:var(--text-muted);">ยังไม่มีรูปภาพหรือไฟล์แนบสำหรับต้นนี้</div>`;
+      return;
+    }
+
+    const imgs = activeModalAttachments.filter((a) => a.kind === 'image');
+    const files = activeModalAttachments.filter((a) => a.kind !== 'image');
+
+    const imgHtml = imgs.length ? `
+      <div class="tree-att-gallery">
+        ${imgs.map((a) => {
+          const aid = O.esc(a.id);
+          const dateTxt = a.takenAt && typeof formatDateSlashThai === 'function' ? formatDateSlashThai(a.takenAt) : (a.takenAt || '');
+          return `
+            <div class="tree-att-card">
+              <div class="tree-att-card-img-wrap" onclick="openTreeAttachmentViewer('${O.esc(a.treeId)}', '${aid}')" title="คลิกเพื่อดูภาพขนาดเต็ม">
+                <img src="${O.esc(a.thumbDataUrl || '')}" alt="${O.esc(a.fileName)}" />
+                ${a.isCover ? `<span class="tree-att-cover-tag">รูปหลัก</span>` : ''}
+              </div>
+              <div class="tree-att-card-body">
+                <div style="font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${O.esc(a.caption || a.fileName)}">${O.esc(a.caption || a.fileName)}</div>
+                <div style="color:var(--text-muted);font-size:0.7rem;">${O.esc(dateTxt)}${dateTxt ? ' · ' : ''}${formatFileBytes(a.sizeBytes)}</div>
+                <div class="tree-att-card-actions">
+                  ${!a.isCover ? `<button type="button" class="tree-att-mini-btn" onclick="setTreeAttachmentAsCover('${aid}')" title="ตั้งเป็นรูปหลัก"><i data-lucide="star"></i> รูปหลัก</button>` : ''}
+                  <button type="button" class="tree-att-mini-btn" onclick="editTreeAttachmentCaption('${aid}')" title="แก้คำอธิบาย"><i data-lucide="pencil"></i></button>
+                  <button type="button" class="tree-att-mini-btn danger" onclick="deleteTreeAttachmentItem('${aid}')" title="ลบไฟล์นี้"><i data-lucide="trash-2"></i></button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    const fileHtml = files.length ? `
+      <div class="tree-att-file-list">
+        ${files.map((a) => {
+          const aid = O.esc(a.id);
+          const dateTxt = a.takenAt && typeof formatDateSlashThai === 'function' ? formatDateSlashThai(a.takenAt) : (a.takenAt || '');
+          return `
+            <div class="tree-att-file-row">
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><i data-lucide="file-text"></i> ${O.esc(a.fileName)}</div>
+                <div style="font-size:0.74rem;color:var(--text-muted);">${O.esc(a.caption || 'ไม่มีคำอธิบาย')}${dateTxt ? ` · ${O.esc(dateTxt)}` : ''} · ${formatFileBytes(a.sizeBytes)}</div>
+              </div>
+              <div style="display:flex;gap:4px;flex-shrink:0;">
+                <button type="button" class="btn-icon" onclick="openTreeAttachmentFile('${aid}')" title="เปิด / ดาวน์โหลดไฟล์"><i data-lucide="download"></i></button>
+                <button type="button" class="btn-icon" onclick="editTreeAttachmentCaption('${aid}')" title="แก้คำอธิบาย"><i data-lucide="pencil"></i></button>
+                <button type="button" class="btn-icon danger" onclick="deleteTreeAttachmentItem('${aid}')" title="ลบไฟล์"><i data-lucide="trash-2"></i></button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
+    host.innerHTML = imgHtml + fileHtml;
+    if (typeof renderLucideIcons === 'function') renderLucideIcons(host);
+  }
+
+  async function loadTreeAttachmentsForModal(treeId) {
+    const host = $('tree-att-list');
+    if (host) host.innerHTML = `<div style="padding:8px 0;color:var(--text-muted);">กำลังโหลดรูปและไฟล์แนบ...</div>`;
+    try {
+      activeModalAttachments = await AGRI_DATA.listTreeAttachments(treeId);
+      renderTreeModalAttachments();
+    } catch (e) {
+      if (host) host.innerHTML = `<div style="padding:8px 0;color:var(--text-expense);">โหลดไฟล์แนบไม่สำเร็จ: ${O.esc(e.message || e)}</div>`;
+    }
+  }
+
+  function buildTreeDocFromEditModal() {
+    const plotVal = $('tree-edit-plot')?.value || '';
+    const resolved = O.resolve(plotVal);
+    if (!resolved.plotId) {
+      toast('กรุณาเลือกแปลงของต้นไม้', 'error');
+      return null;
+    }
+    const id = $('tree-edit-id')?.value || O.newId('tr');
+    const existing = (AGRI_DATA.state.trees || []).find((x) => x.id === id);
+    const latStr = ($('tree-edit-lat')?.value || '').trim();
+    const lngStr = ($('tree-edit-lng')?.value || '').trim();
+    const lat = latStr !== '' ? parseFloat(latStr) : null;
+    const lng = lngStr !== '' ? parseFloat(lngStr) : null;
+
+    return {
+      ...(existing || {}),
+      id,
+      treeCode: ($('tree-edit-code')?.value || '').trim() || id,
+      orchardId: resolved.orchardId,
+      plotId: resolved.plotId,
+      variety: ($('tree-edit-variety')?.value || 'หมอนทอง').trim(),
+      spacing: ($('tree-edit-spacing')?.value || '8x8').trim(),
+      age: Math.max(0, C.num($('tree-edit-age')?.value)),
+      valveZone: ($('tree-edit-valve')?.value || '').trim(),
+      health: $('tree-edit-health')?.value || 'ปกติ',
+      stage: $('tree-edit-stage')?.value || 'พักต้น',
+      lat: Number.isFinite(lat) ? lat : null,
+      lng: Number.isFinite(lng) ? lng : null,
+      location: Number.isFinite(lat) && Number.isFinite(lng) ? { type: 'Point', coordinates: [lng, lat] } : undefined,
+      note: ($('tree-edit-note')?.value || '').trim()
+    };
+  }
+
+  async function ensureTreePersistedForAttachment() {
+    const doc = buildTreeDocFromEditModal();
+    if (!doc) return '';
+    const isNew = !$('tree-edit-id')?.value;
+    if (isNew) {
+      $('tree-edit-id').value = doc.id;
+      upsertLocalTree(doc);
+      $('tree-edit-delete-btn')?.classList.remove('hidden');
+      renderMapLayers(false);
+      renderTreeTable();
+    }
+    await AGRI_DATA.save('trees', doc);
+    return doc.id;
+  }
+
+  function triggerTreeAttachmentPicker() {
+    const inp = $('tree-att-file-input');
+    if (inp) {
+      inp.value = '';
+      inp.click();
+    }
+  }
+
+  async function handleTreeAttachmentSelect(event) {
+    const files = Array.from(event?.target?.files || []);
+    if (!files.length) return;
+    const btn = $('tree-att-upload-btn');
+    if (btn) { btn.disabled = true; btn.classList.add('loading'); }
+    try {
+      let treeId = ($('tree-edit-id')?.value || '').trim();
+      if (!treeId) {
+        treeId = await ensureTreePersistedForAttachment();
+      }
+      if (!treeId) return;
+
+      const takenAt = $('tree-att-date')?.value || (typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10));
+      const caption = ($('tree-att-caption')?.value || '').trim();
+      let uploaded = 0;
+
+      for (const file of files) {
+        const payload = await prepareTreeAttachmentPayload(file, { takenAt, caption });
+        try {
+          await AGRI_DATA.uploadTreeAttachment(treeId, payload);
+        } catch (err) {
+          if (err && err.status === 404) {
+            await ensureTreePersistedForAttachment();
+            await AGRI_DATA.uploadTreeAttachment(treeId, payload);
+          } else {
+            throw err;
+          }
+        }
+        uploaded++;
+      }
+
+      if ($('tree-att-caption')) $('tree-att-caption').value = '';
+      await loadTreeAttachmentsForModal(treeId);
+      toast(`แนบไฟล์/รูปภาพสำเร็จ ${uploaded} รายการ`);
+    } catch (err) {
+      toast(err?.message || 'อัปโหลดไฟล์ไม่สำเร็จ', 'error');
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove('loading'); }
+    }
+  }
+
+  async function setTreeAttachmentAsCover(attId) {
+    try {
+      await AGRI_DATA.updateTreeAttachment(attId, { isCover: true });
+      const treeId = $('tree-edit-id')?.value;
+      if (treeId) await loadTreeAttachmentsForModal(treeId);
+      toast('ตั้งเป็นรูปหลักของต้นไม้แล้ว');
+    } catch (err) {
+      toast('อัปเดตรูปหลักไม่สำเร็จ: ' + (err?.message || err), 'error');
+    }
+  }
+
+  async function editTreeAttachmentCaption(attId) {
+    const cur = activeModalAttachments.find((a) => a.id === attId);
+    const nextCap = prompt('แก้ไขคำอธิบายรูป/ไฟล์:', cur ? (cur.caption || '') : '');
+    if (nextCap === null) return;
+    try {
+      await AGRI_DATA.updateTreeAttachment(attId, { caption: nextCap.trim() });
+      const treeId = $('tree-edit-id')?.value;
+      if (treeId) await loadTreeAttachmentsForModal(treeId);
+      toast('บันทึกคำอธิบายแล้ว');
+    } catch (err) {
+      toast('แก้ไขคำอธิบายไม่สำเร็จ: ' + (err?.message || err), 'error');
+    }
+  }
+
+  async function deleteTreeAttachmentItem(attId) {
+    if (!confirm('ลบไฟล์แนบ/รูปภาพนี้ใช่หรือไม่?')) return;
+    try {
+      await AGRI_DATA.deleteTreeAttachment(attId);
+      const treeId = $('tree-edit-id')?.value;
+      if (treeId) await loadTreeAttachmentsForModal(treeId);
+      toast('ลบไฟล์แนบแล้ว');
+    } catch (err) {
+      toast('ลบไฟล์แนบไม่สำเร็จ: ' + (err?.message || err), 'error');
+    }
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const [meta, b64] = String(dataUrl).split(',');
+    const mimeMatch = /^data:([^;]+)/i.exec(meta || '');
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    const bin = atob(b64 || '');
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  async function openTreeAttachmentFile(attId, forceDownload = false) {
+    try {
+      const full = await AGRI_DATA.getTreeAttachment(attId);
+      if (!full || !full.dataUrl) {
+        toast('ไม่พบข้อมูลไฟล์', 'error');
+        return;
+      }
+      const blob = dataUrlToBlob(full.dataUrl);
+      const url = URL.createObjectURL(blob);
+      const isInlineSafe = full.mimeType === 'application/pdf' || String(full.mimeType).startsWith('image/');
+      if (!forceDownload && isInlineSafe) {
+        window.open(url, '_blank', 'noopener');
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = full.fileName || 'attachment';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      toast('เปิดไฟล์ไม่สำเร็จ: ' + (err?.message || err), 'error');
+    }
+  }
+
+  async function renderLightboxFrame() {
+    const item = lightboxState.images[lightboxState.index];
+    if (!item) return;
+    const t = (AGRI_DATA.state.trees || []).find((x) => x.id === lightboxState.treeId);
+    const total = lightboxState.images.length;
+    $('tree-lightbox-title').innerHTML = `<i data-lucide="image"></i> รูปต้น ${O.esc(t ? (t.treeCode || t.id) : '')} (${lightboxState.index + 1}/${total})`;
+    $('tree-lightbox-prev')?.classList.toggle('hidden', total <= 1);
+    $('tree-lightbox-next')?.classList.toggle('hidden', total <= 1);
+    const imgEl = $('tree-lightbox-img');
+    if (imgEl) imgEl.src = item.thumbDataUrl || '';
+    const dateTxt = item.takenAt && typeof formatDateSlashThai === 'function' ? formatDateSlashThai(item.takenAt) : (item.takenAt || '');
+    if ($('tree-lightbox-meta')) {
+      $('tree-lightbox-meta').innerText = `${item.caption || item.fileName}${dateTxt ? ' · ' + dateTxt : ''} (${formatFileBytes(item.sizeBytes)})`;
+    }
+    const dlBtn = $('tree-lightbox-download-btn');
+    if (dlBtn) dlBtn.onclick = () => openTreeAttachmentFile(item.id, true);
+    const mgrBtn = $('tree-lightbox-manage-btn');
+    if (mgrBtn) mgrBtn.onclick = () => { closeTreeLightboxModal(); openTreeEditModal(lightboxState.treeId, true); };
+    if (typeof renderLucideIcons === 'function') renderLucideIcons($('gis-tree-lightbox-modal'));
+
+    try {
+      const full = await AGRI_DATA.getTreeAttachment(item.id);
+      if (full && full.dataUrl && lightboxState.images[lightboxState.index]?.id === item.id && imgEl) {
+        imgEl.src = full.dataUrl;
+      }
+    } catch (e) {}
+  }
+
+  async function openTreeAttachmentViewer(treeId, preferredAttId = '') {
+    try {
+      const list = await AGRI_DATA.listTreeAttachments(treeId);
+      const images = list.filter((x) => x.kind === 'image');
+      if (!images.length) {
+        openTreeEditModal(treeId, true);
+        return;
+      }
+      const idx = preferredAttId ? Math.max(0, images.findIndex((x) => x.id === preferredAttId)) : 0;
+      lightboxState = { treeId, images, index: idx };
+      $('gis-tree-lightbox-modal')?.classList.remove('hidden');
+      await renderLightboxFrame();
+    } catch (err) {
+      toast('โหลดรูปภาพไม่สำเร็จ: ' + (err?.message || err), 'error');
+    }
+  }
+
+  function stepTreeLightbox(delta) {
+    const n = lightboxState.images.length;
+    if (n <= 1) return;
+    lightboxState.index = (lightboxState.index + delta + n) % n;
+    renderLightboxFrame();
+  }
+
+  function closeTreeLightboxModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    $('gis-tree-lightbox-modal')?.classList.add('hidden');
+  }
+
+  function openTreeEditModal(treeId, focusAttachments = false) {
     const t = treeId ? (AGRI_DATA.state.trees || []).find((x) => x.id === treeId) : null;
     const plotSel = $('tree-edit-plot');
     if (plotSel) {
       plotSel.innerHTML = O.optionsHTML({ includeAll: false, includeCommon: false, allowOrchardLevel: false });
     }
+    const today = typeof getTodayISO === 'function' ? getTodayISO() : new Date().toISOString().slice(0, 10);
+    if ($('tree-att-date')) $('tree-att-date').value = today;
+    if ($('tree-att-caption')) $('tree-att-caption').value = '';
+
     if (t) {
       $('tree-modal-title').innerHTML = `<i data-lucide="pencil"></i> แก้ไขข้อมูลต้น ${O.esc(t.treeCode || '')}`;
       $('tree-edit-id').value = t.id;
@@ -1104,6 +1535,9 @@ const AGRI_GIS = (() => {
       $('tree-edit-lat').value = t.lat ?? (t.location?.coordinates?.[1] ?? '');
       $('tree-edit-lng').value = t.lng ?? (t.location?.coordinates?.[0] ?? '');
       $('tree-edit-note').value = t.note || '';
+      activeModalAttachments = [];
+      renderTreeModalAttachments();
+      loadTreeAttachmentsForModal(t.id);
     } else {
       const plot = getSelectedTargetPlot();
       if (!plot) { toast('กรุณาสร้างสวนและแปลงก่อนเพิ่มต้นไม้', 'error'); return; }
@@ -1121,9 +1555,14 @@ const AGRI_GIS = (() => {
       $('tree-edit-lat').value = '';
       $('tree-edit-lng').value = '';
       $('tree-edit-note').value = '';
+      activeModalAttachments = [];
+      renderTreeModalAttachments();
     }
     $('tree-edit-delete-btn')?.classList.toggle('hidden', !t);
     $('gis-tree-modal')?.classList.remove('hidden');
+    if (focusAttachments && $('tree-att-section')?.scrollIntoView) {
+      setTimeout(() => $('tree-att-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    }
     if (typeof renderLucideIcons === 'function') renderLucideIcons();
   }
 
@@ -1134,34 +1573,8 @@ const AGRI_GIS = (() => {
 
   async function saveTreeEditForm(e) {
     if (e) e.preventDefault();
-    const plotVal = $('tree-edit-plot')?.value || '';
-    const resolved = O.resolve(plotVal);
-    if (!resolved.plotId) { toast('กรุณาเลือกแปลงของต้นไม้', 'error'); return; }
-
-    const id = $('tree-edit-id')?.value || O.newId('tr');
-    const existing = (AGRI_DATA.state.trees || []).find((x) => x.id === id);
-    const latStr = ($('tree-edit-lat')?.value || '').trim();
-    const lngStr = ($('tree-edit-lng')?.value || '').trim();
-    const lat = latStr !== '' ? parseFloat(latStr) : null;
-    const lng = lngStr !== '' ? parseFloat(lngStr) : null;
-
-    const doc = {
-      ...(existing || {}),
-      id,
-      treeCode: ($('tree-edit-code')?.value || '').trim() || id,
-      orchardId: resolved.orchardId,
-      plotId: resolved.plotId,
-      variety: ($('tree-edit-variety')?.value || 'หมอนทอง').trim(),
-      spacing: ($('tree-edit-spacing')?.value || '8x8').trim(),
-      age: Math.max(0, C.num($('tree-edit-age')?.value)),
-      valveZone: ($('tree-edit-valve')?.value || '').trim(),
-      health: $('tree-edit-health')?.value || 'ปกติ',
-      stage: $('tree-edit-stage')?.value || 'พักต้น',
-      lat: Number.isFinite(lat) ? lat : null,
-      lng: Number.isFinite(lng) ? lng : null,
-      location: Number.isFinite(lat) && Number.isFinite(lng) ? { type: 'Point', coordinates: [lng, lat] } : undefined,
-      note: ($('tree-edit-note')?.value || '').trim()
-    };
+    const doc = buildTreeDocFromEditModal();
+    if (!doc) return;
 
     try {
       upsertLocalTree(doc);
@@ -1694,7 +2107,7 @@ const AGRI_GIS = (() => {
       explicitEmptyPlotsConfirmed = false;
       lastSyncedAt = new Date();
     }
-    if (reason === 'trees' || reason === 'plots' || reason === 'gis-sync' || reason === 'flushed' || reason === 'workspace' || reason === 'workspace-offline') {
+    if (reason === 'trees' || reason === 'plots' || reason === 'gis-sync' || reason === 'tree-attachments' || reason === 'flushed' || reason === 'workspace' || reason === 'workspace-offline') {
       if (map) renderMapLayers(false);
       renderTreeTable();
       updateSaveStatusUI();
@@ -1723,6 +2136,15 @@ const AGRI_GIS = (() => {
     openTreeEditModal,
     closeTreeEditModal,
     saveTreeEditForm,
+    triggerTreeAttachmentPicker,
+    handleTreeAttachmentSelect,
+    openTreeAttachmentViewer,
+    setTreeAttachmentAsCover,
+    editTreeAttachmentCaption,
+    deleteTreeAttachmentItem,
+    openTreeAttachmentFile,
+    stepTreeLightbox,
+    closeTreeLightboxModal,
     toggleSelectGisTree,
     toggleSelectAllGisTrees,
     toggleSelectAllGisTreesFromButton,

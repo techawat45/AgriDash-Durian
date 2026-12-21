@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="" />
   <link rel="stylesheet" href="css/style.css?v=8.3">
-  <link rel="stylesheet" href="css/modules.css?v=8.8">
+  <link rel="stylesheet" href="css/modules.css?v=8.9">
   <script>
     (function () {
       try {
@@ -1047,6 +1047,7 @@
                 <th>โซนวาล์วน้ำ</th>
                 <th>สุขภาพต้น</th>
                 <th>ระยะพัฒนาการ</th>
+                <th>รูป / ไฟล์</th>
                 <th>จัดการ</th>
               </tr>
             </thead>
@@ -2987,9 +2988,28 @@
         </div>
       </div>
 
-      <div class="form-group" style="margin-bottom:16px;">
+      <div class="form-group" style="margin-bottom:14px;">
         <label>หมายเหตุประจำต้น</label>
         <input type="text" id="tree-edit-note" class="form-control" placeholder="เช่น ทรงพุ่มใหญ่ ดกพิเศษ, ทายาโคนต้นแล้ว..." />
+      </div>
+
+      <div id="tree-att-section" class="tree-att-section">
+        <div class="tree-att-header">
+          <div style="font-weight:800;font-size:0.9rem;color:var(--text-primary);display:inline-flex;align-items:center;gap:6px;">
+            <i data-lucide="images"></i> รูปภาพและไฟล์แนบประจำต้น
+            <span id="tree-att-count-badge" class="badge-muted">0 รายการ</span>
+          </div>
+          <span style="font-size:0.75rem;color:var(--text-muted);">บีบอัดรูปอัตโนมัติ · ไฟล์อื่นไม่เกิน 2.5 MB</span>
+        </div>
+        <div class="tree-att-upload-bar">
+          <input type="date" id="tree-att-date" class="form-control" aria-label="วันที่ถ่ายหรือแนบไฟล์" />
+          <input type="text" id="tree-att-caption" class="form-control" placeholder="คำอธิบายสั้นๆ เช่น ใบอ่อน, แผลโคนต้น, ผลตรวจ..." />
+          <button type="button" id="tree-att-upload-btn" class="btn btn-outline" style="height:44px;white-space:nowrap;" onclick="triggerTreeAttachmentPicker()">
+            <i data-lucide="paperclip"></i> แนบรูป / ไฟล์
+          </button>
+          <input type="file" id="tree-att-file-input" class="hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" onchange="handleTreeAttachmentSelect(event)" />
+        </div>
+        <div id="tree-att-list" style="font-size:0.84rem;color:var(--text-muted);">ยังไม่มีรูปหรือไฟล์แนบ</div>
       </div>
 
       <div class="modal-actions-row">
@@ -2998,6 +3018,25 @@
         <button type="button" class="btn btn-outline" style="min-height:50px; height:auto;" onclick="closeTreeEditModal()">ยกเลิก</button>
       </div>
     </form>
+  </div>
+
+  <!-- Lightbox ดูรูปภาพประจำต้นขนาดเต็ม -->
+  <div id="gis-tree-lightbox-modal" class="auth-overlay hidden" onclick="closeTreeLightboxModal(event)">
+    <div class="auth-card erp-modal-card spray-modal-card" onclick="event.stopPropagation()">
+      <button type="button" class="modal-close-btn" onclick="closeTreeLightboxModal()" aria-label="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      <div class="auth-title" id="tree-lightbox-title" style="text-align:left;margin-bottom:10px;"><i data-lucide="image"></i> รูปภาพประจำต้น</div>
+      <div class="tree-lightbox-img-wrap">
+        <button type="button" id="tree-lightbox-prev" class="tree-lightbox-nav prev hidden" onclick="stepTreeLightbox(-1)" aria-label="รูปก่อนหน้า"><i data-lucide="chevron-left"></i></button>
+        <img id="tree-lightbox-img" class="tree-lightbox-img" alt="รูปภาพต้นทุเรียน" />
+        <button type="button" id="tree-lightbox-next" class="tree-lightbox-nav next hidden" onclick="stepTreeLightbox(1)" aria-label="รูปถัดไป"><i data-lucide="chevron-right"></i></button>
+      </div>
+      <div id="tree-lightbox-meta" style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:12px;"></div>
+      <div class="modal-actions-row">
+        <button type="button" id="tree-lightbox-download-btn" class="btn btn-outline" style="min-height:44px;"><i data-lucide="download"></i> ดาวน์โหลดรูป</button>
+        <button type="button" id="tree-lightbox-manage-btn" class="btn btn-primary" style="flex:1;min-height:44px;"><i data-lucide="folder-open"></i> จัดการรูป / ไฟล์ของต้นนี้</button>
+        <button type="button" class="btn btn-outline" style="min-height:44px;" onclick="closeTreeLightboxModal()">ปิด</button>
+      </div>
+    </div>
   </div>
 
   <!-- ป็อปอัปย้ายสวน / แปลงแบบกลุ่ม (Bulk Reassign Trees Modal) -->
@@ -3738,11 +3777,11 @@
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
   <script src="js/lib/calc.js?v=7.5"></script>
   <script src="js/storage.js?v=7.5"></script>
-  <script src="js/data.js?v=8.6"></script>
+  <script src="js/data.js?v=8.7"></script>
   <script src="js/modules/orchards.js?v=8.4"></script>
   <script src="js/modules/dashboard.js?v=7.5"></script>
   <script src="js/modules/bento.js?v=7.9"></script>
-  <script src="js/modules/gis.js?v=8.7"></script>
+  <script src="js/modules/gis.js?v=8.8"></script>
   <script src="js/modules/operations.js?v=8.5"></script>
   <script src="js/modules/workforce.js?v=8.4"></script>
   <script src="js/modules/harvest.js?v=8.4"></script>

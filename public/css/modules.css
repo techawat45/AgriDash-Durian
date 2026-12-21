@@ -137,6 +137,229 @@
   gap: 2px;
   white-space: nowrap;
 }
+
+/* ============ รูปภาพและไฟล์แนบประจำต้นไม้ (GIS Tree Attachments) ============ */
+.tree-thumb-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.tree-thumb-btn:hover {
+  transform: scale(1.06);
+  border-color: #10b981;
+}
+.tree-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tree-thumb-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 6px;
+  line-height: 1.1;
+}
+.tree-att-pill,
+.tree-att-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.tree-att-pill:hover,
+.tree-att-add-btn:hover {
+  border-color: #10b981;
+  color: #10b981;
+  background: var(--bg-hover);
+}
+.tree-popup-photo {
+  width: 100%;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  display: block;
+}
+.tree-att-section {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.tree-att-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.tree-att-upload-bar {
+  display: grid;
+  grid-template-columns: 145px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tree-att-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.tree-att-card {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.tree-att-card-img-wrap {
+  position: relative;
+  width: 100%;
+  height: 110px;
+  background: rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+.tree-att-card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tree-att-cover-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(16, 185, 129, 0.92);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+.tree-att-card-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+}
+.tree-att-card-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.tree-att-mini-btn {
+  flex: 1;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.tree-att-mini-btn:hover {
+  border-color: #3B82F6;
+  color: #60A5FA;
+}
+.tree-att-mini-btn.danger:hover {
+  border-color: var(--rose-400);
+  color: var(--badge-rose-fg);
+  background: var(--badge-rose-bg);
+}
+.tree-att-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tree-att-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+.tree-lightbox-img-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.7);
+  border-radius: 14px;
+  min-height: 260px;
+  max-height: 62vh;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.tree-lightbox-img {
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  display: block;
+}
+.tree-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.75);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tree-lightbox-nav.prev { left: 10px; }
+.tree-lightbox-nav.next { right: 10px; }
+@media (max-width: 768px) {
+  .tree-att-upload-bar {
+    grid-template-columns: 1fr;
+  }
+}
 .erp-modal-card .form-control {
   min-width: 0;
   max-width: 100%;
